@@ -63,6 +63,8 @@ class WeewxLiveInstaller(ExtensionInstaller):
                     "skins/WeewxLive/units.js",
                     "skins/WeewxLive/appearance.html.tmpl",
                     "skins/WeewxLive/appearance.js",
+                    "skins/WeewxLive/noaa.html.tmpl",
+                    "skins/WeewxLive/noaa.js",
                     "skins/WeewxLive/theme.js.tmpl",
                     "skins/WeewxLive/theme.css",
                     "skins/WeewxLive/admin.html.tmpl",
