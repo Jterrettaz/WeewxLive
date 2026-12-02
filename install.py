@@ -16,7 +16,7 @@ def loader():
 class WeewxLiveInstaller(ExtensionInstaller):
     def __init__(self):
         super(WeewxLiveInstaller, self).__init__(
-            version="1.31",
+            version="1.4",
             name="weewx-live",
             description="Tableau de bord météo temps réel (MQTT ou archive), pages de détail, archives, "
                         "records et prévisions Open-Meteo, en JSON statique",
@@ -52,6 +52,8 @@ class WeewxLiveInstaller(ExtensionInstaller):
                     "skins/WeewxLive/astro.js",
                     "skins/WeewxLive/archive.js",
                     "skins/WeewxLive/climato.js",
+                    "skins/WeewxLive/climatology.html.tmpl",
+                    "skins/WeewxLive/climatology.js",
                     "skins/WeewxLive/extremes.html.tmpl",
                     "skins/WeewxLive/extremes.js",
                     "skins/WeewxLive/ensembles.html.tmpl",
@@ -88,6 +90,7 @@ class WeewxLiveInstaller(ExtensionInstaller):
                     "skins/WeewxLive/lang/de.conf",
                     "skins/WeewxLive/lang/it.conf",
                     "skins/WeewxLive/lang/pl.conf",
+                    "skins/WeewxLive/lang/gr.conf",
                 ]),
                 ("skins/WeewxLive/NOAA", [
                     "skins/WeewxLive/NOAA/NOAA-%Y-%m.txt.tmpl",
@@ -111,6 +114,7 @@ class WeewxLiveInstaller(ExtensionInstaller):
                     "skins/WeewxLive/data/forecast.json.tmpl",
                     "skins/WeewxLive/data/climate.json.tmpl",
                     "skins/WeewxLive/data/extremes.json.tmpl",
+                    "skins/WeewxLive/data/climatology.json.tmpl",
                     "skins/WeewxLive/data/astro.json.tmpl",
                     "skins/WeewxLive/data/ensembles.json.tmpl",
                     "skins/WeewxLive/data/warnings.json.tmpl",

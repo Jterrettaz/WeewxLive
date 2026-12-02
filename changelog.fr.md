@@ -2,6 +2,13 @@
 
 *English version: [changelog.md](changelog.md).*
 
+## 1.4 Non publié
+
+- Nouvelle page « Climatologie globale » (menu « Climatologie », `climatology.html`, `data/climatology.json`) : une ligne par année de l'historique de la station pour un jour, un mois, une saison météorologique (hiver déc. – févr., printemps, été, automne) ou l'année entière — températures moyenne, minimales et maximales (moyennes et absolues), jours de gel, sans dégel et > 30 °C, durée de gel, cumul de précipitations, jours de pluie et maximum journalier — avec une ligne « Moyenne » (périodes complètes) et un tri sur chaque colonne. Vues « Jour » et « Mois » : graphiques des températures (min. – max., moyenne) et des précipitations au fil des ans.
+- Graphiques 7 jours (pages de détail et « 7 derniers jours ») : chaque relevé d'archive au lieu de valeurs horaires, avec zoom sur le temps (glisser à la souris, boutons, double-clic).
+- Vent (page de détail, pages « 24 dernières heures / 7 / 30 / 365 derniers jours », archives mensuelles et annuelles) : les tuiles de statistiques et une rose des vents sur une même ligne, puis le graphique de la vitesse et, en dessous, un graphique de la direction du vent (chaque relevé sur 24 h et 7 jours, direction dominante de chaque jour sur les périodes plus longues). Les fichiers 30, 365 et 730 jours contiennent désormais la direction dominante journalière et la rose des vents de la période ; les pages d'archives mensuelles et annuelles déjà générées prennent la nouvelle disposition sans être régénérées (directions journalières lues dans `data/p730d.json` pour les deux dernières années).
+- Page « Ensembles » : graphiques de la température à 850 hPa et à 500 hPa, sous la température à 2 m (modèles qui les fournissent).
+
 ## 1.31
 
 - Panneau Pluie : quand l'intensité est nulle, « Sans pluie depuis … » (temps écoulé depuis la dernière pluie) remplace la ligne « Intensité ».

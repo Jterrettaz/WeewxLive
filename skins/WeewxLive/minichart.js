@@ -25,7 +25,13 @@
  * ceil et minRange restent exprimés en unités métriques. ugroup : grandeur imposée (null : aucune).
  * Options : unit, decimals, floor, ceil, minRange, maxGap, padLeft, yTicks,
  *   span (fenêtre glissante, s) ou range [t0, t1] (fenêtre fixe),
- *   xTicks : "h6" | "day" | "week" | "month" | "list" (+ xTickList [{t, label}]),
+ *   xTicks : "h1" | "h2" | "h6" (heures) | "day" | "week" | "month" | "list" (+ xTickList [{t, label}]),
+ *   zoom : true (avec range) : zoom sur le temps — glisser à la souris sur le graphique pour
+ *   choisir une période, double-clic ou bouton « ⟲ » pour revenir à la vue complète ;
+ *   boutons « − + » (zoom arrière / avant) et « ◀ ▶ » (période précédente / suivante),
+ *   utilisables au doigt et au clavier ; graduations X adaptées à la durée affichée,
+ *   onZoom(zoom) : rappel après chaque zoom ([t0, t1] ou null) ; graphique.syncZoom(zoom) :
+ *   même zoom sur un autre graphique (ex. vitesse et direction du vent),
  *   tipHead(t, série, point) -> en-tête de l'infobulle,
  *   yFixed [lo, hi, pas] (axe Y fixe), yFormat(v) (étiquettes Y), valueFormat(v) (valeur de l'infobulle)
  * Courbes masquées (temporairement, jusqu'au rechargement de la page) par un clic sur leur
@@ -71,10 +77,15 @@
   function xTicks(mode, t0, t1, list) {
     const out = [];
     if (mode === "list") return (list || []).filter((k) => k.t >= t0 && k.t <= t1).map((k) => Object.assign({ align: "center" }, k));
-    if (mode === "h6") {
+    const hm = /^h(\d+)$/.exec(mode);        // graduations toutes les N heures (h1, h2, h6)
+    if (hm) {
+      const n = +hm[1];
       for (let t = Math.ceil(t0 / 3600) * 3600; t <= t1; t += 3600) {
         const h = WXT.parts(t).h;
-        if (h % 6 === 0) out.push({ t, label: WXL.hour(String(h).padStart(2, "0")), align: "center" });
+        if (h % n) continue;
+        // minuit : nom du jour (vue zoomée sur quelques heures)
+        const label = h === 0 && n < 6 ? fr(t, { weekday: "short", day: "numeric" }) : WXL.hour(String(h).padStart(2, "0"));
+        out.push({ t, label, align: "center" });
       }
       return out;
     }
@@ -134,14 +145,104 @@
       this.canvas.addEventListener("touchstart", move, { passive: true });
       this.canvas.addEventListener("touchmove", move, { passive: true });
       this.canvas.addEventListener("touchend", leave);
+      if (this.o.zoom) this._initZoom();
+    }
+
+    // ------------------------------------------------------------------
+    // Zoom sur le temps (option zoom, avec range) : this._zoom = [t0, t1] ou null
+    // ------------------------------------------------------------------
+    _initZoom() {
+      const tz = (k) => (window.WXL ? WXL.t("Charts", k) : k);
+      this.el.classList.add("mc-zoomable");
+      const bar = document.createElement("div");
+      bar.className = "mc-zoom";
+      bar.setAttribute("role", "group");
+      bar.setAttribute("aria-label", tz("Zoom"));
+      const btn = (act, txt, title) => `<button type="button" data-z="${act}" title="${title}" aria-label="${title}">${txt}</button>`;
+      bar.innerHTML = btn("prev", "◀", tz("Earlier")) + btn("out", "−", tz("Zoom out")) + btn("in", "+", tz("Zoom in")) +
+        btn("next", "▶", tz("Later")) + btn("reset", "⟲", tz("Whole period"));
+      this.canvas.title = tz("Drag on the chart to zoom on a period; double-click to see the whole period");
+      this.el.appendChild(bar);
+      this._zbar = bar;
+      bar.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-z]");
+        if (!b) return;
+        const z = b.dataset.z, { t0, t1 } = this.window();
+        if (z === "in") this.zoomTo((t0 + t1) / 2, (t1 - t0) / 2);
+        else if (z === "out") this.zoomTo((t0 + t1) / 2, (t1 - t0) * 2);
+        else if (z === "prev") this.zoomTo((t0 + t1) / 2 - (t1 - t0) / 2, t1 - t0);
+        else if (z === "next") this.zoomTo((t0 + t1) / 2 + (t1 - t0) / 2, t1 - t0);
+        else this.resetZoom();
+      });
+      // souris : glisser pour sélectionner une période
+      const xOf = (e) => e.clientX - this.canvas.getBoundingClientRect().left;
+      this.canvas.addEventListener("mousedown", (e) => {
+        if (e.button !== 0 || !this._g) return;
+        const x = xOf(e), g = this._g;
+        if (x < g.g.l || x > g.g.l + g.pw) return;
+        this._sel = { x0: x, x1: x };
+        e.preventDefault();
+        const mv = (ev) => { this._sel.x1 = Math.max(g.g.l, Math.min(g.g.l + g.pw, xOf(ev))); this.draw(); };
+        const up = () => {
+          removeEventListener("mousemove", mv); removeEventListener("mouseup", up);
+          const sel = this._sel; this._sel = null;
+          if (sel && Math.abs(sel.x1 - sel.x0) > 6) {
+            const T = (x) => g.t0 + ((x - g.g.l) / g.pw) * (g.t1 - g.t0);
+            const a = T(Math.min(sel.x0, sel.x1)), b = T(Math.max(sel.x0, sel.x1));
+            this.zoomTo((a + b) / 2, b - a);
+          } else this.draw();
+        };
+        addEventListener("mousemove", mv); addEventListener("mouseup", up);
+      });
+      this.canvas.addEventListener("dblclick", () => this.resetZoom());
+      this._zoomUi();
+    }
+    // fenêtre complète (option range)
+    _full() { return this.o.range ? { t0: this.o.range[0], t1: this.o.range[1] } : null; }
+    // centre c et durée d (s) : bornée à la fenêtre complète, au moins 30 min
+    zoomTo(c, d) {
+      const f = this._full();
+      if (!f) return;
+      const full = f.t1 - f.t0;
+      d = Math.max(Math.min(1800, full), Math.min(d, full));
+      if (d >= full) { this.resetZoom(); return; }
+      const a = Math.max(f.t0, Math.min(c - d / 2, f.t1 - d));
+      this._zoom = [a, a + d];
+      if (this.hover !== null) { this.hover = null; hideTip(); }
+      this._zoomUi(); this.draw(); this._zoomed();
+    }
+    resetZoom() {
+      this._zoom = null;
+      if (this.hover !== null) { this.hover = null; hideTip(); }
+      this._zoomUi(); this.draw(); this._zoomed();
+    }
+    // option onZoom(zoom) : appelée après chaque changement de zoom ([t0, t1] ou null) ;
+    // syncZoom(zoom) applique le zoom d'un autre graphique sans rappeler onZoom
+    _zoomed() { if (this.o.onZoom && !this._syncing) this.o.onZoom(this._zoom ? this._zoom.slice() : null); }
+    syncZoom(z) {
+      this._syncing = true;
+      try { if (z) this.zoomTo((z[0] + z[1]) / 2, z[1] - z[0]); else if (this._zoom) this.resetZoom(); }
+      finally { this._syncing = false; }
+    }
+    _zoomUi() {
+      if (!this._zbar) return;
+      const f = this._full(), z = this._zoom ? this.window() : null;
+      const q = (k) => this._zbar.querySelector(`[data-z="${k}"]`);
+      q("reset").hidden = !z;
+      q("out").disabled = !z;
+      q("prev").disabled = !z || !f || z.t0 <= f.t0 + 1;
+      q("next").disabled = !z || !f || z.t1 >= f.t1 - 1;
+      q("in").disabled = !!z && z.t1 - z.t0 <= 1801;
+      this.el.classList.toggle("mc-zoomed", !!z);
     }
 
     setNow(t) { this.now = t; }
-    setRange(t0, t1) { this.o.range = [t0, t1]; }
+    setRange(t0, t1) { this.o.range = [t0, t1]; if (this._zbar) this._zoomUi(); }
     setSeries(series, opts) {
       // autre composition (nombre de séries) : courbes masquées réaffichées
       if (!series || !this.series || series.length !== this.series.length) this.off.clear();
       this.series = series; if (opts) Object.assign(this.o, opts);
+      if (this._zbar) this._zoomUi();
       if (this.hover !== null) { this.hover = null; hideTip(); }
     }
     // libère les observateurs (graphique recréé ou retiré de la page)
@@ -159,6 +260,12 @@
     }
 
     window() {
+      if (this.o.range && this._zoom) {
+        // zoom borné à la fenêtre complète (qui peut avancer à chaque actualisation)
+        const [f0, f1] = this.o.range, d = Math.min(this._zoom[1] - this._zoom[0], f1 - f0);
+        const a = Math.max(f0, Math.min(this._zoom[0], f1 - d));
+        return { t0: a, t1: a + d };
+      }
       if (this.o.range) return { t0: this.o.range[0], t1: this.o.range[1] };
       const t1 = this.now;
       return { t0: t1 - this.o.span, t1 };
@@ -291,6 +398,17 @@
       if (this.off.size) this.series = src.filter((_s, i) => !this.off.has(i));
       this.series = this._view();
       try { this._draw(); } finally { this.series = src; }
+      // zoom : période en cours de sélection (glisser à la souris)
+      if (this._sel && this._g) {
+        const g = this._g, ctx = this.ctx, a = Math.min(this._sel.x0, this._sel.x1), w = Math.abs(this._sel.x1 - this._sel.x0);
+        const h = g.g.h - g.g.t - g.g.b;
+        ctx.save();
+        ctx.fillStyle = css("--wind"); ctx.globalAlpha = 0.15;
+        ctx.fillRect(a, g.g.t, w, h);
+        ctx.globalAlpha = 0.6; ctx.strokeStyle = css("--wind");
+        ctx.strokeRect(a + 0.5, g.g.t + 0.5, w, h - 1);
+        ctx.restore();
+      }
     }
 
     _draw() {
@@ -343,7 +461,12 @@
 
       // Graduations X (étiquettes éclaircies si elles se chevauchent)
       ctx.textBaseline = "top";
-      const ticks = xTicks(this.o.xTicks, t0, t1, this.o.xTickList);
+      // zoom : graduations adaptées à la durée affichée
+      const span = t1 - t0;
+      const mode = this._zoom && this.o.xTicks !== "list"
+        ? (span <= 4 * 3600 ? "h1" : span <= 12 * 3600 ? "h2" : span <= 2 * 86400 ? "h6" : this.o.xTicks)
+        : this.o.xTicks;
+      const ticks = xTicks(mode, t0, t1, this.o.xTickList);
       let every = 1;
       if (ticks.length > 1) {
         const widest = Math.max(...ticks.map((k) => ctx.measureText(k.label).width)) + 10;

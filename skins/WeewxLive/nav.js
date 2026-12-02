@@ -309,6 +309,8 @@ if (!window.WXS && document.readyState === "loading") {
   // configuration
   let hasNoaa = /\/noaa\.html$/.test(location.pathname) || location.pathname === "noaa.html";
 
+  // page « Climatologie globale » (toujours présente, en tête du menu « Climatologie »)
+  const GLOBAL_CLIM = entry("climatology", "Global climatology", { page: "climatology.html" });
   // menu « Climatologie » (rempli d'après la configuration : [[archives]] climato)
   const CLIMATO = [];
   // menu « Prévisions » (rempli d'après la configuration : [[ensembles]] enable)
@@ -344,7 +346,8 @@ if (!window.WXS && document.readyState === "loading") {
   const demo = q.has("demo");
   const isDetail = /detail\.html$/.test(location.pathname);
   const extra = EXTRA.find((e) => location.pathname.endsWith("/" + e.page) || location.pathname === e.page);
-  let current = (isAbout ? "about" : null) || climatoId || (isWebcam ? WEBCAM.id : null) || (fcPage ? fcPage.id : null) || (setPage ? setPage.id : null) || (isArchive ? "archives" : extra ? extra.id
+  const isGlobalClim = location.pathname.endsWith("/" + GLOBAL_CLIM.page) || location.pathname === GLOBAL_CLIM.page;
+  let current = (isAbout ? "about" : null) || (isGlobalClim ? GLOBAL_CLIM.id : null) || climatoId || (isWebcam ? WEBCAM.id : null) || (fcPage ? fcPage.id : null) || (setPage ? setPage.id : null) || (isArchive ? "archives" : extra ? extra.id
     : isDetail ? (q.get("period") ? "period:" + q.get("period") : q.get("p") || "outTemp") : "home");
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -352,7 +355,7 @@ if (!window.WXS && document.readyState === "loading") {
   // Lien vers une page, en conservant le mode démo
   function href(id) {
     if (id === "home") return BASE + "index.html" + (demo ? "?demo" : "");
-    const e = EXTRA.find((x) => x.id === id) || CLIMATO.find((x) => x.id === id) || FC_PAGES.find((x) => x.id === id) ||
+    const e = EXTRA.find((x) => x.id === id) || CLIMATO.find((x) => x.id === id) || (id === GLOBAL_CLIM.id ? GLOBAL_CLIM : null) || FC_PAGES.find((x) => x.id === id) ||
       SETTINGS.find((x) => x.id === id) || (id === WEBCAM.id ? WEBCAM : null);
     if (e) return BASE + e.page + (e.page.endsWith(".html") && demo ? "?demo" : "");
     const p = id.startsWith("period:") ? new URLSearchParams({ period: id.slice(7) }) : new URLSearchParams({ p: id });
@@ -449,8 +452,8 @@ if (!window.WXS && document.readyState === "loading") {
     const HIST_EXTRA = ["archives", "extremes"].map((id) => EXTRA.find((e) => e.id === id)).filter(Boolean);
     // « Climatologie » : tableaux climatologiques, puis rapports NOAA ([[archives]] noaa)
     const NOAA = hasNoaa ? EXTRA.filter((e) => e.id === "noaa") : [];
-    const CLIM_MENU = [...CLIMATO, ...NOAA];
-    const all = [HOME, ...DATA, ...PERIOD_PAGES, ...EXTRA, ...CLIMATO, ...FORECAST, ...SETTINGS, WEBCAM];
+    const CLIM_MENU = [GLOBAL_CLIM, ...CLIMATO, ...NOAA];
+    const all = [HOME, ...DATA, ...PERIOD_PAGES, ...EXTRA, GLOBAL_CLIM, ...CLIMATO, ...FORECAST, ...SETTINGS, WEBCAM];
     const curItem = current === "about" ? { label: tm("About") } : all.find((d) => d.id === current);
     nav.innerHTML = `
       <button type="button" class="menu-toggle" aria-expanded="${mOpen}" aria-controls="menu-items">
@@ -462,7 +465,8 @@ if (!window.WXS && document.readyState === "loading") {
       dropdown("dd-hist", esc(tm("History")), [...PERIOD_PAGES, ...HIST_EXTRA], `
           ${PERIOD_PAGES.map(item).join("")}
           ${HIST_EXTRA.length ? '<li class="dd-sep" role="separator"></li>' + HIST_EXTRA.map(item).join("") : ""}`) +
-      (CLIM_MENU.length ? dropdown("dd-climato", esc(tm("Climatology")), CLIM_MENU, CLIMATO.map(item).join("") +
+      (CLIM_MENU.length ? dropdown("dd-climato", esc(tm("Climatology")), CLIM_MENU, item(GLOBAL_CLIM) +
+        (CLIMATO.length ? '<li class="dd-sep" role="separator"></li>' : "") + CLIMATO.map(item).join("") +
         (CLIMATO.length && NOAA.length ? '<li class="dd-sep" role="separator"></li>' : "") + NOAA.map(item).join("")) : "") +
       (FORECAST.length ? dropdown("dd-fc", esc(tm("Forecasts")), FORECAST, FORECAST.map(item).join("")) : "") +
       (hasWebcam ? `<a href="${esc(href(WEBCAM.id))}"${current === WEBCAM.id ? ' aria-current="page"' : ""}>${esc(WEBCAM.label)}</a>` : "") +

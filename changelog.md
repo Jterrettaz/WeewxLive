@@ -2,10 +2,21 @@
 
 *Version française : [changelog.fr.md](changelog.fr.md).*
 
+
+
+
+## 1.4 Unreleased
+
+- New "Global climatology" page ("Climatology" menu, `climatology.html`, `data/climatology.json`): one row per year of the station history for a chosen day, month, meteorological season (winter Dec – Feb, spring, summer, autumn) or the whole year — mean, minimum and maximum temperatures (means and absolutes), frost, ice and > 30 °C days, frost duration, precipitation total, rain days and daily maximum — with a "Mean" row (complete periods) and sorting on each column. "Day" and "Month" views: temperature (min. – max., mean) and precipitation charts over the years.
+- 7-day charts (detail pages and "Last 7 days"): each archive reading instead of hourly values, with time zoom (drag with the mouse, buttons, double-click).
+- Wind (detail page, "Last 24 h / 7 / 30 / 365 days" pages, monthly and yearly archives): the statistics tiles and a wind rose share one row, followed by the speed chart and, below it, a wind direction chart (each reading over 24 h and 7 days, prevailing direction of each day over longer periods). The 30, 365 and 730-day files now carry the daily prevailing direction and the wind rose of the period; monthly and yearly archive pages generated earlier get the new layout without being regenerated (daily directions read from `data/p730d.json` for the last two years).
+- "Ensembles" page: temperature at 850 hPa and at 500 hPa charts, below the 2 m temperature (models that supply them).
+
 ## 1.31
 
 - Rain panel: when the rain rate is zero, "No rain for …" (time since the last rain) replaces the "Rate" line.
 - New greek language file (gr.conf) - Thanks to Stefanos Kalaitzis for the translation
+
 
 ## 1.3
 

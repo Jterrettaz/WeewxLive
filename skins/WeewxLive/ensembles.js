@@ -119,17 +119,23 @@
       <p class="en-sum" id="en-sum"></p>
       ${errors()}
       <div class="en-grid">
-        <article class="card en-card"><header><h2>${esc(te("Temperature — every member"))}</h2></header>
-          <div class="chart en-chart" id="en-temp" role="img" aria-label="${esc(te("Temperature: every member of the models"))}"></div>
+        <article class="card en-card en-col-l"><header><h2>${esc(te("Temperature at 2 m — every member"))}</h2></header>
+          <div class="chart en-chart" id="en-temp" role="img" aria-label="${esc(te("Temperature at 2 m: every member of the models"))}"></div>
           <ul class="legend" id="en-leg-temp"></ul></article>
-        <article class="card en-card"><header><h2>${esc(te("Rain — daily total and probability"))}</h2></header>
+        <article class="card en-card en-col-l" id="en-card-t850"><header><h2>${esc(te("Temperature at 850 hPa — every member"))}</h2></header>
+          <div class="chart en-chart" id="en-t850" role="img" aria-label="${esc(te("Temperature at 850 hPa: every member of the models"))}"></div>
+          <ul class="legend" id="en-leg-t850"></ul></article>
+        <article class="card en-card en-col-l" id="en-card-t500"><header><h2>${esc(te("Temperature at 500 hPa — every member"))}</h2></header>
+          <div class="chart en-chart" id="en-t500" role="img" aria-label="${esc(te("Temperature at 500 hPa: every member of the models"))}"></div>
+          <ul class="legend" id="en-leg-t500"></ul></article>
+        <article class="card en-card en-col-r"><header><h2>${esc(te("Rain — daily total and probability"))}</h2></header>
           <div class="chart en-chart en-chart-rain" id="en-rain" role="img" aria-label="${esc(te("Rain per day"))}"></div>
           <div class="chart en-chart-prob" id="en-prob" role="img" aria-label="${esc(te("Percentage of members forecasting rain"))}"></div>
           <ul class="legend" id="en-leg-rain"></ul></article>
-        <article class="card en-card"><header><h2>${esc(te("Mean wind — every member"))}</h2></header>
+        <article class="card en-card en-col-r"><header><h2>${esc(te("Mean wind — every member"))}</h2></header>
           <div class="chart en-chart" id="en-wind" role="img" aria-label="${esc(te("Wind: every member of the models"))}"></div>
           <ul class="legend" id="en-leg-wind"></ul></article>
-        <article class="card en-card"><header><h2>${esc(te("Pressure — every member"))}</h2></header>
+        <article class="card en-card en-col-r"><header><h2>${esc(te("Pressure — every member"))}</h2></header>
           <div class="chart en-chart" id="en-press" role="img" aria-label="${esc(te("Pressure: every member of the models"))}"></div>
           <ul class="legend" id="en-leg-press"></ul></article>
       </div>
@@ -271,7 +277,8 @@
       // indices des séries de chaque modèle (membres + moyenne du modèle) : clic sur la
       // légende = masquer / réafficher ce modèle
       const idx = (m) => s.map((x, i) => (x._m === m ? i : -1)).filter((i) => i >= 0).join(",");
-      leg.innerHTML = selected().map((m) => `<li data-s="${idx(m)}"><i style="background:var(${m.color})"></i>${esc(m.short)}</li>`).join("") +
+      // modèles présents dans ce graphique (un modèle peut ne pas fournir la variable)
+      leg.innerHTML = selected().filter((m) => m.series && m.series[key] && m.series[key].length).map((m) => `<li data-s="${idx(m)}"><i style="background:var(${m.color})"></i>${esc(m.short)}</li>`).join("") +
         `<li data-s="${s.length - 1}"><i style="background:var(--text)"></i>${esc(te("Ensemble mean"))}</li><li data-s="0"><i class="band" style="background:var(--text-2);opacity:.35"></i>${esc(te("10–90 %"))}</li>`;
       MiniChart.linkLegend(leg, charts[id]);
     }
@@ -381,6 +388,12 @@
       (fetched ? " · " + tc("data from {when}", { when: WXT.fmt(fetched, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) : "");
     const U = D.units;
     lineChart("en-temp", "temp", U.temp, 1, w);
+    // température en altitude : carte masquée si aucun modèle affiché ne la fournit
+    for (const k of ["t850", "t500"]) {
+      const has = selected().some((m) => m.series && m.series[k] && m.series[k].length);
+      $("en-card-" + k).hidden = !has;
+      if (has) lineChart("en-" + k, k, U.temp, 1, w);
+    }
     lineChart("en-wind", "wind", U.wind, 0, w, { floor: 0 });
     lineChart("en-press", "press", U.press, 0, w, { minRange: 10 });
     const days = daily(w);

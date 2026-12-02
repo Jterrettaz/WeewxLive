@@ -69,6 +69,11 @@ et n'a pas besoin d'être joignable depuis internet. Version 1.2.
 - **Pages en français, anglais, allemand, italien ou polonais** (option `lang`, fichiers `lang/fr.conf`,
   `en.conf`, `de.conf`,`it.conf` et `pl.conf` du skin, selon les directives weewx) ; une autre langue
   s'ajoute avec un fichier de plus (voir [Langue des pages](#langue-des-pages-lang)).
+- **Climatologie globale** (« Climatologie » → « Climatologie globale », `climatology.html`) :
+  une ligne par année pour un jour, un mois, une saison météorologique ou l'année entière
+  (journées de 0 h à 24 h, résumés journaliers weewx ; durée de gel : somme des intervalles
+  d'archive sous 0 °C), ligne « Moyenne » des périodes complètes, tri par colonne ; vues
+  « Jour » et « Mois » : graphiques des températures et des précipitations au fil des ans.
 - **Rapports NOAA** (« Climatologie » → « Rapports NOAA », `noaa.html`) : résumés
   climatologiques mensuels et annuels au format texte NOAA, pour chaque mois et chaque année
   de la base.
@@ -884,8 +889,8 @@ dans `[[admin]]` :
 Une sous-section qui contient elle-même des sous-sections `[[[[…]]]]` décrit un **groupe** :
 ses mesures partagent un panneau du tableau de bord (tableau valeur / min. / max. + un
 graphique 24 h avec une courbe par mesure) et une page de détail (tableau min. / max. /
-moyenne par mesure et par période ; une courbe par mesure : relevés bruts sur 24 h, moyennes
-— ou maxima pour `aggregate = max` — horaires sur 7 jours et journalières au-delà).
+moyenne par mesure et par période ; une courbe par mesure : relevés bruts sur 24 h et 7 jours,
+moyennes — ou maxima pour `aggregate = max` — journalières au-delà).
 
 ```ini
         [[[particules]]]
@@ -1306,7 +1311,7 @@ l'une sous l'autre (statistiques puis graphique) ; ancres : `#p24h`, `#p7d`, `#p
 | Période | Fenêtre | Graphique |
 |---|---|---|
 | 24 h | 24 h glissantes | relevés d'archive |
-| 7 jours | 7 jours civils, aujourd'hui inclus | moyennes + min–max horaires |
+| 7 jours | 7 jours civils, aujourd'hui inclus | relevés d'archive (chaque enregistrement weewx), avec **zoom sur le temps** |
 | 30 jours | 30 jours civils | moyennes + min–max journaliers (température : barres Hi-Low) |
 | 365 jours | 365 jours civils | idem |
 | 730 jours | 730 jours civils (2 ans) | idem (pluie : cumuls mensuels) |
@@ -1319,6 +1324,15 @@ l'une sous l'autre (statistiques puis graphique) ; ancres : `#p24h`, `#p7d`, `#p
 | Vent | vent moyen, vent max., rafale max., direction dominante (vecteur moyen) |
 | Pluie | cumul, intensité max. ; jours de pluie (≥ 0,2 mm) et maximum journalier à partir de 7 jours, max. en 1 h et heures de pluie sur 24 h |
 | Groupe | tableau min. / max. / moyenne par mesure |
+
+**Zoom sur les graphiques 7 jours** (pages de détail et page « 7 derniers jours ») : glisser à
+la souris sur un graphique pour zoomer sur cette période ; les boutons en haut à droite du
+graphique zooment en avant (+) et en arrière (−), passent à la période précédente ou suivante
+(◀ ▶) et reviennent à toute la semaine (⟲, ou double-clic). Les boutons s'utilisent aussi au
+doigt et au clavier. L'échelle verticale et les graduations de temps s'adaptent à la période
+affichée (jusqu'à 30 minutes). La pluie reste en barres horaires, avec la courbe de cumul
+calculée à partir de chaque relevé. Le fichier `data/p7d.json` est plus volumineux qu'avant
+(environ 2 000 relevés par mesure avec une archive toutes les 5 minutes).
 
 Les extrêmes et moyennes viennent des résumés journaliers de weewx ; les séries journalières
 sont lues en une requête par mesure, rapide même sur un Raspberry Pi. Fréquences de
@@ -1551,9 +1565,14 @@ digitalurban) :
 
 - **boutons des modèles** (cliquer pour retirer / remettre un modèle ; au moins un reste
   affiché) et **horizon** (3, 7, 10, 16 jours) ; le choix est mémorisé par le navigateur ;
-- **Température, Vent moyen, Pression — chaque membre** : une courbe fine par membre, à la
-  couleur de son modèle, la **moyenne groupée** (tous les membres des modèles affichés) et la
-  bande **10–90 %** ; l'infobulle donne aussi la moyenne de chaque modèle ;
+- **Température à 2 m, à 850 hPa et à 500 hPa, Vent moyen, Pression — chaque membre** : une
+  courbe fine par membre, à la couleur de son modèle, la **moyenne groupée** (tous les membres
+  des modèles affichés) et la bande **10–90 %** ; l'infobulle donne aussi la moyenne de chaque
+  modèle. Les trois températures sont l'une sous l'autre à gauche, pluie, vent et pression à
+  droite (une seule colonne sur les écrans étroits). Les températures en altitude (niveaux de
+  pression) ne sont pas fournies par tous les modèles : un modèle qui ne les fournit pas est
+  absent de ces graphiques et de leur légende, et un graphique est masqué quand aucun des
+  modèles affichés ne le fournit ;
 - **Pluie — total du jour et probabilité** : moyenne groupée (barre bleue), 90e centile
   (barre grise), moyenne de chaque modèle (points), et pourcentage des membres prévoyant au
   moins `rain_threshold` mm ;
@@ -1563,10 +1582,11 @@ digitalurban) :
   certains modèles ne vont pas jusqu'à ce jour).
 
 weewx télécharge chaque modèle au plus une fois par `cache` (3 h ; les modèles sont recalculés
-toutes les 6 à 12 h) et publie dans `data/ensembles.json` les membres de température, vent
-et pression (un point toutes les `step` heures) et les valeurs journalières de chaque membre
-(max., min., pluie, vent max., pression moyenne, jour local de la station) : environ 1 Mo
-pour les 5 modèles par défaut (207 membres) avec `step = 1`, 400 Ko avec `step = 3`. Le
+toutes les 6 à 12 h) et publie dans `data/ensembles.json` les membres de température (2 m, 850 hPa,
+500 hPa), vent et pression (un point toutes les `step` heures) et les valeurs journalières de chaque membre
+(max., min., pluie, vent max., pression moyenne, jour local de la station) : environ 1,7 Mo
+pour les 5 modèles par défaut (207 membres) avec `step = 1`, 650 Ko avec `step = 3`
+(estimations). Le
 navigateur fait tous les calculs, selon les modèles cochés et l'horizon.
 
 La page est **désactivée par défaut** (`enable = false` dans `skin.conf` : pas d'entrée

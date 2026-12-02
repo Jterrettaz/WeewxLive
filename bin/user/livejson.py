@@ -88,12 +88,13 @@ except ImportError:                                  # weewx 4 et 5.0 à 5.3
 
 log = logging.getLogger(__name__)
 
-VERSION = "1.31"
+VERSION = "1.4"
 
 # Périodes des pages de détail : nom -> (nombre de jours civils, résolution des séries)
 PERIODS = {
     "24h": (1, "raw"),      # 24 h glissantes, enregistrements d'archive bruts
-    "7d": (7, "hour"),      # 7 jours civils (aujourd'hui inclus), agrégats horaires
+    "7d": (7, "archive"),   # 7 jours civils (aujourd'hui inclus), enregistrements d'archive
+                            # bruts (et statistiques journalières de la période)
     "30d": (30, "day"),     # 30 jours, agrégats journaliers (résumés journaliers weewx)
     "365d": (365, "day"),   # 365 jours, agrégats journaliers
     "730d": (730, "day"),   # 730 jours (2 ans), agrégats journaliers
@@ -1076,7 +1077,9 @@ ENSEMBLE_ALIASES = {
 ENSEMBLE_DEFAULT_MODELS = "ecmwf_ifs025, gfs_seamless, icon_seamless_eps, gem_global, google_weathernext2_ensemble"
 # variables horaires téléchargées : (clé publiée, variable Open-Meteo, décimales)
 ENSEMBLE_VARS = (("temp", "temperature_2m", 1), ("rain", "precipitation", 1),
-                 ("wind", "wind_speed_10m", 1), ("press", "pressure_msl", 1))
+                 ("wind", "wind_speed_10m", 1), ("press", "pressure_msl", 1),
+                 # température en altitude (niveaux de pression ; selon le modèle)
+                 ("t850", "temperature_850hPa", 1), ("t500", "temperature_500hPa", 1))
 ENSEMBLE_MODEL_RE = re.compile(r"^[a-z0-9_]{2,40}$")
 _ENS_CACHE = {}      # modèle -> (clé de requête, horodatage, réponse)
 _ENS_FAIL = {}       # modèle -> horodatage du dernier échec
@@ -1669,6 +1672,8 @@ class LiveJSON(SearchList):
             "livejson_forecast": _Lazy(lambda: self._dump(self.forecast_data())),
             "livejson_climate": _Lazy(lambda: self._dump(self.climate(stop, db_lookup))),
             "livejson_extremes": _Lazy(lambda: self._dump(self.extremes(stop, db_lookup))),
+            # page « Climatologie globale » (data/climatology.json)
+            "livejson_climatology": _Lazy(lambda: self._dump(self.climatology_all(stop, db_lookup))),
             "livejson_astro": _Lazy(lambda: self._dump(self.astro_data(stop, db_lookup))),
             # prévisions d'ensemble Open-Meteo (data/ensembles.json)
             "livejson_ensembles": _Lazy(lambda: self._dump(self.ensembles_data())),
@@ -2119,9 +2124,10 @@ class LiveJSON(SearchList):
         def rnd(v, d):
             return None if v is None else round(v, d)
 
-        # séries échantillonnées (température, vent, pression) à partir de l'heure en cours
+        # séries échantillonnées (température à 2 m, 850 et 500 hPa, vent, pression) à partir
+        # de l'heure en cours ; série absente si le modèle ne fournit pas la variable
         series, nmax = {}, 0
-        for k in ("temp", "wind", "press"):
+        for k in ("temp", "t850", "t500", "wind", "press"):
             rows = []
             for arr in mem[k]:
                 row = []
@@ -3233,7 +3239,7 @@ class LiveJSON(SearchList):
             "units": self.units,
             "stats": self._period_stats(span, dbm),
         }
-        if resolution == "raw":
+        if resolution in ("raw", "archive"):
             out["series"] = self._raw_series(span, dbm)
         elif resolution == "hour":
             out["series"] = self._agg_series(span, dbm, 3600)
@@ -3241,9 +3247,71 @@ class LiveJSON(SearchList):
             daily = self._daily(start, stop, dbm)
             if resolution == "day":
                 out["series"] = daily
+                if self._has_wind:
+                    # vent : direction dominante de chaque jour et rose des vents des relevés
+                    vd = self._daily_vecdir(start, stop, dbm)
+                    if vd:
+                        daily["windDir"] = {"vecdir": vd}
+                    rose = self._rose(span, dbm)
+                    if rose:
+                        out["rose"] = rose
             out["daily"] = {k: daily.get(k, {}).get("sum", []) for k in self.sum_keys}
             out["days"] = self._day_counts(daily)
         return out
+
+    @property
+    def _has_wind(self):
+        return any(p["builtin"] and p["id"] in ("wind", "windDir") for p in self.measures)
+
+    def _daily_vecdir(self, start, stop, dbm):
+        """Direction dominante (vent vectoriel moyen) de chaque jour : [[début du jour, °], …]."""
+        sql = ("SELECT dateTime, xsum, ysum FROM %s_day_wind "
+               "WHERE dateTime >= ? AND dateTime < ? ORDER BY dateTime" % dbm.table_name)
+        try:
+            return [[int(ts), d] for ts, d in
+                    ((r[0], self._vecdir(r[1], r[2])) for r in dbm.genSql(sql, (start, stop)))
+                    if d is not None]
+        except Exception as e:
+            log.debug("livejson: directions journalières indisponibles : %s", e)
+            return []
+
+    # classes de vitesse de la rose des vents (km/h) et seuil du calme (comme app.js, detail.js)
+    ROSE_CLASSES = (10.0, 20.0, 30.0)
+    ROSE_CALM = 1.0
+
+    def _rose(self, span, dbm):
+        """Rose des vents d'après les relevés d'archive de la période : counts[secteur][classe]
+        (16 secteurs, 4 classes de vitesse), sums[secteur] (somme des vitesses, km/h),
+        n (relevés), calm (relevés de vent calme)."""
+        sc, dc = self.col("windSpeed"), self.col("windDir")
+        sql = "SELECT %s, %s FROM %s WHERE dateTime > ? AND dateTime <= ?" % (sc, dc, dbm.table_name)
+        try:
+            unit, group = weewx.units.getStandardUnitType(dbm.std_unit_system, sc)
+            k = self._conv(weewx.units.ValueTuple(1.0, unit, group), "windSpeed").value or 1.0
+            counts = [[0, 0, 0, 0] for _ in range(16)]
+            sums = [0.0] * 16
+            n = calm = 0
+            for v, d in dbm.genSql(sql, (span.start, span.stop)):
+                if v is None:
+                    continue
+                v *= k
+                if v < self.ROSE_CALM:
+                    n += 1
+                    calm += 1
+                    continue
+                if d is None:
+                    continue
+                n += 1
+                sec = int(round(d / 22.5)) % 16
+                ci = next((i for i, m in enumerate(self.ROSE_CLASSES) if v < m), 3)
+                counts[sec][ci] += 1
+                sums[sec] += v
+        except Exception as e:
+            log.debug("livejson: rose des vents indisponible : %s", e)
+            return None
+        if not n:
+            return None
+        return {"counts": counts, "sums": [round(x, 1) for x in sums], "n": n, "calm": calm}
 
     def _raw_series(self, span, dbm):
         series = {}
@@ -3388,6 +3456,60 @@ class LiveJSON(SearchList):
             "today": {"year": today.year, "month": today.month, "day": today.day},
             "day": day_rows, "month": month_rows,
         }
+
+    # ------------------------------------------------------------------
+    # Page « Climatologie globale » (climatology.html) : séries journalières de toute la
+    # base (journées civiles, résumés journaliers weewx), en colonnes alignées sur le
+    # premier jour : tn, tx, tm (°C), rr (mm), fr (heures sous 0 °C, somme des intervalles
+    # d'archive). La page agrège elle-même par jour, mois, saison ou année.
+    # ------------------------------------------------------------------
+    def climatology_all(self, stop, db_lookup):
+        t1 = time.time()
+        dbm = db_lookup(self.binding)
+        days = {}
+        trows, tconv = self._day_table(dbm, "outTemp", ("min", "max", "wsum", "sumtime"))
+        for ts, mn, mx, ws, st in trows:
+            if mn is None and mx is None:
+                continue
+            days.setdefault(datetime.date.fromtimestamp(ts), {}).update(
+                tn=tconv(mn), tx=tconv(mx), tm=tconv(ws / st) if ws is not None and st else None)
+        rrows, rconv = self._day_table(dbm, "rain", ("sum",))
+        for ts, sm in rrows:
+            if sm is not None:
+                days.setdefault(datetime.date.fromtimestamp(ts), {})["rr"] = rconv(sm)
+        if not days:
+            return {"error": self.L("Errors", "no daily summaries")}
+        # durée de gel : enregistrements d'archive sous 0 °C (seuil dans l'unité de la base)
+        col = self.col("outTemp")
+        unit, _g = weewx.units.getStandardUnitType(dbm.std_unit_system, col)
+        zero = weewx.units.convert(weewx.units.ValueTuple(0.0, "degree_C", "group_temperature"), unit).value \
+            if unit else 0.0
+        frost = {}
+        try:
+            sql = "SELECT dateTime, `interval` FROM %s WHERE %s < ?" % (dbm.table_name, col)
+            for ts, iv in dbm.genSql(sql, (zero,)):
+                d = datetime.date.fromtimestamp(ts - 1)
+                frost[d] = frost.get(d, 0) + (iv or 5)
+        except Exception as e:
+            log.debug("livejson: durée de gel indisponible : %s", e)
+            frost = None
+        first, last = min(days), max(days)
+        n = (last - first).days + 1
+        cols = {k: [None] * n for k in ("tn", "tx", "tm", "rr", "fr")}
+        for d, r in days.items():
+            i = (d - first).days
+            for k in ("tn", "tx", "tm", "rr"):
+                if r.get(k) is not None:
+                    cols[k][i] = round(r[k], 1)
+            if frost is not None and r.get("tn") is not None:
+                cols["fr"][i] = round(frost.get(d, 0) / 60.0, 1)
+        today = datetime.date.fromtimestamp(stop - 1)
+        log.debug("livejson: climatologie globale générée en %.2f s", time.time() - t1)
+        return {"version": VERSION, "generated": int(time.time()), "first": first.isoformat(),
+                "today": today.isoformat(),
+                "thresholds": {"frost": FROST_C, "ice": self.CLIMATO_ICE_C, "heat": self.CLIMATO_HEAT_C,
+                               "rain": RAIN_DAY_MM},
+                "days": cols}
 
     # ------------------------------------------------------------------
     # « Soleil et Lune » : almanach weewx (weewx.almanac, calculs PyEphem — dépendance de

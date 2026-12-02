@@ -64,6 +64,11 @@ and does not need to be reachable from the internet. Version 1.2.
 - **Pages in French, English, German, Italian or Polish** (option `lang`, skin files `lang/fr.conf`,
   `en.conf`, `de.conf`, `it.conf`,`pl.conf` following the weewx guidelines); another language is
   added with one more file (see [Page language](#page-language-lang)).
+- **Global climatology** ("Climatology" → "Global climatology", `climatology.html`):
+  one row per year for a day, a month, a meteorological season or the whole year (days from
+  0:00 to 24:00, weewx daily summaries; frost duration: sum of the archive intervals below
+  0 °C), "Mean" row of the complete periods, sorting by column; "Day" and "Month" views:
+  temperature and precipitation charts over the years.
 - **NOAA reports** ("Climatology" → "NOAA reports", `noaa.html`): monthly and yearly
   climatological summaries in the NOAA text format, for every month and year of the database.
 - **"Extremes" page**: all-time records, rankings (days, months, showers) and longest frost,
@@ -862,8 +867,8 @@ dashboard (and "Rearrange" list), "day" archive pages, detail pages, period page
 A subsection that itself contains `[[[[…]]]]` subsections describes a **group**: its
 measurements share a dashboard panel (value / min. / max. table + a 24 h chart with one
 curve per measurement) and a detail page (min. / max. / mean table per measurement and per
-period; one curve per measurement: raw readings over 24 h, hourly means — or maxima for
-`aggregate = max` — over 7 days and daily beyond).
+period; one curve per measurement: raw readings over 24 h and 7 days, daily means — or
+maxima for `aggregate = max` — beyond).
 
 ```ini
         [[[particles]]]
@@ -1276,7 +1281,7 @@ below the other (statistics then chart); anchors: `#p24h`, `#p7d`, `#p30d`, `#p3
 | Period | Window | Chart |
 |---|---|---|
 | 24 h | rolling 24 h | archive readings |
-| 7 days | 7 calendar days, today included | hourly means + min–max |
+| 7 days | 7 calendar days, today included | archive readings (each weewx record), with **time zoom** |
 | 30 days | 30 calendar days | daily means + min–max (temperature: Hi-Low bars) |
 | 365 days | 365 calendar days | same |
 | 730 days | 730 calendar days (2 years) | same (rain: monthly totals) |
@@ -1289,6 +1294,15 @@ below the other (statistics then chart); anchors: `#p24h`, `#p7d`, `#p30d`, `#p3
 | Wind | mean wind, max. wind, max. gust, prevailing direction (mean vector) |
 | Rain | total, max. rate; rain days (≥ 0.2 mm) and daily maximum from 7 days, max. in 1 h and rain hours over 24 h |
 | Group | min. / max. / mean table per measurement |
+
+**Zoom on the 7-day charts** (detail pages and "Last 7 days" page): drag with the mouse over
+a chart to zoom on that period; the buttons at the top right of the chart zoom in (+) and out
+(−), move to the previous or next period (◀ ▶) and return to the whole week (⟲, or
+double-click). The buttons also work with a finger and the keyboard. The vertical scale and
+the time labels adapt to the period shown (down to 30 minutes). Rain stays shown as hourly
+bars, with the cumulative curve computed from each reading. The 7-day file
+`data/p7d.json` is larger than before (about 2,000 readings per measurement at a 5-minute
+archive interval).
 
 Extremes and means come from the weewx daily summaries; daily series are read with one query
 per measurement, fast even on a Raspberry Pi. Regeneration frequencies: `stale_age` in
@@ -1511,9 +1525,13 @@ the "Open-Meteo forecasts" page of Météo Sciez and by the digitalurban scripts
 
 - **model buttons** (click to remove / add back a model; at least one stays shown) and
   **horizon** (3, 7, 10, 16 days); the choice is remembered by the browser;
-- **Temperature, Mean wind, Pressure — every member**: a thin curve per member, in the colour
-  of its model, the **combined mean** (all members of the displayed models) and the
-  **10–90 %** band; the tooltip also gives the mean of each model;
+- **Temperature at 2 m, 850 hPa and 500 hPa, Mean wind, Pressure — every member**: a thin
+  curve per member, in the colour of its model, the **combined mean** (all members of the
+  displayed models) and the **10–90 %** band; the tooltip also gives the mean of each model.
+  The three temperatures are one below the other on the left, rain, wind and pressure on the
+  right (one column on narrow screens). The altitude temperatures (pressure levels) are not
+  supplied by every model: a model without them is left out of these charts and of their
+  legend, and a chart is hidden when none of the displayed models supplies it;
 - **Rain — daily total and probability**: combined mean (blue bar), 90th percentile (grey
   bar), mean of each model (dots), and percentage of members forecasting at least
   `rain_threshold` mm;
@@ -1523,10 +1541,10 @@ the "Open-Meteo forecasts" page of Météo Sciez and by the digitalurban scripts
   day).
 
 weewx downloads each model at most once per `cache` (3 h; models are recomputed every 6 to
-12 h) and publishes in `data/ensembles.json` the temperature, wind and pressure members (one
-point every `step` hours) and the daily values of each member (max., min., rain, max. wind,
-mean pressure, local station day): about 1 MB for the 5 default models (207 members) with
-`step = 1`, 400 KB with `step = 3`. The browser does all the calculations, according to the
+12 h) and publishes in `data/ensembles.json` the temperature (2 m, 850 hPa, 500 hPa), wind and
+pressure members (one point every `step` hours) and the daily values of each member (max., min., rain, max. wind,
+mean pressure, local station day): about 1.7 MB for the 5 default models (207 members) with
+`step = 1`, 650 KB with `step = 3` (estimates). The browser does all the calculations, according to the
 ticked models and the horizon.
 
 The page is **disabled by default** (`enable = false` in `skin.conf`: no "Ensembles" menu

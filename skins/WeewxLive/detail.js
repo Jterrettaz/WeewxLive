@@ -116,11 +116,86 @@
       stop: `${fr(d.stop, { weekday: "short", day: "numeric", month: "short" })} ${hm(d.stop)}` });
   }
 
+  // ------------------------------------------------------------------
+  // Vent : rose des vents (16 secteurs, part du temps par classe de vitesse) et direction
+  // ------------------------------------------------------------------
+  const ROSE_CLASSES = [{ max: 10, color: "--ws1" }, { max: 20, color: "--ws2" }, { max: 30, color: "--ws3" }, { max: Infinity, color: "--ws4" }];
+  const CALM = 1;   // km/h : en dessous, vent calme (direction non significative)
+  const DIRS = () => WXL.dirs || ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+
+  // rose vide : { counts[secteur][classe], sums[secteur] (km/h), n, calm }
+  const emptyRose = () => ({ counts: Array.from({ length: 16 }, () => ROSE_CLASSES.map(() => 0)), sums: Array(16).fill(0), n: 0, calm: 0 });
+  function roseAdd(r, v, dir) {
+    if (!isNum(v)) return;
+    if (v < CALM) { r.n++; r.calm++; return; }
+    if (!isNum(dir)) return;
+    const sec = Math.round(dir / 22.5) % 16;
+    r.n++;
+    r.counts[sec][ROSE_CLASSES.findIndex((c) => v < c.max)]++;
+    r.sums[sec] += v;
+  }
+  // relevés d'archive : vitesse et direction de chaque enregistrement
+  function roseFromReadings(speed, dir) {
+    const r = emptyRose(), dm = new Map((dir || []).map((p) => [p[0], p[1]]));
+    for (const [t, v] of speed || []) roseAdd(r, v, dm.get(t));
+    return r;
+  }
+  // valeurs journalières : direction dominante et vent moyen de chaque jour
+  function roseFromDays(dirs, avg) {
+    const r = emptyRose(), am = new Map((avg || []).map((p) => [p[0], p[1]]));
+    for (const [t, dir] of dirs || []) roseAdd(r, am.get(t), dir);
+    return r;
+  }
+
+  // dessin (SVG) : graduations 2, 5, 10, 20, 25 ou 50 % ; secteur dominant (le plus fréquent)
+  function roseSVG(r) {
+    const tw = WXL.ctx("WindRose"), D = DIRS();
+    const tot = r.counts.map((c) => c.reduce((a, b) => a + b, 0));
+    const n = r.n, maxPct = n ? Math.max(...tot) / n * 100 : 0;
+    const dom = n > r.calm ? tot.indexOf(Math.max(...tot)) : -1;
+    const ringStep = [2, 5, 10, 20, 25, 50].find((st) => maxPct / st <= 4) || 50;
+    const rMaxPct = Math.max(ringStep, Math.ceil(maxPct / ringStep) * ringStep);
+    const R = 88, r0 = 10;
+    const rad = (pct) => r0 + (pct / rMaxPct) * (R - r0);
+    const pt = (rr, a) => [(rr * Math.sin(a)).toFixed(1), (-rr * Math.cos(a)).toFixed(1)];
+    let out = "";
+    for (let pct = ringStep; pct <= rMaxPct + 1e-9; pct += ringStep) {
+      out += `<circle class="ring" r="${rad(pct).toFixed(1)}"/>`;
+      const [x, y] = pt(rad(pct), Math.PI / 8 * 1.5);
+      out += `<text class="rl" x="${x}" y="${y}">${pct} %</text>`;
+    }
+    for (let k = 0; k < 4; k++) {
+      const [x, y] = pt(R, (k * Math.PI) / 2);
+      out += `<line class="axis" x1="0" y1="0" x2="${x}" y2="${y}"/>`;
+    }
+    for (let sec = 0; sec < 16; sec++) {
+      if (!tot[sec]) continue;
+      const a0 = (sec * 22.5 - 9) * Math.PI / 180, a1 = (sec * 22.5 + 9) * Math.PI / 180;
+      let acc = 0;
+      r.counts[sec].forEach((c, ci) => {
+        if (!c) return;
+        const ri = rad(acc / n * 100), ro = rad((acc + c) / n * 100);
+        acc += c;
+        const [x0, y0] = pt(ri, a0), [x1, y1] = pt(ro, a0), [x2, y2] = pt(ro, a1), [x3, y3] = pt(ri, a1);
+        out += `<path class="wedge" style="fill:var(${ROSE_CLASSES[ci].color})" d="M${x0} ${y0}L${x1} ${y1}A${ro.toFixed(1)} ${ro.toFixed(1)} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${ri.toFixed(1)} ${ri.toFixed(1)} 0 0 0 ${x0} ${y0}Z"/>`;
+      });
+      const tip = tw("{dir}: {pct} % of the time · mean wind {speed} {unit}",
+        { dir: D[sec], pct: fmt(tot[sec] / n * 100, 0), speed: ufmt(r.sums[sec] / tot[sec], "km/h", 0), unit: ulab("km/h") });
+      out += `<path class="hit" d="M0 0L${pt(R, a0).join(" ")}A${R} ${R} 0 0 1 ${pt(R, a1).join(" ")}Z"><title>${esc(tip)}</title></path>`;
+    }
+    for (const [l, deg] of [[D[0], 0], [D[4], 90], [D[8], 180], [D[12], 270]]) {
+      const [x, y] = pt(R + 11, deg * Math.PI / 180);
+      out += `<text class="card-l" x="${x}" y="${y}">${esc(l)}</text>`;
+    }
+    out += `<circle class="calm" r="${r0 - 1}"/>`;
+    return { svg: out, dom: dom >= 0 ? D[dom] : null, calmPct: n ? r.calm / n * 100 : null };
+  }
+
   // Section : statistiques + graphique d'un paramètre (sp) sur une période
   function Section(period, el, sp) {
     const param = sp, def = P[sp];
     const LONG = isLong(period);
-    let chart = null;
+    let chart = null, dirChart = null;
     const $q = (sel) => el.querySelector(sel);
 
     // « quand » adapté à la longueur de la période
@@ -222,12 +297,77 @@
 
     function renderTiles(d) {
       if (def.kind === "group") { $q(".stats").classList.add("stats-group"); $q(".stats").innerHTML = groupTable(d); return; }
+      const rose = def.kind === "wind" ? roseTile(d) : "";
+      $q(".stats").classList.toggle("stats-wind", !!rose);
       $q(".stats").innerHTML = tiles(d).map((t) => `
         <div class="tile">
           <div class="t-label">${esc(t.label)}</div>
           <div class="t-val"><b>${esc(t.value)}</b>${t.unit ? `<span>${esc(t.unit)}</span>` : ""}</div>
           <div class="t-sub">${esc(t.sub)}</div>
-        </div>`).join("");
+        </div>`).join("") + rose;
+    }
+
+    // ------------------------------------------------------------------
+    // Vent : direction de chaque relevé (24 h, 7 jours) ou direction dominante de chaque
+    // jour (périodes plus longues, pages d'archives) ; rose des vents
+    // ------------------------------------------------------------------
+    function windDir(d) {
+      const S = d.series || {};
+      if (d.resolution === "raw" || d.resolution === "archive") {
+        const dots = Array.isArray(S.windDir) ? S.windDir : [];
+        return { daily: false, dots, rose: dots.length ? roseFromReadings(S.windSpeed, dots) : null };
+      }
+      const days = ((S.windDir || {}).vecdir) || [];
+      // rose : relevés d'archive de la période (calculée par weewx), sinon directions journalières
+      const rose = d.rose && d.rose.n ? { r: d.rose, daily: false }
+        : days.length ? { r: roseFromDays(days, (S.windSpeed || {}).avg), daily: true } : null;
+      return { daily: true, dots: days.map((p) => [p[0] + 43200, p[1]]), rose: rose && rose.r, roseDaily: rose && rose.daily };
+    }
+
+    function roseTile(d) {
+      const w = windDir(d);
+      if (!w.rose || !w.rose.n) return "";
+      const { svg, dom, calmPct } = roseSVG(w.rose);
+      const g = WXU.groupOf("km/h"), v = (x) => esc(g ? WXU.fmt(g, x, 0) : String(x)), u = esc(ulab("km/h"));
+      const basis = w.daily && w.roseDaily ? td("prevailing direction of each day") : td("each reading");
+      const aria = td("Wind rose: prevailing direction {dir}, calm {pct} % of the time", { dir: dom || WXL.t("WindRose", "none"), pct: fmt(calmPct, 0) });
+      return `
+        <div class="tile rose-tile">
+          <div class="t-label">${esc(WXL.t("Panels", "Wind rose"))}</div>
+          <div class="rose-row">
+            <svg class="rose" viewBox="-110 -110 220 220" role="img" aria-label="${esc(aria)}">${svg}</svg>
+            <ul class="rose-legend" aria-label="${esc(WXL.t("Panels", "Wind rose speed classes"))}">
+              <li><i style="background:var(--ws4)"></i>≥ ${v(30)} ${u}</li>
+              <li><i style="background:var(--ws3)"></i>${v(20)}–${v(30)}</li>
+              <li><i style="background:var(--ws2)"></i>${v(10)}–${v(20)}</li>
+              <li><i style="background:var(--ws1)"></i>&lt; ${v(10)}</li>
+              <li class="note">${esc(WXL.t("Panels", "Prevailing"))} <b>${esc(dom || "--")}</b> · ${esc(WXL.t("Panels", "Calm").toLowerCase())} ${esc(fmt(calmPct, 0))} % · ${esc(basis)}</li>
+            </ul>
+          </div>
+        </div>`;
+    }
+
+    function renderDirChart(d, opts) {
+      const card = $q(".dir-card");
+      if (!card) return;
+      const w = windDir(d);
+      card.hidden = !w.dots.length;
+      if (!w.dots.length) return;
+      const D = DIRS();
+      const label = w.daily ? td("Daily prevailing direction") : td("Wind direction (each reading)");
+      const series = [{ type: "dots", label: WXL.t("Panels", "Direction"), color: "--wind", endDot: false, data: w.dots }];
+      const o = Object.assign({}, opts, {
+        unit: "°", decimals: 0, floor: undefined, ceil: undefined, minRange: undefined, y2: undefined,
+        yFixed: [0, 360, 90], maxGap: 1e9, ugroup: null,
+        yFormat: (x) => [D[0], D[4], D[8], D[12], D[0]][Math.round(x / 90)] || "",
+        valueFormat: (x) => `${esc(dirName(x))} ${Math.round(x)}°`,
+        onZoom: opts.zoom ? (z) => chart && chart.syncZoom(z) : undefined,
+      });
+      if (!dirChart) dirChart = new MiniChart($q(".chart-dir"), Object.assign({ series }, o));
+      else dirChart.setSeries(series, o);
+      dirChart.draw();
+      $q(".dir-title").textContent = w.daily ? td("Prevailing wind direction of each day") : td("Wind direction at each reading");
+      $q(".dir-legend").innerHTML = `<li><i style="background:var(--wind)"></i>${esc(label)}</li>`;
     }
 
     // ------------------------------------------------------------------
@@ -382,6 +522,9 @@
     }
 
     function renderChart(d) {
+      // 7 jours : enregistrements d'archive bruts (résolution « archive ») dessinés comme la
+      // période de 24 h ; les statistiques journalières restent utilisées par les tuiles
+      if (d.resolution === "archive") d = Object.assign({}, d, { resolution: "raw" });
       const res = d.resolution;
       const { series, legend } = buildSeries(d);
       const opts = {
@@ -390,6 +533,10 @@
         y2: { floor: 0, minRange: 1 },     // cumul de pluie (série axis: "right")
         maxGap: res === "raw" ? 3600 : res === "hour" ? 3 * 3600 : 3 * 86400,
         tipHead: tipHead(res),
+        // zoom sur le temps (graphiques 7 jours : jusqu'à 2 000 relevés par courbe) ;
+        // vent : même zoom sur le graphique de la direction
+        zoom: period === "7d",
+        onZoom: period === "7d" && def.kind === "wind" ? (z) => dirChart && dirChart.syncZoom(z) : undefined,
       };
       // panneau groupé sans unité commune : grandeur commune à toutes les mesures, sinon pas de conversion
       if (def.kind === "group" && !def.unit) {
@@ -402,6 +549,7 @@
       $q(".chart-title").textContent = chartTitle(res);
       $q(".legend").innerHTML = legend.map((l) => (Array.isArray(l) ? `<li data-s="${l[1]}">${l[0]}</li>` : `<li>${l}</li>`)).join("");
       MiniChart.linkLegend($q(".legend"), chart);
+      if (def.kind === "wind") renderDirChart(d, opts);
     }
 
     let last = null;   // dernières données (redessin au changement de thème clair / sombre)
@@ -427,7 +575,8 @@
   const PAGE_PERIODS = ["24h", "7d", "30d", "365d"];
   let byPeriod = null;
 
-  const sectionHTML = (id, head, label) => `
+  // vent : second graphique (direction), sous celui de la vitesse
+  const sectionHTML = (id, head, label, kind) => `
       <section class="period" id="${id}" aria-labelledby="h-${id}">
         <div class="period-head"><h3 id="h-${id}">${head}</h3><span class="p-range"></span></div>
         <p class="p-msg banner" hidden></p>
@@ -436,14 +585,19 @@
           <header><h4 class="chart-title">--</h4></header>
           <div class="chart chart-big" role="img" aria-label="${esc(td("Chart {label}", { label }))}"></div>
           <ul class="legend"></ul>
-        </div>
+        </div>${kind === "wind" ? `
+        <div class="card big dir-card" hidden>
+          <header><h4 class="dir-title">--</h4></header>
+          <div class="chart chart-big chart-dir" role="img" aria-label="${esc(td("Chart {label}", { label: WXL.label("windDir", WXL.t("Panels", "Wind direction")) }))}"></div>
+          <ul class="legend dir-legend"></ul>
+        </div>` : ""}
       </section>`;
 
   // page d'un paramètre : une section par période
   function buildSections() {
     const root = document.getElementById("sections");
     root.innerHTML = Object.entries(PERIODS).filter(([, p]) => !p.archive && (!p.only || p.only.includes(param)))
-      .map(([r, p]) => sectionHTML("p" + r, esc(p.label), p.label)).join("");
+      .map(([r, p]) => sectionHTML("p" + r, esc(p.label), p.label, def.kind)).join("");
     for (const r of Object.keys(PERIODS)) {
       if (PERIODS[r].archive) continue;
       const el = document.getElementById("p" + r);
@@ -465,7 +619,7 @@
     root.innerHTML = `<nav class="p-jump" aria-label="${esc(td("Page parameters"))}">${ids.map((k) =>
       `<a href="#s-${esc(k)}"><i style="background:var(${P[k].color})"></i>${esc(P[k].title)}</a>`).join("")}</nav>` +
       ids.map((k) => sectionHTML("s-" + k,
-        `<span class="sw" style="background:var(${P[k].color})"></span>${link(k)}`, td("{title}, {period}", { title: P[k].title, period: PERIODS[r].label }))).join("");
+        `<span class="sw" style="background:var(${P[k].color})"></span>${link(k)}`, td("{title}, {period}", { title: P[k].title, period: PERIODS[r].label }), P[k].kind)).join("");
     for (const k of ids) sections[k] = Section(r, document.getElementById("s-" + k), k);
   }
 
@@ -489,10 +643,28 @@
       return null;
     }
   }
+  // pages d'archives générées avant l'ajout des directions journalières : directions
+  // dominantes de chaque jour lues dans data/p730d.json (2 dernières années, sans
+  // régénérer la page)
+  async function addArchiveWindDir(d) {
+    if (!EMBED || d.resolution !== "day" || !Object.values(P).some((p) => p.kind === "wind")) return;
+    const S = d.series || (d.series = {});
+    if (S.windDir && (S.windDir.vecdir || []).length) return;
+    try {
+      const base = document.body.dataset.base || "";
+      const res = await fetch(`${base}data/p730d.json?_=${Math.floor(Date.now() / 3600000)}`);
+      if (!res.ok) return;
+      const x = await res.json();
+      const days = (((x.series || {}).windDir || {}).vecdir || []).filter((p) => p[0] >= d.start && p[0] < d.stop);
+      if (days.length) S.windDir = { vecdir: days };
+    } catch (e) { /* facultatif */ }
+  }
+
   // page d'une période : un seul fichier pour toutes les sections
   async function loadPeriod(r) {
     try {
       const d = await fetchPeriod(r);
+      await addArchiveWindDir(d);
       for (const x of Object.values(sections)) x.render(d);
       document.getElementById("p-last").textContent = rangeText(r, d);
       return [d];
@@ -571,8 +743,16 @@
       }
       const dayKey = WXT.midnight;
       const daily = group(dayKey);
-      out.resolution = r === "7d" ? "hour" : "day";
-      out.series = r === "7d" ? group((t) => Math.floor(t / 3600) * 3600) : daily;
+      out.resolution = r === "7d" ? "archive" : "day";
+      if (r === "7d") {
+        out.series = {};
+        for (const k of keys) out.series[k] = samples.map(([t, m]) => [t, round(m[k])]);
+      } else {
+        out.series = daily;
+        // direction dominante de chaque jour (approximation : moyenne) ; rose des relevés
+        daily.windDir.vecdir = daily.windDir.avg;
+        out.rose = roseFromReadings(samples.map(([t, m]) => [t, m.windSpeed]), samples.map(([t, m]) => [t, m.windDir]));
+      }
       out.daily = { rain: daily.rain.sum };
       out.days = {
         days: daily.outTemp.max.length,
