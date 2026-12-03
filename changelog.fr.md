@@ -2,7 +2,7 @@
 
 *English version: [changelog.md](changelog.md).*
 
-## 1.4 Non publié
+## 1.4
 
 - Nouvelle page « Climatologie globale » (menu « Climatologie », `climatology.html`, `data/climatology.json`) : une ligne par année de l'historique de la station pour un jour, un mois, une saison météorologique (hiver déc. – févr., printemps, été, automne) ou l'année entière — températures moyenne, minimales et maximales (moyennes et absolues), jours de gel, sans dégel et > 30 °C, durée de gel, cumul de précipitations, jours de pluie et maximum journalier — avec une ligne « Moyenne » (périodes complètes) et un tri sur chaque colonne. Vues « Jour » et « Mois » : graphiques des températures (min. – max., moyenne) et des précipitations au fil des ans.
 - Graphiques 7 jours (pages de détail et « 7 derniers jours ») : chaque relevé d'archive au lieu de valeurs horaires, avec zoom sur le temps (glisser à la souris, boutons, double-clic).
