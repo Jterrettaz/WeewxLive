@@ -5,7 +5,7 @@
 
 
 
-## 1.4 Unreleased
+## 1.4
 
 - New "Global climatology" page ("Climatology" menu, `climatology.html`, `data/climatology.json`): one row per year of the station history for a chosen day, month, meteorological season (winter Dec – Feb, spring, summer, autumn) or the whole year — mean, minimum and maximum temperatures (means and absolutes), frost, ice and > 30 °C days, frost duration, precipitation total, rain days and daily maximum — with a "Mean" row (complete periods) and sorting on each column. "Day" and "Month" views: temperature (min. – max., mean) and precipitation charts over the years.
 - 7-day charts (detail pages and "Last 7 days"): each archive reading instead of hourly values, with time zoom (drag with the mouse, buttons, double-click).
