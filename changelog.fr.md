@@ -4,6 +4,7 @@
 
 ## 1.41 (non publiée)
 
+- Tableau de bord : infobulles synchronisées — le survol d'un graphique affiche le réticule à la même heure sur les graphiques des autres panneaux développés, avec une seule infobulle qui regroupe leurs valeurs, une section par panneau (comme sur la page Météogramme), et entre les deux graphiques des prévisions heure par heure (option `sync` de MiniChart).
 - Prévisions du tableau de bord : le panneau du jour courant donne les conditions de l'heure actuelle à la fin du jour (« dès 14 h ») : pictogramme, températures, précipitations, vent et rafales calculés à partir des valeurs horaires.
 - Panneau Température : valeur du point de rosée à droite de la température et courbe du point de rosée sur le graphique, calculés à partir de la température et de l'humidité ; option `dewpoint` de `[[parameters]] [[[outTemp]]]` (affiché par défaut).
 - Prévisions du tableau de bord : le pictogramme de chaque jour est calculé à partir des codes horaires, sur les heures de la journée (7 à 20 h) et, pour aujourd'hui, sur toutes les heures à venir jusqu'à minuit : un orage ou de fortes précipitations sont toujours affichés, les autres précipitations seulement si elles sont significatives (au moins 1 mm ou 3 heures), sinon la nébulosité dominante ou le brouillard. Nouvelles options `symbol`, `day_hours`, `precip_mm`, `precip_hours` et `heavy_mm` de `[[forecast]]` ; `symbol = open-meteo` conserve le code journalier d'Open-Meteo.
