@@ -88,7 +88,7 @@ except ImportError:                                  # weewx 4 et 5.0 à 5.3
 
 log = logging.getLogger(__name__)
 
-VERSION = "1.4"
+VERSION = "1.41beta"
 
 # Périodes des pages de détail : nom -> (nombre de jours civils, résolution des séries)
 PERIODS = {
@@ -451,6 +451,10 @@ def _parse_params(opts, L):
             "hint": conf.get("hint", L("Panels", "today's total") if agg == "sum" and not builtin else ""),
             # admin = true : affiché seulement en mode admin ([[admin]] password)
             "admin": to_bool(conf.get("admin", False)),
+            # panneau Température : point de rosée (valeur et courbe), calculé dans le
+            # navigateur à partir de la température et de l'humidité (dewpoint = false : masqué)
+            "dewpoint": builtin and key == "outTemp" and to_bool(conf.get("dewpoint", True)),
+            "dewpoint_title": L.label("dewpoint", "Dew point"),
         })
     return out
 
@@ -1833,6 +1837,12 @@ class LiveJSON(SearchList):
                 "days": self._fc_days(),
                 # durée de validité du cache (secondes), côté weewx et côté navigateur
                 "cache": self._forecast_ttl(),
+                # pictogramme de chaque jour : calculé à partir des codes horaires (extras.js)
+                "symbol": self._fc_symbol(),
+                # seuils (mm) de pluie faible / pluie / pluie forte, par heure et par jour
+                # (pictogrammes à 1, 2 ou 3 gouttes : prévisions et météogramme)
+                "rainLevels": {"hour": self._rain_levels("rain_levels_hour", (0.1, 2.5, 7.5)),
+                               "day": self._rain_levels("rain_levels_day", (0.1, 10.0, 30.0))},
             },
             # fond des cartes RainViewer / EUMETSAT (osm, esri, opentopomap, carto + clé)
             "basemap": self.basemap_cfg,
@@ -1906,6 +1916,8 @@ class LiveJSON(SearchList):
     def _public_param(p):
         q = {k: p[k] for k in ("id", "key", "type", "title", "column", "mqtt", "aggregate",
                                "builtin", "unit", "decimals", "color", "hint", "admin")}
+        if p.get("dewpoint"):
+            q["dewpoint"] = True
         if p["type"] == "group":
             q["members"] = [LiveJSON._public_param(m) for m in p["members"]]
         return q
@@ -1918,6 +1930,39 @@ class LiveJSON(SearchList):
 
     def _forecast_ttl(self):
         return _int(self.forecast.get("cache"), 3600, 60, 86400)
+
+    def _fc_symbol(self):
+        """Réglages du pictogramme journalier des prévisions ([[forecast]]) : calculé dans le
+        navigateur à partir des codes horaires (symbol = hourly) ou code journalier
+        d'Open-Meteo (symbol = open-meteo) ; heures de la journée prises en compte et seuils
+        à partir desquels pluie, neige ou orage l'emportent sur la nébulosité."""
+        f = self.forecast
+        mode = str(f.get("symbol", "hourly") or "hourly").strip().lower()
+        if mode not in ("hourly", "open-meteo"):
+            log.error("livejson: prévisions : symbol = « %s » inconnu, hourly utilisé", mode)
+            mode = "hourly"
+        hours = _as_list(f.get("day_hours", "7, 20"))
+        start = _int(hours[0] if hours else None, 7, 0, 23)
+        end = _int(hours[1] if len(hours) > 1 else None, 20, 0, 23)
+        if end < start:
+            start, end = 7, 20
+        num = lambda k, d, lo, hi: max(lo, min(hi, _to_float(f.get(k), d)))
+        return {"mode": mode, "from": start, "to": end,
+                "mm": num("precip_mm", 1.0, 0.0, 100.0),
+                "hours": _int(f.get("precip_hours"), 3, 1, 24),
+                "heavy": num("heavy_mm", 4.0, 0.1, 100.0)}
+
+    def _rain_levels(self, key, default):
+        """Trois seuils croissants (mm) de [[forecast]] key, sinon les valeurs par défaut."""
+        raw = self.forecast.get(key)
+        if raw in (None, ""):
+            return list(default)
+        vals = [_to_float(x) for x in _as_list(raw)]
+        if len(vals) != 3 or None in vals or vals[0] < 0 or vals != sorted(vals):
+            log.error("livejson: prévisions : %s = « %s » invalide (3 valeurs croissantes, mm), "
+                      "%s utilisé", key, ", ".join(_as_list(raw)), ", ".join("%g" % v for v in default))
+            return list(default)
+        return vals
 
     def _fc_models(self):
         """Modèles des prévisions du tableau de bord ([[forecast]] models, 5 au plus) et

@@ -51,15 +51,56 @@ Voir la [démo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
 
 ```bash
 # weewx 5
-weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/latest/download/weewx-live.zip
+weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
 ```
 
 ```bash
 # weewx 4
-sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/latest/download/weewx-live.zip
+sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
 ```
 
 L'installateur ajoute une section `[[WeewxLive]]` dans `[StdReport]` de `weewx.conf`.
+
+### Passer à une nouvelle version
+
+Déjà installé ? Les mêmes commandes restent valables : relancez la commande d'installation de
+l'étape 1, puis redémarrez weewx comme à l'étape 4 (les étapes 2 et 3 sont inutiles, elles
+sont déjà faites).
+
+```bash
+# weewx 5
+weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
+sudo systemctl restart weewx
+weectl report run WeewxLive        # construire les pages tout de suite
+```
+
+```bash
+# weewx 4
+sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
+sudo systemctl restart weewx
+```
+
+L'installateur remplace `skin.conf` et les fichiers du skin ; vos réglages de `weewx.conf`
+sont conservés. Si `skin.conf` avait été modifié, l'ancien est gardé sous le nom
+`skin.conf.AAAAMMJJHHMM` : comparez-le avec le nouveau et reportez les réglages utiles dans
+`weewx.conf` ([conserver ses réglages](docs/manual.fr.md#conserver-ses-réglages-lors-des-mises-à-jour-weewxconf)).
+
+**Certaines informations ne sont pas mises à jour tout de suite.** Les pages et les fichiers
+de données JSON sont régénérés chacun à leur rythme : après une mise à jour, certains
+affichent encore l'ancienne version pendant un moment :
+
+- le tableau de bord, les données sur 24 h, les prévisions et les vigilances : à la prochaine
+  archive weewx (ou tout de suite avec `weectl report run WeewxLive`), puis au prochain envoi
+  vers l'hébergement ;
+- `data/climate.json` : dans les 15 minutes ; `data/p7d.json`, le météogramme et les
+  ensembles : dans les 30 minutes ; `data/p30d.json`, `p365d.json`, `p730d.json` et les
+  records (`data/extremes.json`) : dans l'heure ;
+- les pages d'archives des jours, mois et années passés : jamais régénérées, elles gardent
+  l'ancienne présentation (elles restent utilisables). Pour les reconstruire, supprimez le
+  dossier `archive/` de `HTML_ROOT`.
+
+Si une page paraît encore ancienne une fois ses fichiers régénérés, rechargez-la dans le
+navigateur (Ctrl+F5, ou Cmd+Maj+R sur Mac) pour ignorer la copie en cache.
 
 ### 2. Choisir où les pages sont écrites
 
@@ -169,10 +210,7 @@ mesure en quelques secondes. Voir [Temps réel : MQTT](docs/manual.fr.md#3-temps
 
 ## Mise à jour
 
-Relancez la commande d'installation. Elle remplace `skin.conf` et les fichiers du skin ; vos
-réglages de `weewx.conf` sont conservés. Si `skin.conf` avait été modifié, l'ancien est gardé
-sous le nom `skin.conf.AAAAMMJJHHMM` : comparez-le avec le nouveau et reportez les réglages
-utiles dans `weewx.conf`.
+Voir [Passer à une nouvelle version](#passer-à-une-nouvelle-version).
 
 ## En cas de problème
 

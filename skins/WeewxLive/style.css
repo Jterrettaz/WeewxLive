@@ -75,6 +75,9 @@ body {
 .val { font-size: 44px; font-weight: 650; letter-spacing: -.02em; line-height: 1.05; transition: color .6s; }
 .val.flash { color: var(--c); transition: none; }
 .unit { font-size: 16px; color: var(--text-2); }
+.now:has(.dew) { flex-wrap: wrap; }
+.now .dew { margin-left: auto; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+.now .dew b { font-size: 28px; font-weight: 600; letter-spacing: -.01em; color: var(--hum); }
 .aux { margin: 0 0 4px; font-size: 13px; color: var(--text-2); }
 .aux b { color: var(--text); font-weight: 600; }
 .aux.frost, .aux.frost b { color: var(--frost); }

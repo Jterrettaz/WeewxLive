@@ -13,7 +13,11 @@
     <article#if $p.admin# data-admin="1"#end if# class="card" data-param="outTemp" style="--c: var(--temp)">
       <div class="card-main">
         <header><h2>#if $day_page#$p.title#else#<a class="more" data-detail="outTemp" href="detail.html?p=outTemp">$p.title</a>#end if#</h2><span class="hint">#if $day_page#$lt("Panels", "daily mean")#else#$lt("Panels", "outside")#end if#</span></header>
-        <div class="now"><span class="val" data-k="value">--</span><span class="unit" data-ubase="°C">°C</span></div>
+        <div class="now"><span class="val" data-k="value">--</span><span class="unit" data-ubase="°C">°C</span>
+#if $p.dewpoint and not $day_page
+          <span class="dew" title="$p.dewpoint_title">$p.dewpoint_title <b data-k="dew">--</b> <span data-ubase="°C">°C</span></span>
+#end if
+        </div>
 #if not $day_page
 #if $livejson_temp_deltas
         <p class="aux" title="$lt("Panels", "Change from the temperature 1 h and 24 h ago (*: estimated from history)")">$lt("Panels", "Over 1 h") <b data-k="d1h">--</b><span class="aux-sep">·</span>$lt("Panels", "Over 24 h") <b data-k="d24h">--</b></p>
@@ -26,7 +30,10 @@
         </dl>
       </div>
       <div class="card-side">
-        <div class="chart" data-chart="outTemp" role="img" aria-label="$lt("Menu", "Temperature") $span_txt"></div>
+        <div class="chart" data-chart="outTemp"#if $p.dewpoint# data-dew="1"#end if# role="img" aria-label="$lt("Menu", "Temperature")#if $p.dewpoint#, $p.dewpoint_title#end if# $span_txt"></div>
+#if $p.dewpoint
+        <ul class="legend"><li data-k="tempSwatch"><i class="tgrad"></i>$lt("Menu", "Temperature")</li><li><i style="background:var(--hum)"></i>$p.dewpoint_title</li></ul>
+#end if
       </div>
     </article>
 #elif $p.builtin and $p.id == "wind"

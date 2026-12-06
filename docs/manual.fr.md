@@ -342,6 +342,12 @@ Tant qu'une clé n'est pas reçue, l'écart est estimé à partir de l'historiqu
 d'un astérisque. Avec `temp_deltas = false` dans `[[mqtt]]`, la ligne « Sur 1 h · Sur 24 h »
 n'est pas affichée et ces clés ne sont pas lues.
 
+**Point de rosée** (panneau Température) : sa valeur est affichée à droite de la
+température, en plus petit, et sa courbe sur le graphique, avec celle de la température. Il
+est calculé dans le navigateur à partir de la température et de l'humidité (formule de
+Magnus, celle de weewx), en temps réel et sur l'historique. `dewpoint = false` dans
+`[[parameters]] [[[outTemp]]]` le masque.
+
 **Durée du gel en cours** (panneau Température, tableau de bord seulement) : quand la
 température actuelle est inférieure à 0 °C, une ligne bleue indique le temps écoulé depuis
 la dernière mesure à 0 °C ou plus (« 42 min », « 3 h 05 min », « 2 j 4 h »), mise à jour
@@ -803,6 +809,7 @@ d'affichage**.
             column = outTemp          # colonne de la base weewx
             mqtt = outTemp            # nom MQTT (avant le suffixe d'unité : outTemp_C)
             aggregate = min-max       # min-max | max | sum
+            dewpoint = true           # panneau Température : valeur et courbe du point de rosée
         …
         [[[UV]]]
             title = Indice UV
@@ -1042,6 +1049,29 @@ l'identifiant lui-même.
         icon_seamless = ICON (DWD)
 ```
 
+**Aujourd'hui** : le panneau du jour courant donne les conditions de l'heure actuelle à la
+fin du jour (« dès 14 h » sous son nom), d'après les valeurs horaires : températures max. et
+min., cumul et probabilité de précipitations, vent et rafales les plus forts, direction
+dominante, et le pictogramme. Les autres jours donnent les valeurs de toute la journée.
+
+**Pictogramme du jour** : par défaut, le pictogramme et le libellé de chaque jour sont
+calculés à partir des codes horaires (ceux du détail heure par heure), sur les heures de la
+journée (`day_hours`, 7 à 20 h) et, pour aujourd'hui, sur toutes les heures à venir,
+jusqu'à minuit (nuit comprise). Un orage ou de fortes précipitations sont toujours affichés ;
+les autres pluies, neiges ou bruines seulement si elles sont significatives (au moins
+`precip_mm` sur ces heures, ou `precip_hours` heures de précipitations) ; sinon la nébulosité
+moyenne (ensoleillé, plutôt ensoleillé, éclaircies, couvert), ou le brouillard s'il dure plus
+de la moitié des heures. `symbol = open-meteo` rétablit le code journalier d'Open-Meteo, qui
+donne le temps le plus sévère de toute la journée (une seule heure de bruine la nuit suffit à
+afficher « Bruine »).
+
+**Intensité de la pluie** : dans les prévisions (jours et détail heure par heure) et sur le
+météogramme, le pictogramme de pluie a 1, 2 ou 3 gouttes, avec le libellé assorti (« Pluie
+faible », « Pluie », « Pluie forte »), selon la quantité prévue : seuils `rain_levels_hour`
+(0,1 / 2,5 / 7,5 mm en une heure) et `rain_levels_day` (0,1 / 10 / 30 mm sur la journée). Une
+heure ou un jour à code de pluie sans quantité prévue (sous le premier seuil) affiche un nuage
+seul, « Couvert ».
+
 **Cache des prévisions** (1 heure par défaut, `cache` en secondes dans `[[forecast]]`) :
 weewx télécharge les prévisions de chaque modèle au plus une fois par période et les publie
 toutes dans `data/forecast.json` (environ 25 Ko par modèle) ; tous les visiteurs lisent ce
@@ -1062,6 +1092,13 @@ celles de `[Station]` dans `weewx.conf`, ou `latitude`/`longitude` dans `[[forec
         model = best_match
         days = 7                  # 1 à 16
         cache = 3600              # secondes (60 à 86400)
+        symbol = hourly           # pictogramme du jour : hourly (calculé) ou open-meteo (code journalier)
+        day_hours = 7, 20         # heures de la journée prises en compte pour le calcul
+        precip_mm = 1.0           # précipitations affichées à partir de ce cumul sur ces heures…
+        precip_hours = 3          # …ou de ce nombre d'heures de précipitations
+        heavy_mm = 4              # fortes précipitations (mm en une heure) : toujours affichées
+        rain_levels_hour = 0.1, 2.5, 7.5   # seuils pluie faible / pluie / pluie forte, mm par heure
+        rain_levels_day = 0.1, 10, 30      # idem, mm par jour
         # timeout = 15            # délai de réponse d'Open-Meteo (s, 2 à 60)
         # latitude / longitude : par défaut celles de [Station]
     [[radar]]

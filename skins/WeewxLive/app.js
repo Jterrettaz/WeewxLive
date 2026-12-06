@@ -133,9 +133,9 @@
   const round = (v) => Math.round(v * 100) / 100;
   const isNum = (v) => v !== null && v !== undefined && !isNaN(v);
 
-  const DEC = { outTemp: 1, outHumidity: 0, barometer: 1, windSpeed: 0, windGust: 0, rain: 1, rainRate: 1 };
+  const DEC = { outTemp: 1, dewpoint: 1, outHumidity: 0, barometer: 1, windSpeed: 0, windGust: 0, rain: 1, rainRate: 1 };
   // unités d'affichage (WXU, nav.js) : les données restent métriques, converties ici à l'affichage
-  const UG = { outTemp: "temp", barometer: "press", windSpeed: "wind", windGust: "wind", rain: "rain", rainRate: "rainRate" };
+  const UG = { outTemp: "temp", dewpoint: "temp", barometer: "press", windSpeed: "wind", windGust: "wind", rain: "rain", rainRate: "rainRate" };
   const fmtU = (g, v, d) => (g && window.WXU ? WXU.fmt(g, v, d) : fmt(v, d));
   const fmtK = (obs, v) => fmtU(UG[obs], v, DEC[obs]);
 
@@ -153,7 +153,7 @@
     cur: {},
     day: {},                 // extrêmes du jour {obs: {min,minTime,max,maxTime}}
     dayRain: null,
-    series: { outTemp: [], outHumidity: [], barometer: [], windSpeed: [], windGust: [], windDir: [] },
+    series: { outTemp: [], dewpoint: [], outHumidity: [], barometer: [], windSpeed: [], windGust: [], windDir: [] },
     rainHourly: new Map(),   // début d'heure -> mm
     rainPoints: [],          // [t, mm] : enregistrements d'archive + paquets LOOP (pour la courbe de cumul)
     acc: {},                 // accumulateurs par minute
@@ -186,6 +186,22 @@
     unit, decimals: DEC[k], series: [{ label, color, type: "line", fill: true, tempScale: unit === "°C", data: S.series[k] }],
   }, opt));
 
+  // Point de rosée (panneau Température, [[parameters]] outTemp dewpoint) : calculé à partir
+  // de la température et de l'humidité, formule de Magnus (celle de weewx, wxformulas.dewpointC)
+  const DEW = !!document.querySelector('main.grid > .card[data-param="outTemp"] [data-chart="outTemp"][data-dew]');
+  const dewC = (t, rh) => {
+    if (!isNum(t) || !isNum(rh) || rh <= 0) return null;
+    const x = Math.log(rh / 100) + (17.27 * t) / (237.7 + t);
+    return round((237.7 * x) / (17.27 - x));
+  };
+  // séries d'archive : couples température / humidité de même horodatage
+  const dewSeries = (ts, hs) => {
+    const rh = new Map((hs || []).map((p) => [p[0], p[1]]));
+    const out = [];
+    for (const [t, v] of ts || []) { const d = dewC(v, rh.get(t)); if (d !== null) out.push([t, d]); }
+    return out;
+  };
+
   const charts = {
     outTemp: lineChart("outTemp", "--temp", tx("Menu", "Temperature"), "°C", { minRange: 2 }),
     outHumidity: lineChart("outHumidity", "--hum", tx("Menu", "Humidity"), "%", { ceil: 100, minRange: 10 }),
@@ -213,6 +229,12 @@
       ],
     }),
   };
+  // courbe du point de rosée sous celle de la température (même échelle)
+  if (DEW && charts.outTemp) {
+    charts.outTemp.series.push({ label: WXL.label("dewpoint", "Dew point"), color: "--hum", type: "line", width: 1.5, endDot: false, data: S.series.dewpoint });
+    const sw = document.querySelector('main.grid > .card[data-param="outTemp"] [data-k="tempSwatch"] i');
+    if (sw && window.TempScale) sw.outerHTML = TempScale.swatch();
+  }
 
   // ------------------------------------------------------------------
   // Paramètres configurables (config.json « parameters », skin.conf [[parameters]])
@@ -582,6 +604,7 @@
       setExt(o, o);
     }
     tintTemps();
+    if (DEW) set("outTemp", "dew", fmtK("dewpoint", dewC(c.outTemp, c.outHumidity)));
     // Vent
     set("wind", "value", fmtK("windSpeed", c.windSpeed));
     set("wind", "gust", fmtK("windGust", c.windGust));
@@ -734,6 +757,9 @@
     for (const o of ["outTemp", "outTemp1h", "outTemp24h", "outHumidity", "barometer", "windSpeed", "windGust", "windDir", "rainRate"]) {
       if (o in p) S.cur[o] = p[o];
     }
+    // point de rosée : valeurs actuelles de température et d'humidité (paquets MQTT séparés
+    // admis) ; ajouté au paquet pour la courbe
+    if (DEW && ("outTemp" in p || "outHumidity" in p)) p.dewpoint = dewC(S.cur.outTemp, S.cur.outHumidity);
     for (const o of ["outTemp", "outHumidity", "barometer", "windSpeed"]) extreme(o, p[o], t);
     extreme("windGust", p.windGust ?? p.windSpeed, t, true);
     extreme("rainRate", p.rainRate, t, true);
@@ -825,6 +851,7 @@
     };
 
     for (const k of ["outTemp", "outHumidity", "barometer", "windSpeed", "windGust", "windDir"]) merge(k, hs[k] || []);
+    if (DEW) merge("dewpoint", dewSeries(hs.outTemp, hs.outHumidity));
 
     // Jour de la station : un fichier encore daté de la veille (juste après minuit) ne
     // remplace pas les extrêmes du nouveau jour

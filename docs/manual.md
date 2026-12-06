@@ -335,6 +335,11 @@ the change is estimated from the weewx history and followed by an asterisk. With
 `temp_deltas = false` in `[[mqtt]]`, the "Over 1 h · Over 24 h" line is not shown and these
 keys are not read.
 
+**Dew point** (Temperature panel): its value is shown to the right of the temperature, in
+a smaller font, and its curve on the chart, below the temperature curve. It is computed in
+the browser from the temperature and the humidity (Magnus formula, the one of weewx), live
+and from the history. `dewpoint = false` in `[[parameters]] [[[outTemp]]]` hides it.
+
 **Current frost duration** (Temperature panel, dashboard only): when the current temperature
 is below 0 °C, a blue line shows the time elapsed since the last reading at 0 °C or above
 ("42 min", "3 h 05 min", "2 d 4 h"), updated every second. The start of the frost is looked
@@ -783,6 +788,7 @@ The list of parameters of the dashboard, the detail pages and the "Data" menu is
             column = outTemp          # weewx database column
             mqtt = outTemp            # MQTT name (before the unit suffix: outTemp_C)
             aggregate = min-max       # min-max | max | sum
+            dewpoint = true           # Temperature panel: dew point value and curve
         …
         [[[UV]]]
             title = UV index
@@ -1014,6 +1020,28 @@ models, e.g. `ncep_hrrr_conus`: "NCEP HRRR U.S. Conus"), otherwise the identifie
         icon_seamless = ICON (DWD)
 ```
 
+**Today**: the panel of the current day shows the conditions from the current hour to the end
+of the day ("from 14 h" under its name), taken from the hourly values: max./min. temperature,
+precipitation total and probability, strongest wind and gusts, prevailing direction, and the
+symbol. The other
+days show the values of the whole day.
+
+**Day symbol**: by default, the symbol and description of each day are computed from the
+hourly codes (those of the hour-by-hour detail), over the hours of the day (`day_hours`, 7 to
+20 h) and, for today, all the hours to come, until midnight (night included). A
+thunderstorm or heavy precipitation is always shown; other rain, snow or drizzle only when it
+is significant (at least `precip_mm` over those hours, or `precip_hours` hours with
+precipitation); otherwise the mean cloud cover (sunny, mostly sunny, sunny spells, overcast), or
+fog when it lasts more than half of the hours. `symbol = open-meteo` restores the daily code of
+Open-Meteo, which shows the most severe weather of the whole day (a single hour of drizzle at
+night is enough to show "Drizzle").
+
+**Rain intensity**: in the forecasts (days and hour-by-hour detail) and on the meteogram, the
+rain symbol has 1, 2 or 3 drops, with the matching text ("Light rain", "Rain", "Heavy rain"),
+depending on the expected amount: thresholds `rain_levels_hour` (0.1 / 2.5 / 7.5 mm in one hour)
+and `rain_levels_day` (0.1 / 10 / 30 mm over the day). An hour or a day with a rain code but no
+expected amount (below the first threshold) shows a cloud alone, "Overcast".
+
 **Forecast cache** (1 hour by default, `cache` in seconds in `[[forecast]]`): weewx downloads
 the forecasts of each model at most once per period and publishes them all in
 `data/forecast.json` (about 25 KB per model); all visitors read this file. If the download
@@ -1034,6 +1062,13 @@ or `latitude`/`longitude` in `[[forecast]]`.
         model = best_match
         days = 7                  # 1 to 16
         cache = 3600              # seconds (60 to 86400)
+        symbol = hourly           # day symbol: hourly (computed) or open-meteo (daily code)
+        day_hours = 7, 20         # hours of the day used for the computed symbol
+        precip_mm = 1.0           # precipitation shown from this total over those hours…
+        precip_hours = 3          # …or from this number of hours with precipitation
+        heavy_mm = 4              # heavy precipitation (mm in one hour): always shown
+        rain_levels_hour = 0.1, 2.5, 7.5   # light / rain / heavy rain thresholds, mm per hour
+        rain_levels_day = 0.1, 10, 30      # same, mm per day
         # timeout = 15            # Open-Meteo response timeout (s, 2 to 60)
         # latitude / longitude: by default those of [Station]
     [[radar]]

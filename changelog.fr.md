@@ -2,6 +2,13 @@
 
 *English version: [changelog.md](changelog.md).*
 
+## 1.41 (non publiée)
+
+- Prévisions du tableau de bord : le panneau du jour courant donne les conditions de l'heure actuelle à la fin du jour (« dès 14 h ») : pictogramme, températures, précipitations, vent et rafales calculés à partir des valeurs horaires.
+- Panneau Température : valeur du point de rosée à droite de la température et courbe du point de rosée sur le graphique, calculés à partir de la température et de l'humidité ; option `dewpoint` de `[[parameters]] [[[outTemp]]]` (affiché par défaut).
+- Prévisions du tableau de bord : le pictogramme de chaque jour est calculé à partir des codes horaires, sur les heures de la journée (7 à 20 h) et, pour aujourd'hui, sur toutes les heures à venir jusqu'à minuit : un orage ou de fortes précipitations sont toujours affichés, les autres précipitations seulement si elles sont significatives (au moins 1 mm ou 3 heures), sinon la nébulosité dominante ou le brouillard. Nouvelles options `symbol`, `day_hours`, `precip_mm`, `precip_hours` et `heavy_mm` de `[[forecast]]` ; `symbol = open-meteo` conserve le code journalier d'Open-Meteo.
+- Prévisions et météogramme : pictogramme de pluie à 1, 2 ou 3 gouttes et libellé assorti (« Pluie faible », « Pluie », « Pluie forte ») selon la quantité prévue, avec des seuils réglables par heure (`rain_levels_hour`, 0,1 / 2,5 / 7,5 mm) et par jour (`rain_levels_day`, 0,1 / 10 / 30 mm) dans `[[forecast]]` ; heure ou jour à code de pluie mais 0 mm : nuage seul, « Couvert ».
+
 ## 1.4
 
 - Nouvelle page « Climatologie globale » (menu « Climatologie », `climatology.html`, `data/climatology.json`) : une ligne par année de l'historique de la station pour un jour, un mois, une saison météorologique (hiver déc. – févr., printemps, été, automne) ou l'année entière — températures moyenne, minimales et maximales (moyennes et absolues), jours de gel, sans dégel et > 30 °C, durée de gel, cumul de précipitations, jours de pluie et maximum journalier — avec une ligne « Moyenne » (périodes complètes) et un tri sur chaque colonne. Vues « Jour » et « Mois » : graphiques des températures (min. – max., moyenne) et des précipitations au fil des ans.
