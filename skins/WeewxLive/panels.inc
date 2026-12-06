@@ -27,6 +27,9 @@
         <dl class="ext">
           <div><dt>$lt("Common", "Min")</dt><dd><b data-k="min">--</b><small data-k="minTime"></small></dd></div>
           <div><dt>$lt("Common", "Max")</dt><dd><b data-k="max">--</b><small data-k="maxTime"></small></dd></div>
+#if not $day_page
+          <div><dt>$lt("Common", "Average")</dt><dd><b data-k="avg">--</b></dd></div>
+#end if
         </dl>
       </div>
       <div class="card-side">

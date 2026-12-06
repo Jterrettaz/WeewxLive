@@ -88,7 +88,7 @@ except ImportError:                                  # weewx 4 et 5.0 à 5.3
 
 log = logging.getLogger(__name__)
 
-VERSION = "1.41"
+VERSION = "1.41beta"
 
 # Périodes des pages de détail : nom -> (nombre de jours civils, résolution des séries)
 PERIODS = {
@@ -2649,6 +2649,13 @@ class LiveJSON(SearchList):
         series = self._raw_series(span, dbm)
         day_span = archiveDaySpan(stop)
         day = self._day_aggregates(day_span, dbm)
+        # température moyenne du jour (panneau Température du tableau de bord)
+        try:
+            vt = self._conv(weewx.xtypes.get_aggregate(self.col("outTemp"), day_span, "avg", dbm), "outTemp")
+            if vt is not None and vt.value is not None:
+                day.setdefault("outTemp", {})["avg"] = _round(vt.value)
+        except Exception as e:
+            log.debug("livejson: moyenne du jour outTemp indisponible : %s", e)
 
         out = {
             "version": VERSION,

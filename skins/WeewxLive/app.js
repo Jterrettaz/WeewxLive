@@ -603,6 +603,7 @@
       set(o, "value", fmtK(o, c[o]));
       setExt(o, o);
     }
+    set("outTemp", "avg", fmtK("outTemp", (S.day.outTemp || {}).avg));
     tintTemps();
     if (DEW) set("outTemp", "dew", fmtK("dewpoint", dewC(c.outTemp, c.outHumidity)));
     // Vent
@@ -682,7 +683,7 @@
   function tintTemps() {
     if (!window.TempScale || genericIds.has("outTemp")) return;
     const d = S.day.outTemp || {};
-    for (const [k, v] of [["value", S.cur.outTemp], ["min", d.min], ["max", d.max]]) {
+    for (const [k, v] of [["value", S.cur.outTemp], ["min", d.min], ["max", d.max], ["avg", d.avg]]) {
       const el = field("outTemp", k);
       // valeur arrondie à 0,1 °C comme à l'affichage (« 0,0 » reste bleu)
       if (el) el.style.color = isNum(v) ? TempScale.textColor(Math.round(v * 10) / 10) : "";
@@ -895,6 +896,8 @@
         const cur = S.day[o] || (S.day[o] = {});
         if (isNum(d.min) && (!isNum(cur.min) || d.min <= cur.min)) { cur.min = d.min; cur.minTime = d.minTime; }
         if (isNum(d.max) && (!isNum(cur.max) || d.max >= cur.max)) { cur.max = d.max; cur.maxTime = d.maxTime; }
+        // moyenne du jour : calculée par weewx à chaque archive, reprise telle quelle
+        if (isNum(d.avg)) cur.avg = d.avg;
       }
       if (h.day && h.day.rain && (!isNum(S.dayRain) || ARCHIVE_MODE)) S.dayRain = h.day.rain.sum;
     }
