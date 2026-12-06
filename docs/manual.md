@@ -27,6 +27,11 @@ and does not need to be reachable from the internet. Version 1.2.
     pages, Sun and Moon, Ensembles, Meteogram), a click (or Enter) on a legend item hides the
     matching curve, a second click shows it again. The scale and tooltip adapt; everything
     reappears when the page is reloaded.
+  - **Synchronised tooltips**: on the dashboard, hovering a chart also shows the crosshair,
+    at the same time, on the charts of the other expanded panels visible on screen, and a
+    single tooltip groups their values, one section per panel in page order (as on the
+    Meteogram page); likewise for the temperature and precipitation charts of the
+    hour-by-hour forecast.
   - **Sun and Moon**: sunrise / sunset and moonrise / moonset, day length and change from the
     previous day, moon phase, altitude curves and current position, and the sun path in the
     sky (today, 21 June, equinox, 21 December, and the moon from rise to set).

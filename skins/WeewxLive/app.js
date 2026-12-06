@@ -171,6 +171,11 @@
   // ------------------------------------------------------------------
   // zone de graphique « k » du panneau « pid » (un panneau générique peut avoir pour clé
   // celle d'un graphique standard, ex. « rain » : recherche limitée au panneau)
+  // titre du panneau d'un graphique : section de l'infobulle commune (MiniChart, option sync)
+  const cardTitle = (el) => () => {
+    const h = el.closest(".card") && el.closest(".card").querySelector("h2");
+    return h ? h.textContent.replace(/\s+/g, " ").trim() : "";
+  };
   const cardChart = (pid, k) => {
     const c = document.querySelector(`main.grid > .card[data-param="${CSS.escape(pid)}"]`);
     return c && c.querySelector(`[data-chart="${CSS.escape(k)}"]`);
@@ -179,7 +184,7 @@
   // skin.conf), pas pour un panneau générique qui reprend l'id d'un paramètre standard
   const mkChart = (k, opts) => {
     const el = cardChart(k, k);
-    return el && !el.closest("[data-generic]") ? new MiniChart(el, Object.assign({ span: SPAN }, opts)) : null;
+    return el && !el.closest("[data-generic]") ? new MiniChart(el, Object.assign({ span: SPAN, sync: "dash", title: cardTitle(el) }, opts)) : null;
   };
   // courbes en °C : couleur selon la valeur (paliers de 3 °C, TempScale de minichart.js)
   const lineChart = (k, color, label, unit, opt = {}) => mkChart(k, Object.assign({
@@ -349,7 +354,7 @@
       if (!grid.querySelector(`:scope > .card[data-param="${CSS.escape(p.id)}"]`)) grid.appendChild(genericCard(p));
       const el = cardChart(p.id, p.key);
       if (!el) continue;
-      const opts = { unit: p.unit, decimals: p.decimals, span: SPAN };
+      const opts = { unit: p.unit, decimals: p.decimals, span: SPAN, sync: "dash", title: cardTitle(el) };
       charts["g:" + p.key] = p.aggregate === "sum"
         ? new MiniChart(el, Object.assign(opts, { floor: 0, minRange: 1, maxGap: 1e9, y2: { floor: 0, minRange: 1 }, series: [
           { label: tp("Hourly total"), color: p.color, type: "bar", bucket: 3600, data: [] },
@@ -385,7 +390,7 @@
     let nt = 0;
     const ti = p.members.map((m) => (isCelsius(m.unit) ? nt++ : -1));
     charts["grp:" + p.key] = new MiniChart(el, {
-      span: SPAN, unit: units.size === 1 ? p.members[0].unit : "", decimals: p.members[0].decimals, minRange: 1,
+      span: SPAN, sync: "dash", title: cardTitle(el), unit: units.size === 1 ? p.members[0].unit : "", decimals: p.members[0].decimals, minRange: 1,
       series: p.members.map((m, i) => ({ label: m.title, color: m.color, type: "line", width: 1.75, endDot: true,
         tempScale: ti[i] >= 0, dash: ti[i] >= 0 ? TEMP_DASHES[ti[i] % TEMP_DASHES.length] : undefined, data: S.series[m.key] })),
     });

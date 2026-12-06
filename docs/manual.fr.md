@@ -28,6 +28,11 @@ et n'a pas besoin d'être joignable depuis internet. Version 1.2.
     de détail et d'archives, Soleil et Lune, Ensembles, Météogramme), un clic (ou Entrée) sur
     un élément de la légende masque la courbe correspondante, un second clic la réaffiche.
     L'échelle et l'infobulle s'adaptent ; tout réapparaît au rechargement de la page.
+  - **Infobulles synchronisées** : sur le tableau de bord, le survol d'un graphique affiche
+    aussi le réticule, à la même heure, sur les graphiques des autres panneaux développés
+    visibles à l'écran, et une seule infobulle regroupe leurs valeurs, une section par
+    panneau dans l'ordre de la page (comme sur la page Météogramme) ; de même pour les
+    graphiques température et précipitations des prévisions heure par heure.
   - **Soleil et Lune** : lever / coucher du soleil et de la lune, durée du jour et écart avec
     la veille, phase de la lune, courbes de hauteur et position actuelle, et course du soleil
     dans le ciel (aujourd'hui, 21 juin, équinoxe, 21 décembre, et lune du lever au coucher).
