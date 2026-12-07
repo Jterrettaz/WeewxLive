@@ -351,7 +351,9 @@ n'est pas affichée et ces clés ne sont pas lues.
 température, en plus petit, et sa courbe sur le graphique, avec celle de la température. Il
 est calculé dans le navigateur à partir de la température et de l'humidité (formule de
 Magnus, celle de weewx), en temps réel et sur l'historique. `dewpoint = false` dans
-`[[parameters]] [[[outTemp]]]` le masque.
+`[[parameters]] [[[outTemp]]]` le masque. Chaque visiteur peut aussi le masquer ou
+l'afficher (valeur et courbe) avec le bouton **Point de rosée** du panneau Température dans
+**Réorganiser** ; le choix est mémorisé par le navigateur, et **Par défaut** le réaffiche.
 
 **Durée du gel en cours** (panneau Température, tableau de bord seulement) : quand la
 température actuelle est inférieure à 0 °C, une ligne bleue indique le temps écoulé depuis

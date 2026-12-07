@@ -236,9 +236,25 @@
   };
   // courbe du point de rosée sous celle de la température (même échelle)
   if (DEW && charts.outTemp) {
-    charts.outTemp.series.push({ label: WXL.label("dewpoint", "Dew point"), color: "--hum", type: "line", width: 1.5, endDot: false, data: S.series.dewpoint });
-    const sw = document.querySelector('main.grid > .card[data-param="outTemp"] [data-k="tempSwatch"] i');
+    const ch = charts.outTemp, card = ch.el.closest(".card");
+    const dewS = { label: WXL.label("dewpoint", "Dew point"), color: "--hum", type: "line", width: 1.5, endDot: false, data: S.series.dewpoint };
+    ch.series.push(dewS);
+    const sw = card.querySelector('[data-k="tempSwatch"] i');
     if (sw && window.TempScale) sw.outerHTML = TempScale.swatch();
+    // point de rosée masqué par le visiteur (Réorganiser, layout.js : mémoire
+    // weewx-live:dewpoint = false, évènement « wx-dew ») : texte, légende et courbe
+    const dewOn = () => { try { return JSON.parse(localStorage.getItem("weewx-live:dewpoint")) !== false; } catch (e) { return true; } };
+    const applyDew = () => {
+      const on = dewOn();
+      card.classList.toggle("dew-off", !on);
+      if (on === ch.series.includes(dewS)) return;
+      ch.setSeries(on ? ch.series.concat(dewS) : ch.series.filter((s) => s !== dewS));
+      ch.draw();
+      const ul = card.querySelector("ul.legend");
+      if (ul && ul._mc) MiniChart.linkLegend(ul, ch);
+    };
+    applyDew();
+    window.addEventListener("wx-dew", applyDew);
   }
 
   // ------------------------------------------------------------------

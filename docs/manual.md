@@ -344,6 +344,9 @@ keys are not read.
 a smaller font, and its curve on the chart, below the temperature curve. It is computed in
 the browser from the temperature and the humidity (Magnus formula, the one of weewx), live
 and from the history. `dewpoint = false` in `[[parameters]] [[[outTemp]]]` hides it.
+Each visitor can also hide or show it (value and curve) with the **Dew point** button of the
+Temperature panel in **Rearrange**; the choice is remembered by the browser, and
+**Default** shows it again.
 
 **Current frost duration** (Temperature panel, dashboard only): when the current temperature
 is below 0 °C, a blue line shows the time elapsed since the last reading at 0 °C or above

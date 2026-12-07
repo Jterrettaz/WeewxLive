@@ -78,6 +78,8 @@ body {
 .now:has(.dew) { flex-wrap: wrap; }
 .now .dew { margin-left: auto; font-size: 13px; color: var(--text-2); white-space: nowrap; }
 .now .dew b { font-size: 28px; font-weight: 600; letter-spacing: -.01em; color: var(--hum); }
+/* point de rosée masqué par le visiteur (Réorganiser, layout.js) : texte et légende */
+.card.dew-off .now .dew, .card.dew-off .dew-legend { display: none; }
 .aux { margin: 0 0 4px; font-size: 13px; color: var(--text-2); }
 .aux b { color: var(--text); font-weight: 600; }
 .aux.frost, .aux.frost b { color: var(--frost); }
@@ -876,6 +878,9 @@ a.cm-day:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; bo
 .dash-sub li.is-hidden { opacity: .6; }
 .dash-bar .dash-hide, .dash-sub .dash-hide { min-width: 5.6em; }
 .dash-sub .dash-expand { min-width: 6.6em; }
+.dash-dew[aria-pressed="true"] { border-color: var(--text-3); font-weight: 600; }
+/* écran étroit : bouton Point de rosée sur une seconde ligne (nom du panneau lisible) */
+@media (max-width: 600px) { .dash-sub li:has(.dash-dew) { flex-wrap: wrap; } .dash-sub .dash-dew { order: 1; } }
 .dash-expand[aria-pressed="true"] { border-color: var(--text-3); font-weight: 600; }
 .dash-hide[aria-pressed="true"] { background: var(--text) !important; color: var(--bg) !important; border-color: var(--text) !important; }
 /* fond de carte sans version sombre (OpenStreetMap, OpenTopoMap) : assombri en thème sombre ;

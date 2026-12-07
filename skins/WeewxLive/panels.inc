@@ -35,7 +35,7 @@
       <div class="card-side">
         <div class="chart" data-chart="outTemp"#if $p.dewpoint# data-dew="1"#end if# role="img" aria-label="$lt("Menu", "Temperature")#if $p.dewpoint#, $p.dewpoint_title#end if# $span_txt"></div>
 #if $p.dewpoint
-        <ul class="legend"><li data-k="tempSwatch"><i class="tgrad"></i>$lt("Menu", "Temperature")</li><li><i style="background:var(--hum)"></i>$p.dewpoint_title</li></ul>
+        <ul class="legend dew-legend"><li data-k="tempSwatch"><i class="tgrad"></i>$lt("Menu", "Temperature")</li><li><i style="background:var(--hum)"></i>$p.dewpoint_title</li></ul>
 #end if
       </div>
     </article>

@@ -143,8 +143,13 @@
   let active = store.get(AKEY, null);
   if (typeof active === "string" && !/^[us]:/.test(active)) active = "u:" + active;
   if (!byKey(active)) active = null;
+  // point de rosée du panneau Température (app.js) : affiché sauf choix contraire du visiteur
+  const DKEY = "weewx-live:dewpoint";
+  const hasDew = () => !!grid && !!grid.querySelector(':scope > .card[data-param="outTemp"] [data-chart="outTemp"][data-dew]');
+  const dewShown = () => store.get(DKEY, true) !== false;
+  const setDew = (on) => { store.set(DKEY, on ? null : false); window.dispatchEvent(new Event("wx-dew")); };
   const snapshot = (n) => ({ n, b: BLOCKS.ids(), p: PANELS.ids(), hb: [...hidden.b], hp: [...hidden.p], x: expanded() });
-  const isDefault = () => !BLOCKS.custom() && !PANELS.custom() && !hidden.b.size && !hidden.p.size && !expanded().length;
+  const isDefault = () => !BLOCKS.custom() && !PANELS.custom() && !hidden.b.size && !hidden.p.size && !expanded().length && dewShown();
   const setActive = (n) => { active = n; store.set(AKEY, n); };
   // disposition d'un profil (null : celle de la station) appliquée et mémorisée
   function applyLayout(pr) {
@@ -155,6 +160,8 @@
     saveHidden(); applyHidden();
     // panneaux réduits / développés (station : tous réduits ; ancien profil sans x : inchangé)
     if (!pr || pr.x) applyExpanded(pr ? pr.x : null);
+    // disposition de la station : point de rosée réaffiché
+    if (!pr && !dewShown()) setDew(true);
   }
 
   // ------------------------------------------------------------------
@@ -264,6 +271,17 @@
   const isExpanded = (id) => (store.get(CKEY, {}) || {})[id] === false;
   const expandButton = (name, id, ex) => `<button type="button" class="dash-expand" data-xp="${esc(id)}"
     aria-pressed="${ex}" aria-label="${esc(tl(ex ? "Collapse “{name}”" : "Expand “{name}”", { name }))}">${esc(tl(ex ? "Collapse" : "Expand"))}</button>`;
+  // bouton Point de rosée du panneau Température (aria-pressed : affiché)
+  const dewName = () => {
+    const d = grid.querySelector(':scope > .card[data-param="outTemp"] .dew');
+    const li = grid.querySelector(':scope > .card[data-param="outTemp"] .dew-legend li:last-child');
+    return ((d && d.title) || (li && li.textContent) || WXL.label("dewpoint", "Dew point")).trim();
+  };
+  const dewButton = () => {
+    const on = dewShown(), name = dewName();
+    return `<button type="button" class="dash-dew" data-dew="1" aria-pressed="${on}"
+    aria-label="${esc(tc(on ? "Hide “{name}”" : "Show “{name}”", { name }))}">${on ? "✓ " : ""}${esc(name)}</button>`;
+  };
   function syncExpand() {
     dash.querySelectorAll(".dash-sub > li").forEach((li) => {
       const b = li.querySelector("[data-xp]");
@@ -293,7 +311,7 @@
         sub.innerHTML = shownPanels().map((c) => {
           const id = c.dataset.param, ex = isExpanded(id), cls = [hidden.p.has(id) && "is-hidden", ex && "is-expanded"].filter(Boolean);
           return `<li data-param="${esc(id)}"${cls.length ? ` class="${cls.join(" ")}"` : ""}>
-          <span class="dash-pname">${esc(panelName(c))}</span>${moveButtons(panelName(c), "pmove")}${expandButton(panelName(c), id, ex)}${hideButton(panelName(c), "hp", id, hidden.p.has(id))}</li>`;
+          <span class="dash-pname">${esc(panelName(c))}</span>${id === "outTemp" && hasDew() ? dewButton() : ""}${moveButtons(panelName(c), "pmove")}${expandButton(panelName(c), id, ex)}${hideButton(panelName(c), "hp", id, hidden.p.has(id))}</li>`;
         }).join("");
         bar.after(sub);
       }
@@ -322,6 +340,17 @@
   }
 
   dash.addEventListener("click", (e) => {
+    // point de rosée affiché / masqué (appliqué par app.js : évènement « wx-dew »)
+    const dw = e.target.closest("[data-dew].dash-dew");
+    if (dw) {
+      const on = !dewShown(), name = dewName();
+      setDew(on);
+      dw.outerHTML = dewButton();
+      dash.querySelector(".dash-dew").focus();
+      refresh(); modified();
+      live.textContent = tl(on ? "“{name}” shown" : "“{name}” hidden", { name });
+      return;
+    }
     // développer / réduire un panneau (appliqué par app.js : évènement « wx-compact »)
     const x = e.target.closest("[data-xp]");
     if (x) {
