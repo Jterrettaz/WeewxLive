@@ -139,6 +139,25 @@ body {
   white-space: nowrap;
 }
 .tip .t { color: var(--text-3); }
+
+/* ---------- Bouton « Haut de page » (nav.js) ---------- */
+.to-top {
+  position: fixed; z-index: 9;
+  right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
+  width: 44px; height: 44px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  /* couleurs inversées : foncé en thème clair, clair en thème sombre */
+  background: var(--text); color: var(--bg);
+  border: 1px solid var(--text); box-shadow: 0 4px 16px rgba(0,0,0,.25);
+  opacity: 0; visibility: hidden; transform: translateY(8px);
+  transition: opacity .2s, transform .2s, visibility .2s;
+}
+.to-top.on { opacity: 1; visibility: visible; transform: none; }
+.to-top:hover { background: var(--text-2); border-color: var(--text-2); }
+.to-top:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; }
+.to-top svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .to-top { transition: none; transform: none; } }
+@media print { .to-top { display: none; } }
 .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
 /* infobulle commune des graphiques synchronisés (MiniChart, option sync) : une section par graphique */
 .tip .tip-sec + .tip-sec { border-top: 1px solid var(--border); margin-top: 5px; padding-top: 5px; }

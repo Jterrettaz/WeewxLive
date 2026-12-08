@@ -85,6 +85,9 @@ and does not need to be reachable from the internet. Version 1.2.
 - Optional **"About"** menu and page (`[[about]]`, example `about.html` to adapt).
 - **Common footer** on all pages (`[[footer]]`): station, weewx version, disclaimer, warning,
   copyright and contact.
+- **"Back to top" button** on all pages: a round button at the bottom right, shown after
+  scrolling down 400 px; a click goes back to the top of the page (smooth scrolling, unless
+  the visitor's system asks to reduce motion).
 - Temperatures coloured by value (blues ≤ 0 °C, greens from 0 to 10 °C, yellow → red above),
   automatic light / dark theme, mobile layout.
 

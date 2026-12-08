@@ -4,6 +4,7 @@
 
 ## 1.41 (non publiée)
 
+- Toutes les pages : bouton rond « Haut de page » en bas à droite (foncé en thème clair, clair en thème sombre), affiché après un défilement de 400 px ; un clic remonte en haut de la page (défilement doux, sauf « réduire les animations »).
 - Tableau de bord : infobulles synchronisées — le survol d'un graphique affiche le réticule à la même heure sur les graphiques des autres panneaux développés, avec une seule infobulle qui regroupe leurs valeurs, une section par panneau (comme sur la page Météogramme), et entre les deux graphiques des prévisions heure par heure (option `sync` de MiniChart).
 - Prévisions du tableau de bord : le panneau du jour courant donne les conditions de l'heure actuelle à la fin du jour (« dès 14 h ») : pictogramme, températures, précipitations, vent et rafales calculés à partir des valeurs horaires.
 - Panneau Température : valeur du point de rosée à droite de la température et courbe du point de rosée sur le graphique, calculés à partir de la température et de l'humidité ; option `dewpoint` de `[[parameters]] [[[outTemp]]]` (affiché par défaut) ; chaque visiteur peut le masquer ou l'afficher avec le bouton « Point de rosée » du panneau Température dans « Réorganiser ».

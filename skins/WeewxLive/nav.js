@@ -594,6 +594,42 @@ if (!window.WXS && document.readyState === "loading") {
   const whenReady = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn());
   window.weewxConfig.then((cfg) => whenReady(() => footerFrom(cfg)));
 
+  // ------------------------------------------------------------------
+  // Bouton rond « Haut de page » (toutes les pages), en bas à droite : affiché après un
+  // défilement de 400 px ; un clic remonte en haut de la page (défilement doux, sauf
+  // préférence « réduire les animations ») et place le focus sur le titre de la page.
+  // ------------------------------------------------------------------
+  function toTop() {
+    if (document.getElementById("to-top")) return;
+    const label = window.WXL ? WXL.t("Common", "Back to top") : "Back to top";
+    const b = document.createElement("button");
+    b.type = "button"; b.id = "to-top"; b.className = "to-top";
+    b.title = label; b.setAttribute("aria-label", label);
+    b.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg>';
+    b.addEventListener("click", () => {
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+      // clavier : focus en haut de la page (le bouton disparaît)
+      const t = document.querySelector("h1") || document.querySelector("main");
+      if (t) {
+        if (!t.hasAttribute("tabindex")) t.setAttribute("tabindex", "-1");
+        t.focus({ preventScroll: true });
+      }
+    });
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const on = window.scrollY > 400;
+      b.classList.toggle("on", on);
+      b.tabIndex = on ? 0 : -1;
+      b.setAttribute("aria-hidden", String(!on));
+    };
+    window.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+    document.body.appendChild(b);
+    update();
+  }
+  whenReady(toTop);
+
   window.WeewxNav = { render, href, setParams, setCurrent, refreshAdmin, get current() { return current; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render);
   else render();

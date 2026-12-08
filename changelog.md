@@ -7,6 +7,7 @@
 
 ## 1.41 (unreleased)
 
+- All pages: round "Back to top" button at the bottom right (dark in the light theme, light in the dark theme), shown after scrolling down 400 px; a click goes back to the top of the page (smooth scrolling, unless "reduce motion" is set).
 - Dashboard: synchronised tooltips — hovering a chart shows the crosshair at the same time on the charts of the other expanded panels, with a single tooltip grouping their values, one section per panel (as on the Meteogram page), and between the two charts of the hour-by-hour forecast (option `sync` of MiniChart).
 - Dashboard forecasts: the panel of the current day shows the conditions from the current hour to the end of the day ("from 14 h"): symbol, temperatures, precipitation, wind and gusts computed from the hourly values.
 - Dashboard forecasts: the symbol of each day is computed from the hourly codes, over the hours of the day (7 to 20 h) and, for today, all the hours to come until midnight: a thunderstorm or heavy precipitation is always shown, other precipitation only when significant (at least 1 mm or 3 hours), otherwise the prevailing cloud cover or fog. New options `symbol`, `day_hours`, `precip_mm`, `precip_hours` and `heavy_mm` of `[[forecast]]`; `symbol = open-meteo` keeps the daily code of Open-Meteo.

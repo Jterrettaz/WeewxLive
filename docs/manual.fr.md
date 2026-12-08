@@ -91,6 +91,9 @@ et n'a pas besoin d'être joignable depuis internet. Version 1.2.
 - Menu et page **« À propos »** facultatifs (`[[about]]`, exemple `about.html` à adapter).
 - **Pied de page commun** à toutes les pages (`[[footer]]`) : station, version de weewx,
   clause de non-responsabilité, avertissement, copyright et contact.
+- **Bouton « Haut de page »** sur toutes les pages : bouton rond en bas à droite, affiché
+  après un défilement de 400 px ; un clic remonte en haut de la page (défilement doux, sauf
+  si le système du visiteur demande de réduire les animations).
 - Températures colorées selon leur valeur (bleus ≤ 0 °C, verts de 0 à 10 °C, jaune → rouge
   au-delà), thème clair / sombre automatique, affichage mobile.
 
