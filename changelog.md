@@ -7,6 +7,7 @@
 
 ## 1.41 (unreleased)
 
+- `nav.js` restructured for easier reading and editing: table of contents, numbered sections, and the menu described by a single `MENU` list (links and drop-down menus, explained with examples) to add a menu or an entry by hand; see the manual, "Menu: adding a menu or an entry". Same menu as before, except a separator now between "Global climatology" and "NOAA reports" when there are no climatological tables.
 - All pages: round "Back to top" button at the bottom right (dark in the light theme, light in the dark theme), shown after scrolling down 400 px; a click goes back to the top of the page (smooth scrolling, unless "reduce motion" is set).
 - Dashboard: synchronised tooltips — hovering a chart shows the crosshair at the same time on the charts of the other expanded panels, with a single tooltip grouping their values, one section per panel (as on the Meteogram page), and between the two charts of the hour-by-hour forecast (option `sync` of MiniChart).
 - Dashboard forecasts: the panel of the current day shows the conditions from the current hour to the end of the day ("from 14 h"): symbol, temperatures, precipitation, wind and gusts computed from the hourly values.

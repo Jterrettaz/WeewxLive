@@ -150,7 +150,7 @@ See skin [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 | `skins/WeewxLive/vigilance.html.tmpl`, `warnings.js` | MeteoAlarm weather warnings: dashboard pills and "Weather warnings" page ([Weather warnings](#weather-warnings-meteoalarm-nws-eccc)) |
 | `skins/WeewxLive/admin.html.tmpl`, `admin.js` | "Settings → Admin" page (entering and leaving [admin mode](#admin-mode-reserved-parameters)) |
 | `skins/WeewxLive/wxicons.js` | WMO weather codes and icons (dashboard forecasts, meteogram) |
-| `skins/WeewxLive/nav.js` | station time (date functions), units, admin mode, common menu; name, subtitle and logo of the static pages |
+| `skins/WeewxLive/nav.js` | station time (date functions), units, admin mode, common menu ([adding a menu or an entry](#menu-adding-a-menu-or-an-entry-navjs)), footer, "Back to top" button; name, subtitle and logo of the static pages |
 | `skins/WeewxLive/minichart.js` | canvas chart engine + temperature colour scales |
 | `skins/WeewxLive/style.css` | page styles |
 | `skins/WeewxLive/theme.css` | colour themes, light and dark (imported by `style.css`) |
@@ -514,6 +514,38 @@ site, contact), meant to be adapted to your needs.
   `copy_always` and set `page = my-about.html`, in `weewx.conf` (`[[WeewxLive]]` →
   `[[[LiveJSON]]]` → `[[[[about]]]]`, and `[[[CopyGenerator]]]` for `copy_always`).
 - `about.html` is published even when the menu is disabled (it is simply not linked).
+
+### Menu: adding a menu or an entry (`nav.js`)
+
+The menu of all pages is described by the `MENU` list of `skins/WeewxLive/nav.js`, section
+**4.2 "Le menu"** (the file starts with a table of contents). Each item is a link
+`{ id, label, page }` or a drop-down menu `{ menu, id, items: [...] }`, in display order;
+`"---"` in `items` draws a separator. The properties are explained above the list:
+
+- `label`: key of `[Texts] [[Menu]]` in the `lang/*.conf` files (translated text), or text
+  shown as is if the key is not there;
+- `page`: page of the site (`photos.html`, relative to the site folder) or full address
+  (`https://…`);
+- optional: `show` (link shown only when the function returns true), `newTab: true`
+  (opened in a new tab), `title` (tooltip), `isCurrent` (recognises the current page).
+
+For example, a "My photos" entry in the "Settings" menu (in its `items`, after
+"Appearance"), and a "Links" drop-down menu before "Settings":
+
+```js
+{ id: "set:photos", label: "My photos", page: "photos.html" },
+```
+
+```js
+{ menu: "Links", id: "dd-links", items: [
+  { id: "link:club", label: "Weather club", page: "https://example.org", newTab: true },
+  { id: "link:radar", label: "Rain radar", page: "https://example.com/radar", newTab: true },
+] },
+```
+
+To translate the new texts, add their keys to `[Texts] [[Menu]]` of each `lang/*.conf`
+file (e.g. `"My photos" = "Mes photos"`). `nav.js` is part of the skin: an update of
+weewx-live replaces it, so keep a copy of your changes to apply them again.
 
 ### Check
 

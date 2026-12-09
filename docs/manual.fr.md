@@ -156,7 +156,7 @@ Voir [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 | `skins/WeewxLive/vigilance.html.tmpl`, `warnings.js` | vigilance météo MeteoAlarm : pastilles du tableau de bord et page « Vigilance météo » ([Vigilance météo](#vigilance-météo-meteoalarm-nws-eccc)) |
 | `skins/WeewxLive/admin.html.tmpl`, `admin.js` | page « Réglages → Admin » (entrée et sortie du [mode admin](#mode-admin-paramètres-réservés)) |
 | `skins/WeewxLive/wxicons.js` | codes météo WMO et pictogrammes (prévisions du tableau de bord, météogramme) |
-| `skins/WeewxLive/nav.js` | heure de la station (fonctions de date), unités, mode admin, menu commun ; nom, sous-titre et logo des pages statiques |
+| `skins/WeewxLive/nav.js` | heure de la station (fonctions de date), unités, mode admin, menu commun ([ajouter un menu ou une entrée](#menu--ajouter-un-menu-ou-une-entrée-navjs)), pied de page, bouton « Haut de page » ; nom, sous-titre et logo des pages statiques |
 | `skins/WeewxLive/minichart.js` | moteur de graphiques canvas + échelles de couleur des températures |
 | `skins/WeewxLive/style.css` | styles des pages |
 | `skins/WeewxLive/theme.css` | thèmes de couleurs, clairs et sombres (importé par `style.css`) |
@@ -528,6 +528,41 @@ site, contact), à adapter selon vos besoins.
   `weewx.conf` (`[[WeewxLive]]` → `[[[LiveJSON]]]` → `[[[[about]]]]`, et `[[[CopyGenerator]]]`
   pour `copy_always`).
 - `about.html` est publiée même quand le menu est désactivé (elle n'est simplement pas liée).
+
+### Menu : ajouter un menu ou une entrée (`nav.js`)
+
+Le menu de toutes les pages est décrit par la liste `MENU` de `skins/WeewxLive/nav.js`,
+section **4.2 « Le menu »** (le fichier commence par un sommaire). Chaque élément est un
+lien `{ id, label, page }` ou un menu déroulant `{ menu, id, items: [...] }`, dans l'ordre
+d'affichage ; `"---"` dans `items` trace un séparateur. Les propriétés sont expliquées
+au-dessus de la liste :
+
+- `label` : clé de `[Texts] [[Menu]]` des fichiers `lang/*.conf` (texte traduit), ou texte
+  affiché tel quel si la clé n'y figure pas ;
+- `page` : page du site (`photos.html`, relative au dossier du site) ou adresse complète
+  (`https://…`) ;
+- facultatifs : `show` (lien affiché seulement si la fonction renvoie vrai), `newTab: true`
+  (ouvert dans un nouvel onglet), `title` (info-bulle), `isCurrent` (reconnaît la page
+  courante).
+
+Par exemple, une entrée « Mes photos » dans le menu « Réglages » (dans ses `items`, après
+« Apparence »), et un menu déroulant « Liens » avant « Réglages » :
+
+```js
+{ id: "set:photos", label: "My photos", page: "photos.html" },
+```
+
+```js
+{ menu: "Links", id: "dd-links", items: [
+  { id: "link:club", label: "Weather club", page: "https://example.org", newTab: true },
+  { id: "link:radar", label: "Rain radar", page: "https://example.com/radar", newTab: true },
+] },
+```
+
+Pour traduire les nouveaux textes, ajouter leurs clés dans `[Texts] [[Menu]]` de chaque
+fichier `lang/*.conf` (ex. `"My photos" = "Mes photos"`, `"Links" = "Liens"`). `nav.js` fait
+partie du skin : une mise à jour de weewx-live le remplace, garder donc une copie de ses
+modifications pour les reporter.
 
 ### Vérifier
 
