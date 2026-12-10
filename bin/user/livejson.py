@@ -71,6 +71,7 @@ from weewx.cheetahgenerator import CheetahGenerator, SearchList
 from weeutil.config import accumulateLeaves
 from weeutil.weeutil import TimeSpan, archiveDaySpan, to_bool
 
+
 try:
     from weeutil.weeutil import getFileName          # weewx 5.4 et suivants
 except ImportError:                                  # weewx 4 et 5.0 à 5.3
