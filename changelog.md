@@ -3,8 +3,6 @@
 *Version française : [changelog.fr.md](changelog.fr.md).*
 
 
-
-
 ## 1.41
 
 - `nav.js` restructured for easier reading and editing: table of contents, numbered sections, and the menu described by a single `MENU` list (links and drop-down menus, explained with examples) to add a menu or an entry by hand; see the manual, "Menu: adding a menu or an entry". Same menu as before, except a separator now between "Global climatology" and "NOAA reports" when there are no climatological tables.
