@@ -75,6 +75,11 @@ body {
 .val { font-size: 44px; font-weight: 650; letter-spacing: -.02em; line-height: 1.05; transition: color .6s; }
 .val.flash { color: var(--c); transition: none; }
 .unit { font-size: 16px; color: var(--text-2); }
+.now:has(.dew) { flex-wrap: wrap; }
+.now .dew { margin-left: auto; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+.now .dew b { font-size: 28px; font-weight: 600; letter-spacing: -.01em; color: var(--hum); }
+/* point de rosée masqué par le visiteur (Réorganiser, layout.js) : texte et légende */
+.card.dew-off .now .dew, .card.dew-off .dew-legend { display: none; }
 .aux { margin: 0 0 4px; font-size: 13px; color: var(--text-2); }
 .aux b { color: var(--text); font-weight: 600; }
 .aux.frost, .aux.frost b { color: var(--frost); }
@@ -134,7 +139,29 @@ body {
   white-space: nowrap;
 }
 .tip .t { color: var(--text-3); }
+
+/* ---------- Bouton « Haut de page » (nav.js) ---------- */
+.to-top {
+  position: fixed; z-index: 9;
+  right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
+  width: 44px; height: 44px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  /* couleurs inversées : foncé en thème clair, clair en thème sombre */
+  background: var(--text); color: var(--bg);
+  border: 1px solid var(--text); box-shadow: 0 4px 16px rgba(0,0,0,.25);
+  opacity: 0; visibility: hidden; transform: translateY(8px);
+  transition: opacity .2s, transform .2s, visibility .2s;
+}
+.to-top.on { opacity: 1; visibility: visible; transform: none; }
+.to-top:hover { background: var(--text-2); border-color: var(--text-2); }
+.to-top:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; }
+.to-top svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { .to-top { transition: none; transform: none; } }
+@media print { .to-top { display: none; } }
 .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+/* infobulle commune des graphiques synchronisés (MiniChart, option sync) : une section par graphique */
+.tip .tip-sec + .tip-sec { border-top: 1px solid var(--border); margin-top: 5px; padding-top: 5px; }
+.tip .tip-h { color: var(--text-3); font-weight: 600; }
 
 .foot { max-width: 1280px; margin: 0 auto; padding: 4px 16px 28px; color: var(--text-3); font-size: 12px; }
 
@@ -870,6 +897,9 @@ a.cm-day:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; bo
 .dash-sub li.is-hidden { opacity: .6; }
 .dash-bar .dash-hide, .dash-sub .dash-hide { min-width: 5.6em; }
 .dash-sub .dash-expand { min-width: 6.6em; }
+.dash-dew[aria-pressed="true"] { border-color: var(--text-3); font-weight: 600; }
+/* écran étroit : bouton Point de rosée sur une seconde ligne (nom du panneau lisible) */
+@media (max-width: 600px) { .dash-sub li:has(.dash-dew) { flex-wrap: wrap; } .dash-sub .dash-dew { order: 1; } }
 .dash-expand[aria-pressed="true"] { border-color: var(--text-3); font-weight: 600; }
 .dash-hide[aria-pressed="true"] { background: var(--text) !important; color: var(--bg) !important; border-color: var(--text) !important; }
 /* fond de carte sans version sombre (OpenStreetMap, OpenTopoMap) : assombri en thème sombre ;

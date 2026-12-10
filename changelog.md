@@ -5,6 +5,17 @@
 
 
 
+## 1.41
+
+- `nav.js` restructured for easier reading and editing: table of contents, numbered sections, and the menu described by a single `MENU` list (links and drop-down menus, explained with examples) to add a menu or an entry by hand; see the manual, "Menu: adding a menu or an entry". Same menu as before, except a separator now between "Global climatology" and "NOAA reports" when there are no climatological tables.
+- All pages: round "Back to top" button at the bottom right (dark in the light theme, light in the dark theme), shown after scrolling down 400 px; a click goes back to the top of the page (smooth scrolling, unless "reduce motion" is set).
+- Dashboard: synchronised tooltips — hovering a chart shows the crosshair at the same time on the charts of the other expanded panels, with a single tooltip grouping their values, one section per panel (as on the Meteogram page), and between the two charts of the hour-by-hour forecast (option `sync` of MiniChart).
+- Dashboard forecasts: the panel of the current day shows the conditions from the current hour to the end of the day ("from 14 h"): symbol, temperatures, precipitation, wind and gusts computed from the hourly values.
+- Dashboard forecasts: the symbol of each day is computed from the hourly codes, over the hours of the day (7 to 20 h) and, for today, all the hours to come until midnight: a thunderstorm or heavy precipitation is always shown, other precipitation only when significant (at least 1 mm or 3 hours), otherwise the prevailing cloud cover or fog. New options `symbol`, `day_hours`, `precip_mm`, `precip_hours` and `heavy_mm` of `[[forecast]]`; `symbol = open-meteo` keeps the daily code of Open-Meteo.
+- Forecasts and meteogram: rain symbol with 1, 2 or 3 drops and matching text ("Light rain", "Rain", "Heavy rain") depending on the expected amount, with thresholds per hour (`rain_levels_hour`, 0.1 / 2.5 / 7.5 mm) and per day (`rain_levels_day`, 0.1 / 10 / 30 mm) in `[[forecast]]`; an hour or a day with a rain code but 0 mm shows a cloud alone, "Overcast".
+- Temperature panel: dew point value to the right of the temperature and dew point curve on the chart, computed from the temperature and the humidity; option `dewpoint` of `[[parameters]] [[[outTemp]]]` (shown by default); each visitor can hide or show it with the "Dew point" button of the Temperature panel in "Rearrange".
+
+
 ## 1.4
 
 - New "Global climatology" page ("Climatology" menu, `climatology.html`, `data/climatology.json`): one row per year of the station history for a chosen day, month, meteorological season (winter Dec – Feb, spring, summer, autumn) or the whole year — mean, minimum and maximum temperatures (means and absolutes), frost, ice and > 30 °C days, frost duration, precipitation total, rain days and daily maximum — with a "Mean" row (complete periods) and sorting on each column. "Day" and "Month" views: temperature (min. – max., mean) and precipitation charts over the years.

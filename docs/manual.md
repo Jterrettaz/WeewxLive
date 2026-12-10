@@ -27,6 +27,11 @@ and does not need to be reachable from the internet. Version 1.2.
     pages, Sun and Moon, Ensembles, Meteogram), a click (or Enter) on a legend item hides the
     matching curve, a second click shows it again. The scale and tooltip adapt; everything
     reappears when the page is reloaded.
+  - **Synchronised tooltips**: on the dashboard, hovering a chart also shows the crosshair,
+    at the same time, on the charts of the other expanded panels visible on screen, and a
+    single tooltip groups their values, one section per panel in page order (as on the
+    Meteogram page); likewise for the temperature and precipitation charts of the
+    hour-by-hour forecast.
   - **Sun and Moon**: sunrise / sunset and moonrise / moonset, day length and change from the
     previous day, moon phase, altitude curves and current position, and the sun path in the
     sky (today, 21 June, equinox, 21 December, and the moon from rise to set).
@@ -80,6 +85,9 @@ and does not need to be reachable from the internet. Version 1.2.
 - Optional **"About"** menu and page (`[[about]]`, example `about.html` to adapt).
 - **Common footer** on all pages (`[[footer]]`): station, weewx version, disclaimer, warning,
   copyright and contact.
+- **"Back to top" button** on all pages: a round button at the bottom right, shown after
+  scrolling down 400 px; a click goes back to the top of the page (smooth scrolling, unless
+  the visitor's system asks to reduce motion).
 - Temperatures coloured by value (blues ≤ 0 °C, greens from 0 to 10 °C, yellow → red above),
   automatic light / dark theme, mobile layout.
 
@@ -142,7 +150,7 @@ See skin [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 | `skins/WeewxLive/vigilance.html.tmpl`, `warnings.js` | MeteoAlarm weather warnings: dashboard pills and "Weather warnings" page ([Weather warnings](#weather-warnings-meteoalarm-nws-eccc)) |
 | `skins/WeewxLive/admin.html.tmpl`, `admin.js` | "Settings → Admin" page (entering and leaving [admin mode](#admin-mode-reserved-parameters)) |
 | `skins/WeewxLive/wxicons.js` | WMO weather codes and icons (dashboard forecasts, meteogram) |
-| `skins/WeewxLive/nav.js` | station time (date functions), units, admin mode, common menu; name, subtitle and logo of the static pages |
+| `skins/WeewxLive/nav.js` | station time (date functions), units, admin mode, common menu ([adding a menu or an entry](#menu-adding-a-menu-or-an-entry-navjs)), footer, "Back to top" button; name, subtitle and logo of the static pages |
 | `skins/WeewxLive/minichart.js` | canvas chart engine + temperature colour scales |
 | `skins/WeewxLive/style.css` | page styles |
 | `skins/WeewxLive/theme.css` | colour themes, light and dark (imported by `style.css`) |
@@ -335,6 +343,14 @@ the change is estimated from the weewx history and followed by an asterisk. With
 `temp_deltas = false` in `[[mqtt]]`, the "Over 1 h · Over 24 h" line is not shown and these
 keys are not read.
 
+**Dew point** (Temperature panel): its value is shown to the right of the temperature, in
+a smaller font, and its curve on the chart, below the temperature curve. It is computed in
+the browser from the temperature and the humidity (Magnus formula, the one of weewx), live
+and from the history. `dewpoint = false` in `[[parameters]] [[[outTemp]]]` hides it.
+Each visitor can also hide or show it (value and curve) with the **Dew point** button of the
+Temperature panel in **Rearrange**; the choice is remembered by the browser, and
+**Default** shows it again.
+
 **Current frost duration** (Temperature panel, dashboard only): when the current temperature
 is below 0 °C, a blue line shows the time elapsed since the last reading at 0 °C or above
 ("42 min", "3 h 05 min", "2 d 4 h"), updated every second. The start of the frost is looked
@@ -498,6 +514,38 @@ site, contact), meant to be adapted to your needs.
   `copy_always` and set `page = my-about.html`, in `weewx.conf` (`[[WeewxLive]]` →
   `[[[LiveJSON]]]` → `[[[[about]]]]`, and `[[[CopyGenerator]]]` for `copy_always`).
 - `about.html` is published even when the menu is disabled (it is simply not linked).
+
+### Menu: adding a menu or an entry (`nav.js`)
+
+The menu of all pages is described by the `MENU` list of `skins/WeewxLive/nav.js`, section
+**4.2 "Le menu"** (the file starts with a table of contents). Each item is a link
+`{ id, label, page }` or a drop-down menu `{ menu, id, items: [...] }`, in display order;
+`"---"` in `items` draws a separator. The properties are explained above the list:
+
+- `label`: key of `[Texts] [[Menu]]` in the `lang/*.conf` files (translated text), or text
+  shown as is if the key is not there;
+- `page`: page of the site (`photos.html`, relative to the site folder) or full address
+  (`https://…`);
+- optional: `show` (link shown only when the function returns true), `newTab: true`
+  (opened in a new tab), `title` (tooltip), `isCurrent` (recognises the current page).
+
+For example, a "My photos" entry in the "Settings" menu (in its `items`, after
+"Appearance"), and a "Links" drop-down menu before "Settings":
+
+```js
+{ id: "set:photos", label: "My photos", page: "photos.html" },
+```
+
+```js
+{ menu: "Links", id: "dd-links", items: [
+  { id: "link:club", label: "Weather club", page: "https://example.org", newTab: true },
+  { id: "link:radar", label: "Rain radar", page: "https://example.com/radar", newTab: true },
+] },
+```
+
+To translate the new texts, add their keys to `[Texts] [[Menu]]` of each `lang/*.conf`
+file (e.g. `"My photos" = "Mes photos"`). `nav.js` is part of the skin: an update of
+weewx-live replaces it, so keep a copy of your changes to apply them again.
 
 ### Check
 
@@ -783,6 +831,7 @@ The list of parameters of the dashboard, the detail pages and the "Data" menu is
             column = outTemp          # weewx database column
             mqtt = outTemp            # MQTT name (before the unit suffix: outTemp_C)
             aggregate = min-max       # min-max | max | sum
+            dewpoint = true           # Temperature panel: dew point value and curve
         …
         [[[UV]]]
             title = UV index
@@ -1014,6 +1063,28 @@ models, e.g. `ncep_hrrr_conus`: "NCEP HRRR U.S. Conus"), otherwise the identifie
         icon_seamless = ICON (DWD)
 ```
 
+**Today**: the panel of the current day shows the conditions from the current hour to the end
+of the day ("from 14 h" under its name), taken from the hourly values: max./min. temperature,
+precipitation total and probability, strongest wind and gusts, prevailing direction, and the
+symbol. The other
+days show the values of the whole day.
+
+**Day symbol**: by default, the symbol and description of each day are computed from the
+hourly codes (those of the hour-by-hour detail), over the hours of the day (`day_hours`, 7 to
+20 h) and, for today, all the hours to come, until midnight (night included). A
+thunderstorm or heavy precipitation is always shown; other rain, snow or drizzle only when it
+is significant (at least `precip_mm` over those hours, or `precip_hours` hours with
+precipitation); otherwise the mean cloud cover (sunny, mostly sunny, sunny spells, overcast), or
+fog when it lasts more than half of the hours. `symbol = open-meteo` restores the daily code of
+Open-Meteo, which shows the most severe weather of the whole day (a single hour of drizzle at
+night is enough to show "Drizzle").
+
+**Rain intensity**: in the forecasts (days and hour-by-hour detail) and on the meteogram, the
+rain symbol has 1, 2 or 3 drops, with the matching text ("Light rain", "Rain", "Heavy rain"),
+depending on the expected amount: thresholds `rain_levels_hour` (0.1 / 2.5 / 7.5 mm in one hour)
+and `rain_levels_day` (0.1 / 10 / 30 mm over the day). An hour or a day with a rain code but no
+expected amount (below the first threshold) shows a cloud alone, "Overcast".
+
 **Forecast cache** (1 hour by default, `cache` in seconds in `[[forecast]]`): weewx downloads
 the forecasts of each model at most once per period and publishes them all in
 `data/forecast.json` (about 25 KB per model); all visitors read this file. If the download
@@ -1034,6 +1105,13 @@ or `latitude`/`longitude` in `[[forecast]]`.
         model = best_match
         days = 7                  # 1 to 16
         cache = 3600              # seconds (60 to 86400)
+        symbol = hourly           # day symbol: hourly (computed) or open-meteo (daily code)
+        day_hours = 7, 20         # hours of the day used for the computed symbol
+        precip_mm = 1.0           # precipitation shown from this total over those hours…
+        precip_hours = 3          # …or from this number of hours with precipitation
+        heavy_mm = 4              # heavy precipitation (mm in one hour): always shown
+        rain_levels_hour = 0.1, 2.5, 7.5   # light / rain / heavy rain thresholds, mm per hour
+        rain_levels_day = 0.1, 10, 30      # same, mm per day
         # timeout = 15            # Open-Meteo response timeout (s, 2 to 60)
         # latitude / longitude: by default those of [Station]
     [[radar]]

@@ -485,7 +485,8 @@
     const k = [1, 2, 3, 6].find((s) => (pw / (N - 1)) * s >= 26) || 6;
     let html = "";
     for (let i = 0; i < N; i += k) {
-      const code = S.weather_code[i];
+      // pluie : 1 à 3 gouttes selon la quantité de l'heure (« Couvert » si elle est nulle)
+      const code = WxIcons.rainCode(S.weather_code[i], S.precipitation[i], "hour");
       if (!isNum(code)) continue;
       const [label, ic] = WxIcons.WMO[code] || ["—", "cloud"];
       const x = L + (i / (N - 1)) * pw;
@@ -635,6 +636,8 @@
   }
 
   async function load() {
+    // seuils d'intensité de la pluie ([[forecast]], config.json) lus avant le premier dessin
+    if (!ALL && window.weewxConfig) await window.weewxConfig.catch(() => null);
     try {
       const r = await fetch("data/meteogram.json?_=" + Math.floor(Date.now() / 600000), { cache: "no-store" });
       if (!r.ok) throw new Error("HTTP " + r.status);

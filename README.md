@@ -49,16 +49,53 @@ See the [demo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
 
 ```bash
 # weewx 5
-weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/latest/download/weewx-live.zip
-
+weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
 ```
 
 ```bash
 # weewx 4
-sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/latest/download/weewx-live.zip
+sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
 ```
 
 The installer adds a `[[WeewxLive]]` section to `[StdReport]` in `weewx.conf`.
+
+### Upgrade to a new version
+
+Already installed? The same commands still apply: run the installation command of step 1
+again, then restart weewx as in step 4 (steps 2 and 3 are not needed, they are already done).
+
+```bash
+# weewx 5
+weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
+sudo systemctl restart weewx
+weectl report run WeewxLive        # build the pages now, without waiting
+```
+
+```bash
+# weewx 4
+sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
+sudo systemctl restart weewx
+```
+
+The installer replaces `skin.conf` and the skin files; your settings in `weewx.conf` are kept.
+If `skin.conf` had been modified, the old one is kept as `skin.conf.YYYYMMDDHHMM`: compare it
+with the new one and move the settings you need into `weewx.conf`
+([keeping your settings](docs/manual.md#keeping-your-settings-across-updates-weewxconf)).
+
+**Some information is not updated right away.** The pages and the JSON data files are
+regenerated on their own schedule, so after an upgrade some of them still show the previous
+version for a while:
+
+- the dashboard, the 24 h data, the forecasts and the warnings: at the next weewx archive
+  (or right away with `weectl report run WeewxLive`), then the next upload to your web host;
+- `data/climate.json`: within 15 minutes; `data/p7d.json`, the meteogram and the ensembles:
+  within 30 minutes; `data/p30d.json`, `p365d.json`, `p730d.json` and the records
+  (`data/extremes.json`): within 1 hour;
+- archive pages of past days, months and years: never regenerated, they keep the old layout
+  (they remain usable). To rebuild them, delete the `archive/` folder of `HTML_ROOT`.
+
+If a page still looks old once its files are regenerated, reload it in the browser (Ctrl+F5,
+or Cmd+Shift+R on a Mac) to drop the cached copy.
 
 ### 2. Choose where the pages are written
 
@@ -168,10 +205,7 @@ MQTT broker reachable from the internet, visitors see each new reading within se
 
 ## Updating
 
-Run the installation command again. It replaces `skin.conf` and the skin files; your
-settings in `weewx.conf` are kept. If `skin.conf` had been modified, the old one is kept as
-`skin.conf.YYYYMMDDHHMM`: compare it with the new one and move the settings you need into
-`weewx.conf`.
+See [Upgrade to a new version](#upgrade-to-a-new-version).
 
 ## If something goes wrong
 

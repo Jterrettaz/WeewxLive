@@ -17,7 +17,8 @@
 
   const DEFAULTS = {
     latitude: 48.11, longitude: -1.68,
-    forecast: { enable: true, model: "best_match", models: [], days: 7, cache: 3600 },
+    forecast: { enable: true, model: "best_match", models: [], days: 7, cache: 3600,
+      symbol: { mode: "hourly", from: 7, to: 20, mm: 1, hours: 3, heavy: 4 } },
     // fond des cartes RainViewer / EUMETSAT : osm, esri, opentopomap ou carto (avec clé)
     basemap: { provider: "osm", key: "" },
     radar: { enable: true, provider: "windy", overlay: "radar", product: "radar", windyUrl: "", zoom: 7, frames: 13, delay: 500 },
@@ -58,7 +59,7 @@
   // Prévisions Open-Meteo
   // ==================================================================
   // codes WMO et pictogrammes : wxicons.js (partagés avec le météogramme)
-  const { WMO, nightIcon, icon } = window.WxIcons;
+  const { WMO, nightIcon, icon, summarize, rainCode } = window.WxIcons;
   // état des prévisions affichées (jour ouvert, graphiques horaires, état des modèles…) ;
   // seq : numéro de la dernière requête (une réponse plus ancienne est ignorée)
   const fc = { daily: null, hourly: null, open: null, charts: null, f: null, updated: "", list: null, seq: 0 };
@@ -124,7 +125,7 @@
   // changement de thème clair / sombre : couleurs des températures recalculées
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
     if (!fc.daily || !fc.f) return;
-    renderForecast(fc.daily, fc.f);
+    renderForecast(fc.daily, fc.f, fc.hourly);
     if (fc.open !== null) openDay(fc.open, true);
   });
 
@@ -172,7 +173,7 @@
         const t = hm(j.fetched);
         fc.updated = tf("updated at {time}", { time: t }) + (j.stale ? " " + tf("(previous copy)") : "");
       }
-      renderForecast(j.daily, Object.assign({}, f, { model }));
+      renderForecast(j.daily, Object.assign({}, f, { model }), j.hourly);
       fc.daily = j.daily; fc.hourly = j.hourly;
       if (fc.open !== null) openDay(fc.open, true);
     } catch (e) {
@@ -196,7 +197,61 @@
   const nul = (a, i) => !a || a[i] === null || a[i] === undefined;
   const hasDay = (d, i) => !(nul(d.temperature_2m_max, i) && nul(d.temperature_2m_min, i) && nul(d.weather_code, i));
 
-  function renderForecast(d, f) {
+  // Pictogramme d'un jour : code représentatif calculé à partir des codes horaires
+  // ([[forecast]] symbol = hourly, défaut) sur les heures de la journée (day_hours, 7 à 20 h)
+  // et, pour aujourd'hui, sur toutes les heures à venir jusqu'à minuit (nuit comprise) ;
+  // symbol = open-meteo, ou heures absentes : code journalier d'Open-Meteo.
+  // Renvoie [code, nuit] (nuit : toutes les heures retenues sont de nuit).
+  function dayCode(d, i, f, h) {
+    const orig = [d.weather_code[i], false];
+    const s = f.symbol || {};
+    if (s.mode === "open-meteo" || !h || !h.time || !h.weather_code) return orig;
+    const from = isNum(s.from) ? +s.from : 7, to = isNum(s.to) ? +s.to : 20;
+    const nowH = Math.floor(Date.now() / 3600000) * 3600;
+    const all = [];
+    h.time.forEach((t, k) => { if (t.startsWith(d.time[i]) && isNum(h.weather_code[k])) all.push(k); });
+    const inDay = (k) => { const H = +h.time[k].slice(11, 13); return H >= from && H <= to; };
+    const today = d.time[i] === WXT.ymd(WXT.now());
+    let ks = today ? all.filter((k) => WXT.iso(h.time[k]) >= nowH) : all.filter(inDay);
+    if (!ks.length) ks = all.filter(inDay);
+    if (!ks.length) return orig;
+    const code = summarize(ks.map((k) => h.weather_code[k]), ks.map((k) => (h.precipitation ? h.precipitation[k] : null)), s);
+    if (code === null) return orig;
+    return [code, !!h.is_day && ks.every((k) => h.is_day[k] === 0)];
+  }
+
+  // Aujourd'hui : conditions de l'heure en cours à la fin du jour, d'après les valeurs
+  // horaires (températures, vent : heures à partir de l'heure en cours ; pluie : cumuls des
+  // heures suivantes, chaque valeur horaire étant celle de l'heure écoulée). Renvoie null
+  // sans données horaires (valeurs journalières d'Open-Meteo).
+  function restOfDay(day, h) {
+    if (!h || !h.time) return null;
+    const nowH = Math.floor(Date.now() / 3600000) * 3600;
+    const ks = [];
+    h.time.forEach((t, k) => { if (t.startsWith(day) && WXT.iso(t) >= nowH) ks.push(k); });
+    const vals = (a, ok = () => true) => (a ? ks.filter((k) => ok(k) && isNum(a[k])).map((k) => +a[k]) : []);
+    const temps = vals(h.temperature_2m);
+    if (!temps.length) return null;
+    const max = (a) => (a.length ? Math.max(...a) : null);
+    const prs = vals(h.precipitation, (k) => WXT.iso(h.time[k]) > nowH);
+    const wind = vals(h.wind_speed_10m), gust = vals(h.wind_gusts_10m), pps = vals(h.precipitation_probability);
+    // direction dominante : moyenne vectorielle pondérée par la vitesse
+    let x = 0, y = 0;
+    for (const k of ks) {
+      const dd = h.wind_direction_10m ? h.wind_direction_10m[k] : null, s = h.wind_speed_10m ? h.wind_speed_10m[k] : null;
+      if (!isNum(dd)) continue;
+      const w = isNum(s) && s > 0 ? +s : 0.01, r = (dd * Math.PI) / 180;
+      x += w * Math.sin(r); y += w * Math.cos(r);
+    }
+    const dir = x || y ? Math.round(((Math.atan2(x, y) * 180) / Math.PI + 360) % 360) : null;
+    return {
+      from: nowH, lo: Math.min(...temps), hi: Math.max(...temps),
+      pr: Math.round(prs.reduce((s, v) => s + v, 0) * 10) / 10, pp: max(pps),
+      wind: max(wind), gust: max(gust), dir,
+    };
+  }
+
+  function renderForecast(d, f, h) {
     fc.f = f;
     const shown = d.time.map((_t, i) => i).filter((i) => hasDay(d, i));
     const n = shown.length;
@@ -210,24 +265,35 @@
     const days = [];
     for (const i of shown) {
       const date = WXT.iso(d.time[i]);
-      const [label, ic] = WMO[d.weather_code[i]] || ["—", "cloud"];
-      const name = d.time[i] === today ? tf("Today")
+      const isToday = d.time[i] === today;
+      // aujourd'hui : de l'heure en cours à la fin du jour (sinon valeurs de la journée)
+      const r = isToday ? restOfDay(d.time[i], h) : null;
+      const [code0, night] = dayCode(d, i, f, h);
+      const pr = r ? r.pr : d.precipitation_sum[i];
+      const pp = r ? r.pp : d.precipitation_probability_max ? d.precipitation_probability_max[i] : null;
+      // pluie : 1 à 3 gouttes selon le cumul (« Couvert » s'il est nul)
+      const code = rainCode(code0, pr, "day");
+      const [label, ic0] = WMO[code] || ["—", "cloud"];
+      const ic = night ? nightIcon(ic0, 0) : ic0;
+      const name = isToday ? tf("Today")
         : WXT.fmt(date, { weekday: "long" }).replace(/^./, (c) => c.toUpperCase());
-      const short = d.time[i] === today ? tf("Tod.") : WXT.fmt(date, { weekday: "short" }).replace(/^./, (c) => c.toUpperCase());
-      const lo = d.temperature_2m_min[i], hi = d.temperature_2m_max[i];
+      const short = isToday ? tf("Tod.") : WXT.fmt(date, { weekday: "short" }).replace(/^./, (c) => c.toUpperCase());
+      const lo = r ? r.lo : d.temperature_2m_min[i], hi = r ? r.hi : d.temperature_2m_max[i];
       const left = ((lo - tmin) / span) * 100, width = Math.max(4, ((hi - lo) / span) * 100);
-      const pr = d.precipitation_sum[i], pp = d.precipitation_probability_max ? d.precipitation_probability_max[i] : null;
-      const wd = d.wind_direction_10m_dominant[i];
+      const wd = r ? r.dir : d.wind_direction_10m_dominant[i];
+      const wmax = r ? r.wind : d.wind_speed_10m_max[i], gmax = r ? r.gust : d.wind_gusts_10m_max[i];
+      // sous le nom du jour : la date, ou pour aujourd'hui l'heure de départ (« dès 14 h »)
+      const sub = r ? tf("from {time}", { time: WXL.hour(WXT.parts(r.from).h) }) : WXT.fmt(date, { day: "numeric", month: "short" });
       days.push(`
         <li><button type="button" class="fc-day" data-i="${i}" aria-expanded="false" aria-controls="fc-hours" title="${esc(tf("{label} — hour-by-hour detail", { label }))}">
-          <span class="fc-when"><b><span class="long">${esc(name)}</span><span class="short">${esc(short)}</span></b><span>${WXT.fmt(date, { day: "numeric", month: "short" })}</span></span>
+          <span class="fc-when"><b><span class="long">${esc(name)}</span><span class="short">${esc(short)}</span></b><span>${esc(sub)}</span></span>
           ${icon(ic, label)}
           <span class="fc-desc">${esc(label)}</span>
           <span class="fc-temp"><b${tcol(hi)}>${uf("temp", hi)}°</b><span${tcol(lo)}>${uf("temp", lo)}°</span></span>
           <span class="fc-bar" aria-hidden="true"><i style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;background:linear-gradient(90deg, ${tstep(lo)}, ${tstep(hi)})"></i></span>
           <span class="fc-rain${pr > 0 ? "" : " dry"}"><span>${uf("rain", pr, 1)} ${ul("rain")}</span>${pp !== null && pp !== undefined ? `<span class="pp">${fmt(pp)} %</span>` : ""}</span>
           <span class="fc-wind">${isNum(wd) ? `<svg viewBox="0 0 12 12" aria-hidden="true" style="transform:rotate(${wd + 180}deg)"><path d="M6 1l3.5 9L6 8 2.5 10z"/></svg>` : ""}
-            ${uf("wind", d.wind_speed_10m_max[i])} ${ul("wind")} ${esc(dirName(wd))}<span>${esc(tf("gust {speed}", { speed: uf("wind", d.wind_gusts_10m_max[i]) }))}</span></span>
+            ${uf("wind", wmax)} ${ul("wind")} ${esc(dirName(wd))}<span>${esc(tf("gust {speed}", { speed: uf("wind", gmax) }))}</span></span>
         </button></li>`);
     }
     $("forecast").innerHTML = `<ol class="fc" style="--n:${n}">${days.join("")}</ol>
@@ -254,11 +320,11 @@
     const dayTip = (t, s) => (s.type === "bar" ? `${hm(t - 1800)} – ${hm(t + 1800)}` : hm(t));
     fc.charts = {
       temp: new MiniChart($("fh-temp"), {
-        unit: "°C", decimals: 1, minRange: 4, xTicks: "h6", maxGap: 7200, tipHead: dayTip,
+        unit: "°C", decimals: 1, minRange: 4, xTicks: "h6", maxGap: 7200, tipHead: dayTip, sync: "fc-day",
         series: [{ type: "line", fill: true, tempScale: true, label: tf("Temperature"), color: "--temp", endDot: false, data: [] }],
       }),
       rain: new MiniChart($("fh-rain"), {
-        unit: "mm", decimals: 1, floor: 0, minRange: 1, xTicks: "h6", tipHead: dayTip,
+        unit: "mm", decimals: 1, floor: 0, minRange: 1, xTicks: "h6", tipHead: dayTip, sync: "fc-day",
         series: [{ type: "bar", label: tf("Precipitation"), color: "--rain", bucket: 3600, data: [] }],
       }),
     };
@@ -294,8 +360,9 @@
     const nowH = Math.floor(Date.now() / 3600000) * 3600;
     $("fh-strip").innerHTML = idx.map((k) => {
       const t = ts(k);
-      const [label, ic] = WMO[h.weather_code[k]] || ["—", "cloud"];
-      const pr = h.precipitation[k], pp = h.precipitation_probability ? h.precipitation_probability[k] : null;
+      const pr = h.precipitation[k];
+      const [label, ic] = WMO[rainCode(h.weather_code[k], pr, "hour")] || ["—", "cloud"];
+      const pp = h.precipitation_probability ? h.precipitation_probability[k] : null;
       const wd = h.wind_direction_10m[k];
       return `<li class="fh-hour${t === nowH ? " now" : ""}${t < nowH ? " past" : ""}">
         <span class="fh-h">${esc(t === nowH ? tf("Now") : WXL.hour(WXT.parts(t).h))}</span>

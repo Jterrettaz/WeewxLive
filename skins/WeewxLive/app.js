@@ -133,9 +133,9 @@
   const round = (v) => Math.round(v * 100) / 100;
   const isNum = (v) => v !== null && v !== undefined && !isNaN(v);
 
-  const DEC = { outTemp: 1, outHumidity: 0, barometer: 1, windSpeed: 0, windGust: 0, rain: 1, rainRate: 1 };
+  const DEC = { outTemp: 1, dewpoint: 1, outHumidity: 0, barometer: 1, windSpeed: 0, windGust: 0, rain: 1, rainRate: 1 };
   // unités d'affichage (WXU, nav.js) : les données restent métriques, converties ici à l'affichage
-  const UG = { outTemp: "temp", barometer: "press", windSpeed: "wind", windGust: "wind", rain: "rain", rainRate: "rainRate" };
+  const UG = { outTemp: "temp", dewpoint: "temp", barometer: "press", windSpeed: "wind", windGust: "wind", rain: "rain", rainRate: "rainRate" };
   const fmtU = (g, v, d) => (g && window.WXU ? WXU.fmt(g, v, d) : fmt(v, d));
   const fmtK = (obs, v) => fmtU(UG[obs], v, DEC[obs]);
 
@@ -153,7 +153,7 @@
     cur: {},
     day: {},                 // extrêmes du jour {obs: {min,minTime,max,maxTime}}
     dayRain: null,
-    series: { outTemp: [], outHumidity: [], barometer: [], windSpeed: [], windGust: [], windDir: [] },
+    series: { outTemp: [], dewpoint: [], outHumidity: [], barometer: [], windSpeed: [], windGust: [], windDir: [] },
     rainHourly: new Map(),   // début d'heure -> mm
     rainPoints: [],          // [t, mm] : enregistrements d'archive + paquets LOOP (pour la courbe de cumul)
     acc: {},                 // accumulateurs par minute
@@ -171,6 +171,11 @@
   // ------------------------------------------------------------------
   // zone de graphique « k » du panneau « pid » (un panneau générique peut avoir pour clé
   // celle d'un graphique standard, ex. « rain » : recherche limitée au panneau)
+  // titre du panneau d'un graphique : section de l'infobulle commune (MiniChart, option sync)
+  const cardTitle = (el) => () => {
+    const h = el.closest(".card") && el.closest(".card").querySelector("h2");
+    return h ? h.textContent.replace(/\s+/g, " ").trim() : "";
+  };
   const cardChart = (pid, k) => {
     const c = document.querySelector(`main.grid > .card[data-param="${CSS.escape(pid)}"]`);
     return c && c.querySelector(`[data-chart="${CSS.escape(k)}"]`);
@@ -179,12 +184,28 @@
   // skin.conf), pas pour un panneau générique qui reprend l'id d'un paramètre standard
   const mkChart = (k, opts) => {
     const el = cardChart(k, k);
-    return el && !el.closest("[data-generic]") ? new MiniChart(el, Object.assign({ span: SPAN }, opts)) : null;
+    return el && !el.closest("[data-generic]") ? new MiniChart(el, Object.assign({ span: SPAN, sync: "dash", title: cardTitle(el) }, opts)) : null;
   };
   // courbes en °C : couleur selon la valeur (paliers de 3 °C, TempScale de minichart.js)
   const lineChart = (k, color, label, unit, opt = {}) => mkChart(k, Object.assign({
     unit, decimals: DEC[k], series: [{ label, color, type: "line", fill: true, tempScale: unit === "°C", data: S.series[k] }],
   }, opt));
+
+  // Point de rosée (panneau Température, [[parameters]] outTemp dewpoint) : calculé à partir
+  // de la température et de l'humidité, formule de Magnus (celle de weewx, wxformulas.dewpointC)
+  const DEW = !!document.querySelector('main.grid > .card[data-param="outTemp"] [data-chart="outTemp"][data-dew]');
+  const dewC = (t, rh) => {
+    if (!isNum(t) || !isNum(rh) || rh <= 0) return null;
+    const x = Math.log(rh / 100) + (17.27 * t) / (237.7 + t);
+    return round((237.7 * x) / (17.27 - x));
+  };
+  // séries d'archive : couples température / humidité de même horodatage
+  const dewSeries = (ts, hs) => {
+    const rh = new Map((hs || []).map((p) => [p[0], p[1]]));
+    const out = [];
+    for (const [t, v] of ts || []) { const d = dewC(v, rh.get(t)); if (d !== null) out.push([t, d]); }
+    return out;
+  };
 
   const charts = {
     outTemp: lineChart("outTemp", "--temp", tx("Menu", "Temperature"), "°C", { minRange: 2 }),
@@ -213,6 +234,28 @@
       ],
     }),
   };
+  // courbe du point de rosée sous celle de la température (même échelle)
+  if (DEW && charts.outTemp) {
+    const ch = charts.outTemp, card = ch.el.closest(".card");
+    const dewS = { label: WXL.label("dewpoint", "Dew point"), color: "--hum", type: "line", width: 1.5, endDot: false, data: S.series.dewpoint };
+    ch.series.push(dewS);
+    const sw = card.querySelector('[data-k="tempSwatch"] i');
+    if (sw && window.TempScale) sw.outerHTML = TempScale.swatch();
+    // point de rosée masqué par le visiteur (Réorganiser, layout.js : mémoire
+    // weewx-live:dewpoint = false, évènement « wx-dew ») : texte, légende et courbe
+    const dewOn = () => { try { return JSON.parse(localStorage.getItem("weewx-live:dewpoint")) !== false; } catch (e) { return true; } };
+    const applyDew = () => {
+      const on = dewOn();
+      card.classList.toggle("dew-off", !on);
+      if (on === ch.series.includes(dewS)) return;
+      ch.setSeries(on ? ch.series.concat(dewS) : ch.series.filter((s) => s !== dewS));
+      ch.draw();
+      const ul = card.querySelector("ul.legend");
+      if (ul && ul._mc) MiniChart.linkLegend(ul, ch);
+    };
+    applyDew();
+    window.addEventListener("wx-dew", applyDew);
+  }
 
   // ------------------------------------------------------------------
   // Paramètres configurables (config.json « parameters », skin.conf [[parameters]])
@@ -327,7 +370,7 @@
       if (!grid.querySelector(`:scope > .card[data-param="${CSS.escape(p.id)}"]`)) grid.appendChild(genericCard(p));
       const el = cardChart(p.id, p.key);
       if (!el) continue;
-      const opts = { unit: p.unit, decimals: p.decimals, span: SPAN };
+      const opts = { unit: p.unit, decimals: p.decimals, span: SPAN, sync: "dash", title: cardTitle(el) };
       charts["g:" + p.key] = p.aggregate === "sum"
         ? new MiniChart(el, Object.assign(opts, { floor: 0, minRange: 1, maxGap: 1e9, y2: { floor: 0, minRange: 1 }, series: [
           { label: tp("Hourly total"), color: p.color, type: "bar", bucket: 3600, data: [] },
@@ -363,7 +406,7 @@
     let nt = 0;
     const ti = p.members.map((m) => (isCelsius(m.unit) ? nt++ : -1));
     charts["grp:" + p.key] = new MiniChart(el, {
-      span: SPAN, unit: units.size === 1 ? p.members[0].unit : "", decimals: p.members[0].decimals, minRange: 1,
+      span: SPAN, sync: "dash", title: cardTitle(el), unit: units.size === 1 ? p.members[0].unit : "", decimals: p.members[0].decimals, minRange: 1,
       series: p.members.map((m, i) => ({ label: m.title, color: m.color, type: "line", width: 1.75, endDot: true,
         tempScale: ti[i] >= 0, dash: ti[i] >= 0 ? TEMP_DASHES[ti[i] % TEMP_DASHES.length] : undefined, data: S.series[m.key] })),
     });
@@ -581,7 +624,9 @@
       set(o, "value", fmtK(o, c[o]));
       setExt(o, o);
     }
+    set("outTemp", "avg", fmtK("outTemp", (S.day.outTemp || {}).avg));
     tintTemps();
+    if (DEW) set("outTemp", "dew", fmtK("dewpoint", dewC(c.outTemp, c.outHumidity)));
     // Vent
     set("wind", "value", fmtK("windSpeed", c.windSpeed));
     set("wind", "gust", fmtK("windGust", c.windGust));
@@ -659,7 +704,7 @@
   function tintTemps() {
     if (!window.TempScale || genericIds.has("outTemp")) return;
     const d = S.day.outTemp || {};
-    for (const [k, v] of [["value", S.cur.outTemp], ["min", d.min], ["max", d.max]]) {
+    for (const [k, v] of [["value", S.cur.outTemp], ["min", d.min], ["max", d.max], ["avg", d.avg]]) {
       const el = field("outTemp", k);
       // valeur arrondie à 0,1 °C comme à l'affichage (« 0,0 » reste bleu)
       if (el) el.style.color = isNum(v) ? TempScale.textColor(Math.round(v * 10) / 10) : "";
@@ -734,6 +779,9 @@
     for (const o of ["outTemp", "outTemp1h", "outTemp24h", "outHumidity", "barometer", "windSpeed", "windGust", "windDir", "rainRate"]) {
       if (o in p) S.cur[o] = p[o];
     }
+    // point de rosée : valeurs actuelles de température et d'humidité (paquets MQTT séparés
+    // admis) ; ajouté au paquet pour la courbe
+    if (DEW && ("outTemp" in p || "outHumidity" in p)) p.dewpoint = dewC(S.cur.outTemp, S.cur.outHumidity);
     for (const o of ["outTemp", "outHumidity", "barometer", "windSpeed"]) extreme(o, p[o], t);
     extreme("windGust", p.windGust ?? p.windSpeed, t, true);
     extreme("rainRate", p.rainRate, t, true);
@@ -825,6 +873,7 @@
     };
 
     for (const k of ["outTemp", "outHumidity", "barometer", "windSpeed", "windGust", "windDir"]) merge(k, hs[k] || []);
+    if (DEW) merge("dewpoint", dewSeries(hs.outTemp, hs.outHumidity));
 
     // Jour de la station : un fichier encore daté de la veille (juste après minuit) ne
     // remplace pas les extrêmes du nouveau jour
@@ -868,6 +917,8 @@
         const cur = S.day[o] || (S.day[o] = {});
         if (isNum(d.min) && (!isNum(cur.min) || d.min <= cur.min)) { cur.min = d.min; cur.minTime = d.minTime; }
         if (isNum(d.max) && (!isNum(cur.max) || d.max >= cur.max)) { cur.max = d.max; cur.maxTime = d.maxTime; }
+        // moyenne du jour : calculée par weewx à chaque archive, reprise telle quelle
+        if (isNum(d.avg)) cur.avg = d.avg;
       }
       if (h.day && h.day.rain && (!isNum(S.dayRain) || ARCHIVE_MODE)) S.dayRain = h.day.rain.sum;
     }

@@ -33,6 +33,10 @@
  *   onZoom(zoom) : rappel après chaque zoom ([t0, t1] ou null) ; graphique.syncZoom(zoom) :
  *   même zoom sur un autre graphique (ex. vitesse et direction du vent),
  *   tipHead(t, série, point) -> en-tête de l'infobulle,
+ *   sync : nom d'un groupe de graphiques (ex. "dash") : le survol de l'un affiche le réticule
+ *   des autres graphiques visibles du groupe, à la même date, et une seule infobulle qui
+ *   regroupe leurs valeurs (une section par graphique, dans l'ordre de la page),
+ *   title : titre de la section du graphique dans cette infobulle (ex. titre du panneau),
  *   yFixed [lo, hi, pas] (axe Y fixe), yFormat(v) (étiquettes Y), valueFormat(v) (valeur de l'infobulle)
  * Courbes masquées (temporairement, jusqu'au rechargement de la page) par un clic sur leur
  * légende : MiniChart.linkLegend(ul, graphique ou [graphiques]) ; chaque <li data-s="0,2">
@@ -108,6 +112,8 @@
 
   const tip = () => document.getElementById("tip");
   const hideTip = () => { const el = tip(); if (el) el.hidden = true; };
+  // groupes de graphiques synchronisés (option sync) : nom -> graphiques
+  const GROUPS = new Map();
 
   class MiniChart {
     constructor(el, o) {
@@ -132,11 +138,12 @@
         const pt = e.touches ? e.touches[0] : e;
         this.hover = pt.clientX - r.left;
         this._pt = { clientX: pt.clientX, clientY: pt.clientY };
-        if (!this._raf) this._raf = requestAnimationFrame(() => { this._raf = 0; this.draw(); this.showTip(this._pt); });
+        if (!this._raf) this._raf = requestAnimationFrame(() => { this._raf = 0; this.draw(); this._syncHover(); this.showTip(this._pt); });
       };
       const leave = () => {
         if (this.hover === null) return;
         this.hover = null; hideTip(); this.draw();
+        this._peers().forEach((c) => c._unsync());
       };
       this._leave = leave;
       addEventListener("scroll", leave, { passive: true, capture: true });
@@ -146,6 +153,46 @@
       this.canvas.addEventListener("touchmove", move, { passive: true });
       this.canvas.addEventListener("touchend", leave);
       if (this.o.zoom) this._initZoom();
+      if (this.o.sync) {
+        if (!GROUPS.has(this.o.sync)) GROUPS.set(this.o.sync, new Set());
+        GROUPS.get(this.o.sync).add(this);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Survol synchronisé (option sync) : this._syncT = date montrée par un autre graphique
+    // ------------------------------------------------------------------
+    _peers() {
+      const g = this.o.sync && GROUPS.get(this.o.sync);
+      return g ? [...g].filter((c) => c !== this) : [];
+    }
+    // graphique affiché (panneau développé) et au moins en partie à l'écran
+    _visible() {
+      if (!this.el.isConnected || !this.el.clientWidth || !this.el.clientHeight) return null;
+      const r = this.canvas.getBoundingClientRect();
+      return r.bottom > 0 && r.top < innerHeight && r.width ? r : null;
+    }
+    // date sous le curseur, transmise aux autres graphiques du groupe
+    _syncHover() {
+      const peers = this._peers();
+      if (!peers.length) return;
+      const ref = this._hits && this._hits[0];
+      const t = ref ? center(ref.s, ref.p) : null;
+      for (const c of peers) {
+        if (t === null || !c._visible()) { c._unsync(); continue; }
+        c._syncT = t; c.draw();
+      }
+    }
+    _unsync() {
+      if (this._syncT === undefined || this._syncT === null) return;
+      this._syncT = null;
+      this.draw();
+    }
+    // graphiques de l'infobulle commune : celui-ci et les graphiques synchronisés qui ont une
+    // valeur à cette date, dans l'ordre de la page
+    _tipCharts() {
+      const cs = [this, ...this._peers().filter((c) => c._syncT !== null && c._syncT !== undefined && c._hits && c._hits.length)];
+      return cs.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
     }
 
     // ------------------------------------------------------------------
@@ -250,6 +297,7 @@
       this._ro.disconnect();
       DARK_MQ.removeEventListener("change", this._onTheme);
       removeEventListener("scroll", this._leave, { capture: true });
+      if (this.o.sync && GROUPS.has(this.o.sync)) GROUPS.get(this.o.sync).delete(this);
       this.canvas.remove();
     }
 
@@ -610,10 +658,11 @@
       ({ Y, lo, hi } = axisOf({}));
 
       // Réticule
-      this._hits = [];
-      if (this.hover !== null) {
-        const hx = Math.max(g.l, Math.min(g.l + pw, this.hover));
-        const ht = t0 + ((hx - g.l) / pw) * (t1 - t0);
+      this._hits = []; this._hx = null;
+      const synced = this.hover === null && this._syncT !== null && this._syncT !== undefined && this._syncT >= t0 && this._syncT <= t1;
+      if (this.hover !== null || synced) {
+        const hx = synced ? X(this._syncT) : Math.max(g.l, Math.min(g.l + pw, this.hover));
+        const ht = synced ? this._syncT : t0 + ((hx - g.l) / pw) * (t1 - t0);
         for (const s of this.series) {
           if (s.noTip) continue;     // série décorative (fond, repère) : ni réticule ni infobulle
           const p = nearest(s, ht, Math.max(this.o.maxGap || 0, s.bucket || 0));
@@ -625,6 +674,7 @@
         const ref = this._hits[0];
         if (ref) {
           const x = Math.round(X(center(ref.s, ref.p))) + 0.5;
+          this._hx = x;
           ctx.strokeStyle = muted; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(x, g.t); ctx.lineTo(x, g.t + ph); ctx.stroke();
           for (const { s, p } of this._hits) {
@@ -644,13 +694,35 @@
       const el = tip();
       if (!el) return;
       if (!this._hits || !this._hits.length) { el.hidden = true; return; }
+      const cs = this._tipCharts();
+      if (cs.length < 2) el.innerHTML = `<div class="t">${this.tipHead()}</div>${this.tipRows().join("")}`;
+      else {
+        // une section par graphique (titre, valeurs), séparées par un filet ; titre omis
+        // pour une seule valeur de même libellé (ex. Rayonnement solaire)
+        el.innerHTML = `<div class="t">${this.tipHead()}</div>` + cs.map((c) => {
+          const rows = c.tipRows(), title = typeof c.o.title === "function" ? c.o.title() : c.o.title;
+          const one = c._hits.length === 1 && c._hits[0].s.label === title;
+          return `<div class="tip-sec">${title && !one ? `<div class="tip-h">${esc(title)}</div>` : ""}${rows.join("")}</div>`;
+        }).join("");
+      }
+      el.hidden = false;
+      const w = el.offsetWidth, h = el.offsetHeight;
+      let x = e.clientX + 14, y = e.clientY - h - 12;
+      if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+      if (y < 8) y = e.clientY + 16;
+      el.style.left = x + "px"; el.style.top = y + "px";
+    }
+    // en-tête de l'infobulle (date du premier point du réticule : this._hits)
+    tipHead() {
       const { s, p } = this._hits[0];
       const tc = center(s, p);
-      let head;
-      if (this.o.tipHead) head = this.o.tipHead(tc, s, p);
-      else if (s.type === "bar") head = `${fr(p[0], { hour: "2-digit", minute: "2-digit" })} – ${fr(MiniChart.barEnd(s, p), { hour: "2-digit", minute: "2-digit" })}`;
-      else head = fr(p[0], { weekday: "short", hour: "2-digit", minute: "2-digit" });
-      const rows = this._hits.map(({ s, p }) => {
+      if (this.o.tipHead) return this.o.tipHead(tc, s, p);
+      if (s.type === "bar") return `${fr(p[0], { hour: "2-digit", minute: "2-digit" })} – ${fr(MiniChart.barEnd(s, p), { hour: "2-digit", minute: "2-digit" })}`;
+      return fr(p[0], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+    }
+    // lignes de l'infobulle : une par point du réticule
+    tipRows() {
+      return this._hits.map(({ s, p }) => {
         // unité et décimales affichées (WXU) ; seconde échelle : options y2
         const U = (this._u || {})[s.axis === "right" ? "R" : "L"] || { d: this.o.decimals, u: this.o.unit || "" };
         const d = U.d, u = esc(U.u);
@@ -664,13 +736,6 @@
           : s.tempScale && window.TempScale ? TempScale.stepColor(toC(s.type === "band" ? (p[1] + p[2]) / 2 : p[1])) : css(s.color);
         return `<div><i style="background:${esc(sw)}"></i>${esc(s.label)} ${val}</div>`;
       });
-      el.innerHTML = `<div class="t">${head}</div>${rows.join("")}`;
-      el.hidden = false;
-      const w = el.offsetWidth, h = el.offsetHeight;
-      let x = e.clientX + 14, y = e.clientY - h - 12;
-      if (x + w > innerWidth - 8) x = e.clientX - w - 14;
-      if (y < 8) y = e.clientY + 16;
-      el.style.left = x + "px"; el.style.top = y + "px";
     }
   }
 

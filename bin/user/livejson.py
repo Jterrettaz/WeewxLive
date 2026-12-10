@@ -88,7 +88,7 @@ except ImportError:                                  # weewx 4 et 5.0 à 5.3
 
 log = logging.getLogger(__name__)
 
-VERSION = "1.4"
+VERSION = "1.41"
 
 # Périodes des pages de détail : nom -> (nombre de jours civils, résolution des séries)
 PERIODS = {
@@ -255,15 +255,15 @@ def _station_tz(value=None):
         if name and _valid_tz(name):
             return name
         if name and src == "timezone":
-            log.error("livejson: timezone = %s : fuseau inconnu, détection automatique", name)
+            log.error("livejson: timezone = %s: unknown time zone, auto-detecting", name)
     off = -(time.altzone if time.localtime().tm_isdst > 0 else time.timezone)
     if off == 0:
         return "UTC"
     if off % 3600 == 0:
         # convention POSIX des noms Etc/ : signe inversé (Etc/GMT-1 = UTC+1)
-        log.info("livejson: fuseau horaire non trouvé, heure fixe UTC%+d utilisée", off // 3600)
+        log.info("livejson: time zone not found, using fixed offset UTC%+d", off // 3600)
         return "Etc/GMT%+d" % (-off // 3600)
-    log.error("livejson: fuseau horaire non trouvé (option timezone) : heure du navigateur")
+    log.error("livejson: time zone not found (timezone option): using browser time")
     return None
 
 
@@ -284,7 +284,7 @@ def _color(c, default):
     """Couleur d'un paramètre : nom de variable CSS uniquement (sécurité du HTML généré)."""
     c = str(c or "").strip()
     if c and not COLOR_RE.match(c):
-        log.error("livejson: couleur « %s » ignorée (attendu : variable CSS, ex. --temp)", c)
+        log.error("livejson: color '%s' ignored (expected: CSS variable, e.g. --temp)", c)
         c = ""
     return c or default
 
@@ -334,12 +334,12 @@ def _check_unit(group, unit, where):
     """Vrai si « unit » est une unité de publication possible pour « group » (sinon : erreur
     dans le journal de weewx)."""
     if group in BROWSER_GROUPS:
-        log.error("livejson: %s = %s : groupe converti dans le navigateur, unité réglée par "
-                  "[[units]] (ignoré)", where, unit)
+        log.error("livejson: %s = %s: group converted in the browser, unit set by "
+                  "[[units]] (ignored)", where, unit)
         return False
     base = GROUP_TARGET.get(group)
     if base is None:
-        log.error("livejson: %s = %s : groupe d'unités inconnu (%s)", where, unit,
+        log.error("livejson: %s = %s: unknown unit group (%s)", where, unit,
                   ", ".join(sorted(g for g in GROUP_TARGET if g not in BROWSER_GROUPS)))
         return False
     if unit == base[0]:
@@ -348,7 +348,7 @@ def _check_unit(group, unit, where):
         weewx.units.convert(weewx.units.ValueTuple(1.0, base[0], group), unit)
         return True
     except Exception:
-        log.error("livejson: %s = %s : unité inconnue ou étrangère au groupe %s", where, unit, group)
+        log.error("livejson: %s = %s: unknown unit or not in group %s", where, unit, group)
         return False
 
 
@@ -365,8 +365,8 @@ def _unit_info(column, L=None, groups=None, units=None, where=""):
     chosen = None
     if units:
         if group is None:
-            log.error("livejson: %s units = %s : groupe d'unités de la colonne %s inconnu de weewx "
-                      "(ignoré)", where, units, column)
+            log.error("livejson: %s units = %s: unit group of column %s unknown to weewx "
+                      "(ignored)", where, units, column)
         elif _check_unit(group, units, "%s units" % where):
             chosen = units
     if chosen is None and groups and group in groups:
@@ -425,13 +425,13 @@ def _parse_params(opts, L):
         mqtt = conf.get("mqtt", b[2] if b else column)
         agg = str(conf.get("aggregate", b[3] if b else "min-max")).lower().replace("_", "-")
         if b is None and agg not in AGGREGATES:
-            log.error("livejson: agrégat « %s » inconnu pour %s (min-max, max, sum)", agg, pid)
+            log.error("livejson: unknown aggregate '%s' for %s (min-max, max, sum)", agg, pid)
             agg = "min-max"
         # panneau spécialisé si paramètre standard avec son agrégat d'origine
         builtin = b is not None and agg == b[3]
         key = b[4] if builtin else pid
         if key in seen or pid in seen:
-            log.error("livejson: paramètre %s défini deux fois, ignoré", pid)
+            log.error("livejson: parameter %s defined twice, ignored", pid)
             continue
         seen.update((key, pid))
         color = _color(conf.get("color"), "" if builtin else palette[n_generic % len(palette)])
@@ -440,8 +440,8 @@ def _parse_params(opts, L):
         target, label, decimals = _unit_info(column, L, groups, None if builtin else conf.get("units"),
                                              "[[parameters]] %s" % pid)
         if builtin and conf.get("units"):
-            log.error("livejson: [[parameters]] %s units : paramètre standard, unités réglées par "
-                      "[[units]] (ignoré)", pid)
+            log.error("livejson: [[parameters]] %s units: standard parameter, units set by "
+                      "[[units]] (ignored)", pid)
         out.append({
             "id": pid, "key": key, "type": "single", "title": title, "column": column, "mqtt": mqtt,
             "aggregate": agg, "builtin": builtin, "target": target,
@@ -451,6 +451,10 @@ def _parse_params(opts, L):
             "hint": conf.get("hint", L("Panels", "today's total") if agg == "sum" and not builtin else ""),
             # admin = true : affiché seulement en mode admin ([[admin]] password)
             "admin": to_bool(conf.get("admin", False)),
+            # panneau Température : point de rosée (valeur et courbe), calculé dans le
+            # navigateur à partir de la température et de l'humidité (dewpoint = false : masqué)
+            "dewpoint": builtin and key == "outTemp" and to_bool(conf.get("dewpoint", True)),
+            "dewpoint_title": L.label("dewpoint", "Dew point"),
         })
     return out
 
@@ -469,8 +473,8 @@ def _admin_hash(opts, params):
     n_admin = [p["id"] for p in params if p.get("admin")]
     if not pw:
         if n_admin:
-            log.error("livejson: paramètres réservés à l'admin (%s) sans [[admin]] password : "
-                      "ils ne sont affichés à personne", ", ".join(n_admin))
+            log.error("livejson: admin-only parameters (%s) without [[admin]] password: "
+                      "they are shown to no one", ", ".join(n_admin))
         return None
     return hashlib.sha256((ADMIN_SALT + pw).encode("utf-8")).hexdigest()
 
@@ -488,7 +492,7 @@ def _apply_order(ids, order):
         if not pid or pid in first:
             continue
         if pid not in ids:
-            log.error("livejson: order : paramètre « %s » inconnu, ignoré", pid)
+            log.error("livejson: order: unknown parameter '%s', ignored", pid)
             continue
         first.append(pid)
     return first + [pid for pid in ids if pid not in first]
@@ -497,12 +501,12 @@ def _apply_order(ids, order):
 def _parse_group(gid, sec, conf, seen, L, groups=None):
     """Panneau groupé : [[[gid]]] (titre, agrégat, unité…) + une sous-section par mesure."""
     if gid in seen:
-        log.error("livejson: identifiant %s défini deux fois, groupe ignoré", gid)
+        log.error("livejson: identifier %s defined twice, group ignored", gid)
         return None
     seen.add(gid)
     agg = str(conf.get("aggregate", "min-max")).lower().replace("_", "-")
     if agg not in GROUP_AGGREGATES:
-        log.error("livejson: agrégat « %s » non pris en charge pour le groupe %s (min-max, max)", agg, gid)
+        log.error("livejson: aggregate '%s' not supported for group %s (min-max, max)", agg, gid)
         agg = "min-max"
     members = []
     for mid in sec.sections:
@@ -510,7 +514,7 @@ def _parse_group(gid, sec, conf, seen, L, groups=None):
         if not to_bool(m.get("enable", True)):
             continue
         if mid in seen or mid == gid:
-            log.error("livejson: mesure %s (groupe %s) définie deux fois, ignorée", mid, gid)
+            log.error("livejson: measurement %s (group %s) defined twice, ignored", mid, gid)
             continue
         seen.add(mid)
         column = m.get("column", mid)
@@ -526,7 +530,7 @@ def _parse_group(gid, sec, conf, seen, L, groups=None):
             "hint": "", "admin": False,
         })
     if not members:
-        log.error("livejson: groupe %s sans mesure, ignoré", gid)
+        log.error("livejson: group %s has no measurement, ignored", gid)
         return None
     units = {m["unit"] for m in members}
     unit = conf.get("unit", members[0]["unit"] if len(units) == 1 else "")
@@ -618,16 +622,16 @@ def _webcam(opts):
             continue
         url = _media_url(w.get("url"))
         if not url:
-            log.error("livejson: [[webcam]] %s : adresse (url) absente ou non autorisée, élément ignoré", wid)
+            log.error("livejson: [[webcam]] %s: address (url) missing or not allowed, item ignored", wid)
             continue
         kind = str(w.get("type", "") or "").strip().lower()
         if kind not in ("image", "video"):
             if kind:
-                log.error("livejson: [[webcam]] %s : type « %s » inconnu (image, video)", wid, kind)
+                log.error("livejson: [[webcam]] %s: unknown type '%s' (image, video)", wid, kind)
             path = url.split("?", 1)[0].split("#", 1)[0].lower()
             kind = "video" if path.endswith(WEBCAM_VIDEO_EXT) else "image"
             if not path.endswith(WEBCAM_VIDEO_EXT + WEBCAM_IMAGE_EXT):
-                log.info("livejson: [[webcam]] %s : extension non reconnue, affiché comme image (type = video sinon)", wid)
+                log.info("livejson: [[webcam]] %s: unrecognized extension, shown as image (otherwise set type = video)", wid)
         items.append({
             "id": wid, "title": str(w.get("title", wid) or wid), "url": url, "type": kind,
             "caption": str(w.get("caption", "") or ""),
@@ -650,7 +654,7 @@ def _model_names(opts):
             continue
         mid, name = str(k).strip().lower(), str(sec[k] or "").strip()
         if not ENSEMBLE_MODEL_RE.match(mid) or not name:
-            log.error("livejson: [[model_names]] « %s » ignoré (identifiant ou nom invalide)", k)
+            log.error("livejson: [[model_names]] '%s' ignored (invalid identifier or name)", k)
             continue
         out[mid] = name
     return out
@@ -678,7 +682,7 @@ def _footer(opts):
             paras.append((int(m.group(1)), txt(k)))
     email = txt("email")
     if email and not re.match(r"^[^@\s<>\"']+@[^@\s<>\"']+\.[^@\s<>\"']+$", email):
-        log.error("livejson: [[footer]] email « %s » invalide, ignoré", email)
+        log.error("livejson: [[footer]] invalid email '%s', ignored", email)
         email = ""
     return {
         "enable": to_bool(sec.get("enable", True)),
@@ -877,7 +881,7 @@ def _meteoalarm(opts):
             continue
         source = str(s.get("source", "meteoalarm") or "meteoalarm").strip().lower()
         if source not in ALERT_SOURCES:
-            log.error("livejson: [[meteoalarm]] %s : source « %s » inconnue (meteoalarm, nws, eccc), lieu ignoré", lid, source)
+            log.error("livejson: [[meteoalarm]] %s: unknown source '%s' (meteoalarm, nws, eccc), location ignored", lid, source)
             continue
         if source == "nws":
             country = "united-states"
@@ -886,7 +890,7 @@ def _meteoalarm(opts):
         else:
             country = _ma_country(s.get("country"))
             if not re.match(r"^[a-z][a-z-]{1,40}$", country):
-                log.error("livejson: [[meteoalarm]] %s : pays (country) absent ou invalide, lieu ignoré", lid)
+                log.error("livejson: [[meteoalarm]] %s: country missing or invalid, location ignored", lid)
                 continue
         regions = {str(x).strip().upper() for x in _as_list(s.get("region", "")) if str(x).strip()}
         areas = {str(x).strip().casefold() for x in _as_list(s.get("area", "")) if str(x).strip()}
@@ -1273,7 +1277,7 @@ def _dash_order(opts):
     for b in _as_list(opts.get("dashboard", {}).get("order", ", ".join(DASH_BLOCKS))):
         b = b.lower()
         if b not in DASH_BLOCKS:
-            log.error("livejson: [[dashboard]] order : cadre « %s » inconnu (%s)", b, ", ".join(DASH_BLOCKS))
+            log.error("livejson: [[dashboard]] order: unknown panel '%s' (%s)", b, ", ".join(DASH_BLOCKS))
         elif b not in order:
             order.append(b)
     return order + [b for b in DASH_BLOCKS if b not in order]
@@ -1302,7 +1306,7 @@ def _dash_profiles(opts, panel_ids, L=None):
         for x in _as_list(conf.get(opt)):
             k = x.lower() if opt == "blocks" else x
             if k not in known:
-                log.error("livejson: [[dashboard]] [[[profiles]]] %s : %s « %s » inconnu (%s)",
+                log.error("livejson: [[dashboard]] [[[profiles]]] %s: unknown %s '%s' (%s)",
                           name, what, x, ", ".join(known))
             elif k not in res:
                 res.append(k)
@@ -1310,11 +1314,11 @@ def _dash_profiles(opts, panel_ids, L=None):
 
     for key, conf in sec.items():
         if not isinstance(conf, dict):
-            log.error("livejson: [[dashboard]] [[[profiles]]] %s : sous-section [[[[%s]]]] attendue", key, key)
+            log.error("livejson: [[dashboard]] [[[profiles]]] %s: subsection [[[[%s]]]] expected", key, key)
             continue
         name = str(conf.get("title", "") or (L("Profiles", key, default=key) if L else key)).strip()[:40]
         if not name or name in names:
-            log.error("livejson: [[dashboard]] [[[profiles]]] %s : nom vide ou en double, ignoré", key)
+            log.error("livejson: [[dashboard]] [[[profiles]]] %s: empty or duplicate name, ignored", key)
             continue
         names.add(name)
         out.append({"id": str(key), "e": to_bool(conf.get("editable", False)),
@@ -1350,12 +1354,12 @@ def _display_units(opts):
     for k, v in sec.items():
         key = str(k).strip().lower()
         if key not in DISPLAY_UNITS:
-            log.error("livejson: [[units]] : grandeur « %s » inconnue (%s)", k, ", ".join(DISPLAY_UNITS))
+            log.error("livejson: [[units]]: unknown quantity '%s' (%s)", k, ", ".join(DISPLAY_UNITS))
             continue
         g, names = DISPLAY_UNITS[key]
         u = names.get(str(v).strip().lower())
         if u is None:
-            log.error("livejson: [[units]] %s = %s : unité inconnue (%s)", k, v,
+            log.error("livejson: [[units]] %s = %s: unknown unit (%s)", k, v,
                       ", ".join(sorted(set(names.values()), key=list(names.values()).index)))
             continue
         out[g] = u
@@ -1374,18 +1378,18 @@ def _appearance(opts):
     sec = opts.get("appearance", {}) or {}
     mode = str(sec.get("mode", "auto") or "auto").strip().lower()
     if mode not in APPEARANCE_MODES:
-        log.error("livejson: [[appearance]] mode = %s : valeur inconnue (%s)", mode, ", ".join(APPEARANCE_MODES))
+        log.error("livejson: [[appearance]] mode = %s: unknown value (%s)", mode, ", ".join(APPEARANCE_MODES))
         mode = "auto"
     themes = []
     for t in (_as_list(sec.get("themes")) or list(APPEARANCE_THEMES)):
         t = t.lower()
         if not _THEME_ID_RE.match(t):
-            log.error("livejson: [[appearance]] themes : identifiant « %s » invalide (a-z, 0-9, - et _)", t)
+            log.error("livejson: [[appearance]] themes: invalid identifier '%s' (a-z, 0-9, - and _)", t)
         elif t not in themes:
             themes.append(t)
     theme = str(sec.get("theme", "") or "").strip().lower() or (themes[0] if themes else "classic")
     if not _THEME_ID_RE.match(theme):
-        log.error("livejson: [[appearance]] theme = %s : identifiant invalide", theme)
+        log.error("livejson: [[appearance]] theme = %s: invalid identifier", theme)
         theme = themes[0] if themes else "classic"
     if theme not in themes:
         themes.insert(0, theme)          # thème du site toujours proposé
@@ -1443,7 +1447,7 @@ class _Lang(object):
         v = sec.get(key) if isinstance(sec, dict) else None
         if not isinstance(v, str):
             if default is None:
-                log.debug("livejson: texte absent du fichier de langue : [[%s]] %s", ctx, key)
+                log.debug("livejson: text missing from language file: [[%s]] %s", ctx, key)
             v = key if default is None else default
         return self.fill(v, kw)
 
@@ -1746,7 +1750,7 @@ class LiveJSON(SearchList):
             return None
         low = src.lower()
         if ":" in low.split("/")[0] and not low.startswith(("http://", "https://")):
-            log.error("livejson: logo ignoré (adresse non autorisée) : %s", src)
+            log.error("livejson: logo ignored (address not allowed): %s", src)
             return None
         return {"src": src, "alt": str(opts.get("logo_alt", "") or ""),
                 "height": _int(opts.get("logo_height"), 48, 16, 200)}
@@ -1833,6 +1837,12 @@ class LiveJSON(SearchList):
                 "days": self._fc_days(),
                 # durée de validité du cache (secondes), côté weewx et côté navigateur
                 "cache": self._forecast_ttl(),
+                # pictogramme de chaque jour : calculé à partir des codes horaires (extras.js)
+                "symbol": self._fc_symbol(),
+                # seuils (mm) de pluie faible / pluie / pluie forte, par heure et par jour
+                # (pictogrammes à 1, 2 ou 3 gouttes : prévisions et météogramme)
+                "rainLevels": {"hour": self._rain_levels("rain_levels_hour", (0.1, 2.5, 7.5)),
+                               "day": self._rain_levels("rain_levels_day", (0.1, 10.0, 30.0))},
             },
             # fond des cartes RainViewer / EUMETSAT (osm, esri, opentopomap, carto + clé)
             "basemap": self.basemap_cfg,
@@ -1894,11 +1904,11 @@ class LiveJSON(SearchList):
         """Fond des cartes RainViewer / EUMETSAT : fournisseur et clé (CARTO)."""
         prov = str(self.basemap.get("provider", "osm") or "osm").strip().lower()
         if prov not in BASEMAPS:
-            log.error("livejson: [[basemap]] provider « %s » inconnu (%s) : osm utilisé", prov, ", ".join(BASEMAPS))
+            log.error("livejson: [[basemap]] unknown provider '%s' (%s): using osm", prov, ", ".join(BASEMAPS))
             prov = "osm"
         key = str(self.basemap.get("key", "") or "").strip()
         if prov == "carto" and not key:
-            log.error("livejson: [[basemap]] provider = carto sans clé (key) : osm utilisé")
+            log.error("livejson: [[basemap]] provider = carto without key: using osm")
             prov = "osm"
         return {"provider": prov, "key": key}
 
@@ -1906,6 +1916,8 @@ class LiveJSON(SearchList):
     def _public_param(p):
         q = {k: p[k] for k in ("id", "key", "type", "title", "column", "mqtt", "aggregate",
                                "builtin", "unit", "decimals", "color", "hint", "admin")}
+        if p.get("dewpoint"):
+            q["dewpoint"] = True
         if p["type"] == "group":
             q["members"] = [LiveJSON._public_param(m) for m in p["members"]]
         return q
@@ -1919,6 +1931,39 @@ class LiveJSON(SearchList):
     def _forecast_ttl(self):
         return _int(self.forecast.get("cache"), 3600, 60, 86400)
 
+    def _fc_symbol(self):
+        """Réglages du pictogramme journalier des prévisions ([[forecast]]) : calculé dans le
+        navigateur à partir des codes horaires (symbol = hourly) ou code journalier
+        d'Open-Meteo (symbol = open-meteo) ; heures de la journée prises en compte et seuils
+        à partir desquels pluie, neige ou orage l'emportent sur la nébulosité."""
+        f = self.forecast
+        mode = str(f.get("symbol", "hourly") or "hourly").strip().lower()
+        if mode not in ("hourly", "open-meteo"):
+            log.error("livejson: forecast: unknown symbol = '%s', using hourly", mode)
+            mode = "hourly"
+        hours = _as_list(f.get("day_hours", "7, 20"))
+        start = _int(hours[0] if hours else None, 7, 0, 23)
+        end = _int(hours[1] if len(hours) > 1 else None, 20, 0, 23)
+        if end < start:
+            start, end = 7, 20
+        num = lambda k, d, lo, hi: max(lo, min(hi, _to_float(f.get(k), d)))
+        return {"mode": mode, "from": start, "to": end,
+                "mm": num("precip_mm", 1.0, 0.0, 100.0),
+                "hours": _int(f.get("precip_hours"), 3, 1, 24),
+                "heavy": num("heavy_mm", 4.0, 0.1, 100.0)}
+
+    def _rain_levels(self, key, default):
+        """Trois seuils croissants (mm) de [[forecast]] key, sinon les valeurs par défaut."""
+        raw = self.forecast.get(key)
+        if raw in (None, ""):
+            return list(default)
+        vals = [_to_float(x) for x in _as_list(raw)]
+        if len(vals) != 3 or None in vals or vals[0] < 0 or vals != sorted(vals):
+            log.error("livejson: forecast: invalid %s = '%s' (3 increasing values, mm), "
+                      "using %s", key, ", ".join(_as_list(raw)), ", ".join("%g" % v for v in default))
+            return list(default)
+        return vals
+
     def _fc_models(self):
         """Modèles des prévisions du tableau de bord ([[forecast]] models, 5 au plus) et
         modèle affiché par défaut (option model, sinon le premier de la liste)."""
@@ -1927,7 +1972,7 @@ class LiveJSON(SearchList):
         for m in _as_list(f.get("models", FORECAST_DEFAULT_MODELS)):
             m = m.lower()
             if not ENSEMBLE_MODEL_RE.match(m):
-                log.error("livejson: prévisions : modèle « %s » ignoré", m)
+                log.error("livejson: forecast: model '%s' ignored", m)
             elif m not in models:
                 models.append(m)
         default = str(f.get("model", "") or "").strip().lower()
@@ -1956,15 +2001,15 @@ class LiveJSON(SearchList):
             if data is not None:
                 _FORECAST_CACHE[url] = (now, data)
                 _FORECAST_FAIL.pop(url, None)
-                log.debug("livejson: prévisions Open-Meteo (%s) téléchargées", model)
+                log.debug("livejson: Open-Meteo forecast (%s) downloaded", model)
                 return data, now, None
             # échéance refusée (« … range 0 to 4 … ») : limite retenue, nouvel essai
             if maxdays and model not in _FORECAST_MAXDAYS and maxdays < days:
                 _FORECAST_MAXDAYS[model] = maxdays
-                log.info("livejson: prévisions %s : échéance limitée à %s jours", model, maxdays)
+                log.info("livejson: forecast %s: range limited to %s days", model, maxdays)
                 return self._fc_fetch(model, lat, lon, days, ttl, timeout)
             _FORECAST_FAIL[url] = now
-            log.error("livejson: échec du téléchargement Open-Meteo (%s) : %s", model, err)
+            log.error("livejson: Open-Meteo download failed (%s): %s", model, err)
         if cached is not None:
             return cached[1], cached[0], err           # copie précédente conservée
         return None, None, err
@@ -2023,12 +2068,12 @@ class LiveJSON(SearchList):
         for m in _as_list(e.get("models", ENSEMBLE_DEFAULT_MODELS)):
             m = m.lower()
             if m in ENSEMBLE_ALIASES:
-                log.info("livejson: ensembles : modèle %s -> %s (identifiant Open-Meteo)", m, ENSEMBLE_ALIASES[m])
+                log.info("livejson: ensembles: model %s -> %s (Open-Meteo identifier)", m, ENSEMBLE_ALIASES[m])
                 m = ENSEMBLE_ALIASES[m]
             models.append(m)
         bad = [m for m in models if not ENSEMBLE_MODEL_RE.match(m)]
         if bad:
-            log.error("livejson: ensembles : modèle(s) ignoré(s) : %s", ", ".join(bad))
+            log.error("livejson: ensembles: model(s) ignored: %s", ", ".join(bad))
         models = [m for i, m in enumerate(models) if ENSEMBLE_MODEL_RE.match(m) and m not in models[:i]]
         step = _int(e.get("step"), 1, 1, 6)
         if 24 % step:
@@ -2072,13 +2117,13 @@ class LiveJSON(SearchList):
             if data is not None:
                 _ENS_CACHE[model] = (key, now, data)
                 _ENS_FAIL.pop(model, None)
-                log.debug("livejson: ensemble %s téléchargé", model)
+                log.debug("livejson: ensemble %s downloaded", model)
                 return data, now, None
             # échéance refusée (« … allowed range 0 to 15 … ») : limite retenue et nouvel
             # essai immédiat
             if maxdays is not None and maxdays < fdays and model not in _ENS_MAXDAYS:
                 _ENS_MAXDAYS[model] = max(1, maxdays)
-                log.info("livejson: ensemble %s : échéance limitée à %s jours", model, _ENS_MAXDAYS[model])
+                log.info("livejson: ensemble %s: range limited to %s days", model, _ENS_MAXDAYS[model])
                 return self._ens_fetch(model, lat, lon, days, o)
             # variable refusée pour ce modèle (nommée dans la raison, erreur 400) : retirée,
             # nouvel essai
@@ -2089,7 +2134,7 @@ class LiveJSON(SearchList):
                 log.warning("livejson: ensemble %s : variable(s) non disponible(s) : %s", model, ", ".join(bad))
                 return self._ens_fetch(model, lat, lon, days, o)
             _ENS_FAIL[model] = now
-            log.error("livejson: échec du téléchargement de l'ensemble %s : %s", model, err)
+            log.error("livejson: ensemble %s download failed: %s", model, err)
         if cached and cached[0] == key:
             return cached[2], cached[1], err            # données précédentes conservées
         return None, None, err
@@ -2205,7 +2250,7 @@ class LiveJSON(SearchList):
         for m in _as_list(g.get("models", METEOGRAM_DEFAULT_MODELS)):
             m = m.lower()
             if not ENSEMBLE_MODEL_RE.match(m):
-                log.error("livejson: météogramme : modèle « %s » ignoré", m)
+                log.error("livejson: meteogram: model '%s' ignored", m)
             elif m not in models:
                 models.append(m)
         default = str(g.get("model", "") or "").strip().lower()
@@ -2265,11 +2310,11 @@ class LiveJSON(SearchList):
                 # échéance refusée (« … range 0 to 4 … ») : limite retenue, nouvel essai
                 elif maxdays and model not in _MG_MAXDAYS and maxdays < days:
                     _MG_MAXDAYS[model] = maxdays
-                    log.info("livejson: météogramme %s : échéance limitée à %s jours", model, maxdays)
+                    log.info("livejson: meteogram %s: range limited to %s days", model, maxdays)
                     return self._mg_model(model, lat, lon, days, ttl, timeout)
                 else:
                     _MG_FAIL[key] = now
-                    log.error("livejson: échec du téléchargement du météogramme (%s) : %s", model, err)
+                    log.error("livejson: meteogram download failed (%s): %s", model, err)
         if cached is None:
             return {"error": err or self.L("Errors", "forecast unavailable")}
         fetched, data = cached
@@ -2323,10 +2368,10 @@ class LiveJSON(SearchList):
             if data is not None:
                 _MA_CACHE[url] = (now, data)
                 _MA_FAIL.pop(url, None)
-                log.debug("livejson: alertes %s téléchargées", label)
+                log.debug("livejson: %s alerts downloaded", label)
                 return data, now, None
             _MA_FAIL[url] = now
-            log.error("livejson: échec du téléchargement des alertes %s : %s", label, err)
+            log.error("livejson: %s alerts download failed: %s", label, err)
         if cached is not None:
             return cached[1], cached[0], err
         return None, None, err
@@ -2532,7 +2577,7 @@ class LiveJSON(SearchList):
             try:
                 found = conv(data)
             except Exception as e:
-                log.error("livejson: alertes %s (%s) : données inattendues : %s", src, loc["id"], e)
+                log.error("livejson: %s alerts (%s): unexpected data: %s", src, loc["id"], e)
                 item["error"] = self.L("Errors", "unexpected data")
                 out.append(item)
                 continue
@@ -2576,14 +2621,14 @@ class LiveJSON(SearchList):
             try:
                 r = self._ens_process(data, m, o)
             except Exception as ex:
-                log.error("livejson: ensemble %s : données inattendues : %s", m, ex)
+                log.error("livejson: ensemble %s: unexpected data: %s", m, ex)
                 r = {"error": self.L("Errors", "unexpected data")}
             r.update(info, fetched=int(fetched))
             if err and "error" not in r:
                 r["stale"] = True
                 r["warning"] = err
             models.append(r)
-        log.debug("livejson: ensembles calculés en %.2f s", time.time() - t1)
+        log.debug("livejson: ensembles computed in %.2f s", time.time() - t1)
         return {
             "version": VERSION, "generated": int(time.time()), "source": "open-meteo",
             "latitude": lat, "longitude": lon, "cache": o["cache"],
@@ -2604,6 +2649,13 @@ class LiveJSON(SearchList):
         series = self._raw_series(span, dbm)
         day_span = archiveDaySpan(stop)
         day = self._day_aggregates(day_span, dbm)
+        # température moyenne du jour (panneau Température du tableau de bord)
+        try:
+            vt = self._conv(weewx.xtypes.get_aggregate(self.col("outTemp"), day_span, "avg", dbm), "outTemp")
+            if vt is not None and vt.value is not None:
+                day.setdefault("outTemp", {})["avg"] = _round(vt.value)
+        except Exception as e:
+            log.debug("livejson: daily mean outTemp unavailable: %s", e)
 
         out = {
             "version": VERSION,
@@ -2622,7 +2674,7 @@ class LiveJSON(SearchList):
             # dernière pluie (ligne « Sans pluie depuis … » du panneau Pluie)
             "lastRain": self._last_rain(stop, dbm),
         }
-        log.debug("livejson: historique généré en %.2f s", time.time() - t1)
+        log.debug("livejson: history generated in %.2f s", time.time() - t1)
         return out
 
     def _frost(self, stop, dbm):
@@ -2645,7 +2697,7 @@ class LiveJSON(SearchList):
             first = dbm.getSql("SELECT MIN(dateTime) FROM %s WHERE %s IS NOT NULL" % (table, col))
             return {"since": int(first[0]), "partial": True} if first and first[0] else None
         except Exception as e:
-            log.debug("livejson: durée du gel indisponible : %s", e)
+            log.debug("livejson: frost duration unavailable: %s", e)
             return None
 
     def _last_rain(self, stop, dbm):
@@ -2666,7 +2718,7 @@ class LiveJSON(SearchList):
             first = dbm.getSql("SELECT MIN(dateTime) FROM %s WHERE %s IS NOT NULL" % (table, col))
             return {"t": int(first[0]), "partial": True} if first and first[0] else None
         except Exception as e:
-            log.debug("livejson: dernière pluie indisponible : %s", e)
+            log.debug("livejson: last rain unavailable: %s", e)
             return None
 
     def _day_aggregates(self, day_span, dbm):
@@ -2681,7 +2733,7 @@ class LiveJSON(SearchList):
                 except (weewx.UnknownType, weewx.UnknownAggregation):
                     continue
                 except Exception as e:
-                    log.debug("livejson: agrégat %s.%s indisponible : %s", obs, agg, e)
+                    log.debug("livejson: aggregate %s.%s unavailable: %s", obs, agg, e)
                     continue
                 vt = self._conv(vt, obs)
                 if vt is not None and vt.value is not None:
@@ -2694,7 +2746,7 @@ class LiveJSON(SearchList):
                 vt = self._conv(weewx.xtypes.get_aggregate(self.col(key), day_span, "sum", dbm), key)
                 day.setdefault(key, {})["sum"] = _round(vt.value) if vt.value is not None else 0.0
             except Exception as e:
-                log.debug("livejson: cumul %s indisponible : %s", key, e)
+                log.debug("livejson: total %s unavailable: %s", key, e)
         return day
 
     # ------------------------------------------------------------------
@@ -2724,13 +2776,13 @@ class LiveJSON(SearchList):
                 if vt is not None and vt.value is not None:
                     day.setdefault(obs, {})["avg"] = _round(vt.value)
             except Exception as e:
-                log.debug("livejson: moyenne du jour %s indisponible : %s", obs, e)
+                log.debug("livejson: daily mean %s unavailable: %s", obs, e)
         out = {
             "version": VERSION, "generated": int(time.time()), "stop": stop,
             "midnight": int(day_span.start), "nextMidnight": int(day_span.stop),
             "units": self.units, "series": series, "day": day,
         }
-        log.debug("livejson: page jour générée en %.2f s", time.time() - t1)
+        log.debug("livejson: day page generated in %.2f s", time.time() - t1)
         return out
 
     def span_data(self, timespan, db_lookup):
@@ -2742,7 +2794,7 @@ class LiveJSON(SearchList):
         stop = min(int(timespan.stop), int(last))
         out = self._period_payload("span", int(timespan.start), stop, "day", dbm)
         out["end"] = int(timespan.stop)
-        log.debug("livejson: page d'archive générée en %.2f s", time.time() - t1)
+        log.debug("livejson: archive page generated in %.2f s", time.time() - t1)
         return out
 
     def arch_info(self, timespan, db_lookup):
@@ -2843,7 +2895,7 @@ class LiveJSON(SearchList):
         try:
             rows = list(dbm.genSql(sql, (t0, t1)))
         except Exception as e:
-            log.error("livejson: climatologie OMM : lecture de l'archive impossible : %s", e)
+            log.error("livejson: WMO climatology: cannot read archive: %s", e)
             return {}
 
         # conversions (affines) vers °C et mm, par système d'unités des enregistrements
@@ -2936,7 +2988,7 @@ class LiveJSON(SearchList):
             try:
                 res = list(dbm.genSql(sql, (start, end)))
             except Exception as e:
-                log.debug("livejson: résumé journalier %s indisponible : %s", col, e)
+                log.debug("livejson: daily summary %s unavailable: %s", col, e)
                 return False
             unit, group = weewx.units.getStandardUnitType(dbm.std_unit_system, obs)
 
@@ -2988,7 +3040,7 @@ class LiveJSON(SearchList):
                 if vt is not None and vt.value is not None:
                     total[key] = _round(vt.value, 1)
             except Exception as e:
-                log.debug("livejson: agrégat mensuel %s.%s indisponible : %s", col, how, e)
+                log.debug("livejson: monthly aggregate %s.%s unavailable: %s", col, how, e)
         if "gust" not in total:
             try:
                 vt = self._conv(weewx.xtypes.get_aggregate("wind", span, "max", dbm), "windGust")
@@ -3001,7 +3053,7 @@ class LiveJSON(SearchList):
             if vt.value is not None:
                 total["dir"] = round(vt.value)
         except Exception as e:
-            log.debug("livejson: direction dominante du mois indisponible : %s", e)
+            log.debug("livejson: monthly prevailing direction unavailable: %s", e)
 
         method = self.arch["climato_method"]
         if method == "omm" and days:
@@ -3048,7 +3100,7 @@ class LiveJSON(SearchList):
             total["prov"] = sorted(prov_cols)
 
         units = {k: self.units.get(obs, "") for k, obs, _c, _h in self.CLIMATO_COLS}
-        log.debug("livejson: tableau climatologique généré en %.2f s", time.time() - t1)
+        log.debug("livejson: climatological table generated in %.2f s", time.time() - t1)
         return {"version": VERSION, "generated": int(time.time()), "start": start, "end": end,
                 "stop": stop, "units": units, "days": days, "total": total, "method": method}
 
@@ -3073,7 +3125,7 @@ class LiveJSON(SearchList):
             try:
                 res = list(dbm.genSql(sql, (start, end)))
             except Exception as e:
-                log.debug("livejson: résumé journalier %s indisponible : %s", col, e)
+                log.debug("livejson: daily summary %s unavailable: %s", col, e)
                 return None, None, None
             unit, group = weewx.units.getStandardUnitType(dbm.std_unit_system, obs)
 
@@ -3203,7 +3255,7 @@ class LiveJSON(SearchList):
                "months": out_months,
                "total": dict(finish(year), **({"prov": True} if any(r.get("prov") for r in out_months) else {})),
                "method": method}
-        log.debug("livejson: tableau climatologique annuel généré en %.2f s", time.time() - t1)
+        log.debug("livejson: annual climatological table generated in %.2f s", time.time() - t1)
         return res
 
     # ------------------------------------------------------------------
@@ -3222,7 +3274,7 @@ class LiveJSON(SearchList):
             d = datetime.date.fromtimestamp(stop - 1) - datetime.timedelta(days=ndays - 1)
             start = int(time.mktime(d.timetuple()))
         out = self._period_payload(name, start, stop, resolution, dbm)
-        log.debug("livejson: période %s générée en %.2f s", name, time.time() - t1)
+        log.debug("livejson: period %s generated in %.2f s", name, time.time() - t1)
         return out
 
     def _period_payload(self, name, start, stop, resolution, dbm):
@@ -3272,7 +3324,7 @@ class LiveJSON(SearchList):
                     ((r[0], self._vecdir(r[1], r[2])) for r in dbm.genSql(sql, (start, stop)))
                     if d is not None]
         except Exception as e:
-            log.debug("livejson: directions journalières indisponibles : %s", e)
+            log.debug("livejson: daily directions unavailable: %s", e)
             return []
 
     # classes de vitesse de la rose des vents (km/h) et seuil du calme (comme app.js, detail.js)
@@ -3307,7 +3359,7 @@ class LiveJSON(SearchList):
                 counts[sec][ci] += 1
                 sums[sec] += v
         except Exception as e:
-            log.debug("livejson: rose des vents indisponible : %s", e)
+            log.debug("livejson: wind rose unavailable: %s", e)
             return None
         if not n:
             return None
@@ -3324,7 +3376,7 @@ class LiveJSON(SearchList):
             except (weewx.UnknownType, weewx.UnknownAggregation):
                 continue
             except Exception as e:  # colonne absente, etc.
-                log.debug("livejson: série %s indisponible : %s", obs, e)
+                log.debug("livejson: series %s unavailable: %s", obs, e)
                 continue
             data_vt = self._conv(data_vt, obs)
             series[obs] = [[int(ts), _round(v)]
@@ -3343,7 +3395,7 @@ class LiveJSON(SearchList):
                     start_vt, _stop_vt, data_vt = weewx.xtypes.get_series(
                         self.col(obs), span, dbm, aggregate_type=agg, aggregate_interval=interval)
                 except Exception as e:
-                    log.debug("livejson: série %s/%s indisponible : %s", obs, agg, e)
+                    log.debug("livejson: series %s/%s unavailable: %s", obs, agg, e)
                     continue
                 data_vt = self._conv(data_vt, obs)
                 d[agg] = [[int(ts), _round(v)]
@@ -3449,7 +3501,7 @@ class LiveJSON(SearchList):
             })
 
         first = min(days)
-        log.debug("livejson: statistiques au fil des ans générées en %.2f s", time.time() - t1)
+        log.debug("livejson: year-over-year statistics generated in %.2f s", time.time() - t1)
         return {
             "version": VERSION, "generated": int(time.time()),
             "since": int(time.mktime(first.timetuple())),
@@ -3491,7 +3543,7 @@ class LiveJSON(SearchList):
                 d = datetime.date.fromtimestamp(ts - 1)
                 frost[d] = frost.get(d, 0) + (iv or 5)
         except Exception as e:
-            log.debug("livejson: durée de gel indisponible : %s", e)
+            log.debug("livejson: frost duration unavailable: %s", e)
             frost = None
         first, last = min(days), max(days)
         n = (last - first).days + 1
@@ -3504,7 +3556,7 @@ class LiveJSON(SearchList):
             if frost is not None and r.get("tn") is not None:
                 cols["fr"][i] = round(frost.get(d, 0) / 60.0, 1)
         today = datetime.date.fromtimestamp(stop - 1)
-        log.debug("livejson: climatologie globale générée en %.2f s", time.time() - t1)
+        log.debug("livejson: overall climatology generated in %.2f s", time.time() - t1)
         return {"version": VERSION, "generated": int(time.time()), "first": first.isoformat(),
                 "today": today.isoformat(),
                 "thresholds": {"frost": FROST_C, "ice": self.CLIMATO_ICE_C, "heat": self.CLIMATO_HEAT_C,
@@ -3539,7 +3591,7 @@ class LiveJSON(SearchList):
                 if rec.get("barometer") is not None:
                     press = weewx.units.convert(weewx.units.as_value_tuple(rec, "barometer"), "mbar")[0]
         except Exception as e:
-            log.debug("livejson: almanach, mesures indisponibles : %s", e)
+            log.debug("livejson: almanac, measurements unavailable: %s", e)
 
         day = archiveDaySpan(stop)                    # jour de la station (minuit à minuit)
         noon = day.start + (day.stop - day.start) // 2
@@ -3631,9 +3683,9 @@ class LiveJSON(SearchList):
             out["moon"].update({"index": int(now_alm.moon_index), "phase": self.L.moon[int(now_alm.moon_index) % 8],
                                 "fullness": _round(now_alm.moon_fullness, 0)})
         except Exception as e:
-            log.error("livejson: almanach indisponible : %s", e)
+            log.error("livejson: almanac unavailable: %s", e)
             return {"error": self.L("Errors", "almanac unavailable ({error})", error=e)}
-        log.debug("livejson: almanach généré en %.2f s", time.time() - t1)
+        log.debug("livejson: almanac generated in %.2f s", time.time() - t1)
         return out
 
     # ------------------------------------------------------------------
@@ -3668,7 +3720,7 @@ class LiveJSON(SearchList):
             try:
                 res = list(dbm.genSql(sql, (start, end)))
             except Exception as e:
-                log.debug("livejson: NOAA, résumé journalier %s indisponible : %s", table, e)
+                log.debug("livejson: NOAA, daily summary %s unavailable: %s", table, e)
                 return
             unit, group = weewx.units.getStandardUnitType(dbm.std_unit_system, obs)
             g = {"outTemp": "temp", "rain": "rain"}.get(obs, "wind")
@@ -3894,7 +3946,7 @@ class LiveJSON(SearchList):
         try:
             rows = list(dbm.genSql(sql))
         except Exception as e:
-            log.debug("livejson: résumé journalier %s indisponible : %s", obs, e)
+            log.debug("livejson: daily summary %s unavailable: %s", obs, e)
             return [], None
         unit, group = weewx.units.getStandardUnitType(dbm.std_unit_system, col)
 
@@ -3999,7 +4051,7 @@ class LiveJSON(SearchList):
         # --- périodes : gel (enregistrements < 0 °C), sécheresse, pluie ---
         out["frost"] = self._frost_periods(dbm, tdays, top)
         out["dry"], out["wet"] = self._rain_periods(rdays, rok, top)
-        log.debug("livejson: extrêmes générés en %.2f s", time.time() - t1)
+        log.debug("livejson: extremes generated in %.2f s", time.time() - t1)
         return out
 
     def _showers(self, dbm, top):
@@ -4015,7 +4067,7 @@ class LiveJSON(SearchList):
                 h = t - lt.tm_min * 60 - lt.tm_sec
                 hours[h] = hours.get(h, 0.0) + v
         except Exception as e:
-            log.debug("livejson: averses indisponibles : %s", e)
+            log.debug("livejson: showers unavailable: %s", e)
             return []
         unit, group = weewx.units.getStandardUnitType(dbm.std_unit_system, col)
         best = {}       # jour -> (mm, début de l'heure)
@@ -4054,7 +4106,7 @@ class LiveJSON(SearchList):
             try:
                 rows = list(dbm.genSql(sql, (a, b + 90000)))
             except Exception as e:
-                log.debug("livejson: périodes de gel indisponibles : %s", e)
+                log.debug("livejson: frost periods unavailable: %s", e)
                 return []
             run = None
             prev = None
@@ -4122,7 +4174,7 @@ class LiveJSON(SearchList):
             try:
                 rows = list(dbm.genSql(sql, (start, stop)))
             except Exception as e:
-                log.debug("livejson: résumé journalier %s indisponible (%s) : calcul par weewx", obs, e)
+                log.debug("livejson: daily summary %s unavailable (%s): computed by weewx", obs, e)
                 d = self._agg_series(TimeSpan(start, stop), dbm, 86400, {obs: aggs}).get(obs)
                 if d:
                     series[obs] = d
@@ -4178,7 +4230,7 @@ class LiveJSON(SearchList):
                         tt = weewx.xtypes.get_aggregate(self.col(obs), span, agg + "time", dbm)
                         d[agg + "Time"] = int(tt.value) if tt.value is not None else None
                 except Exception as e:
-                    log.debug("livejson: agrégat %s.%s indisponible : %s", obs, agg, e)
+                    log.debug("livejson: aggregate %s.%s unavailable: %s", obs, agg, e)
             if d:
                 stats[obs] = d
         for key in self.sum_keys:
@@ -4186,13 +4238,13 @@ class LiveJSON(SearchList):
                 vt = self._conv(weewx.xtypes.get_aggregate(self.col(key), span, "sum", dbm), key)
                 stats.setdefault(key, {})["sum"] = _round(vt.value) if vt.value is not None else 0.0
             except Exception as e:
-                log.debug("livejson: cumul %s indisponible : %s", key, e)
+                log.debug("livejson: total %s unavailable: %s", key, e)
         try:
             vt = weewx.xtypes.get_aggregate("wind", span, "vecdir", dbm)
             if vt.value is not None:
                 stats["windDir"] = {"vecdir": _round(vt.value, 0)}
         except Exception as e:
-            log.debug("livejson: direction dominante indisponible : %s", e)
+            log.debug("livejson: prevailing direction unavailable: %s", e)
         return stats
 
 
@@ -4228,9 +4280,9 @@ class LiveCheetahGenerator(CheetahGenerator):
             path = os.path.join(dest_dir, getFileName(template, time.mktime(prev.timetuple())))
             if ref >= final and os.path.exists(path) and os.path.getmtime(path) < final:
                 os.remove(path)
-                log.info("livejson: %s régénéré (valeurs devenues définitives)", os.path.basename(path))
+                log.info("livejson: %s regenerated (values now final)", os.path.basename(path))
         except Exception as e:
-            log.debug("livejson: rafraîchissement du tableau climatologique précédent : %s", e)
+            log.debug("livejson: refreshing previous climatological table: %s", e)
 
     def generate(self, section, section_name, gen_ts):
         a = _archive_options(self.skin_dict.get("LiveJSON", {}))
