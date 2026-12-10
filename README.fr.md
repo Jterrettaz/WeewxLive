@@ -11,6 +11,7 @@ Voir la [démo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
 
 ![Tableau de bord, thèmes clair et sombre](images/dashboard.jpg)
 
+
 ## Ce que vous obtenez
 
 - Un **tableau de bord** : valeur actuelle, minimum et maximum du jour et graphique sur 24 h
