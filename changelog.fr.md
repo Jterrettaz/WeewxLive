@@ -2,7 +2,7 @@
 
 *English version: [changelog.md](changelog.md).*
 
-## 1.41 (non publiée)
+## 1.41
 
 - `nav.js` restructuré pour être plus lisible et facile à modifier : sommaire, sections numérotées, et menu décrit par une seule liste `MENU` (liens et menus déroulants, expliquée avec des exemples) pour ajouter à la main un menu ou une entrée ; voir le manuel, « Menu : ajouter un menu ou une entrée ». Menu identique, sauf un séparateur désormais entre « Climatologie globale » et « Rapports NOAA » en l'absence de tableaux climatologiques.
 - Toutes les pages : bouton rond « Haut de page » en bas à droite (foncé en thème clair, clair en thème sombre), affiché après un défilement de 400 px ; un clic remonte en haut de la page (défilement doux, sauf « réduire les animations »).
