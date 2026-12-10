@@ -47,3 +47,4 @@
 ## 1.0
 
 - Version finale.
+- 
