@@ -49,12 +49,12 @@ See the [demo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
 
 ```bash
 # weewx 5
-weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
+weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/latest/download/weewx-live.zip
 ```
 
 ```bash
 # weewx 4
-sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
+sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/latest/download/weewx-live.zip
 ```
 
 The installer adds a `[[WeewxLive]]` section to `[StdReport]` in `weewx.conf`.
