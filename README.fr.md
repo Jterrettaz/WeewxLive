@@ -9,7 +9,7 @@ réseau local et n'a pas besoin d'être joignable depuis internet.
 
 Voir la [démo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
 
-![Tableau de bord, thèmes clair et sombre](images/dashboard.jpg)
+![Tableau de bord](images/dashboard2.jpg)
 
 ## Ce que vous obtenez
 
