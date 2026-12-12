@@ -1,9 +1,6 @@
 # weewx-live
 
-Real-time weather website for a station run by **weewx**, published on **simple static web
-hosting** (FTP is enough): your weewx computer stays on your local network and does not need
-to be reachable from the internet.
-
+Real-time weather website for a station run by **weewx**.
 *Version française : [README.fr.md](README.fr.md).* ·
 **Complete reference: [user manual](docs/manual.md).**
 
@@ -13,8 +10,8 @@ See the [demo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
 
 ## What you get
 
-- A **dashboard**: current values, minimum and maximum of the day and 24 h charts for each
-  measurement, updated at each weewx archive or **in real time** (optional, with MQTT).
+- A **dashboard**: for each measurement, current values, minimum and maximum of the day, 24 h charts and optional gauges for temperature, wind, 
+  wind direction, pressure and humidity  updated at each weewx archive or **in real time** (optional, with MQTT).
 - **Forecasts** (Open-Meteo, 7 days, hour by hour), **radar and satellite** maps,
   **Sun and Moon**, **weather warnings** (Europe, United States, Canada).
 - **History**: one page per measurement (24 h to 2 years), archives by day, month and year,
