@@ -15,7 +15,7 @@
         <header><h2>#if $day_page#$p.title#else#<a class="more" data-detail="outTemp" href="detail.html?p=outTemp">$p.title</a>#end if#</h2><span class="hint">#if $day_page#$lt("Panels", "daily mean")#else#$lt("Panels", "outside")#end if#</span></header>
         <div class="now"><span class="val" data-k="value">--</span><span class="unit" data-ubase="°C">°C</span>
 #if $p.dewpoint and not $day_page
-          <span class="dew" title="$p.dewpoint_title">$p.dewpoint_title <b data-k="dew">--</b> <span data-ubase="°C">°C</span></span>
+          <span class="dew" title="$p.dewpoint_title"><span class="dew-l">$p.dewpoint_title</span> <b data-k="dew">--</b> <span data-ubase="°C">°C</span></span>
 #end if
         </div>
 #if not $day_page

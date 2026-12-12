@@ -7,7 +7,7 @@
 
 ## 1.42 (unreleased)
 
-- Dashboard: **gauges** for the Temperature, Wind, Wind direction, Humidity and Pressure panels. A small button of the panel replaces the text with a gauge (value, needle, day's extremes; compass with the prevailing direction for the wind direction), with scales in the chosen units. The choice is remembered per panel by the browser and saved in the profiles (profiles saved before: text / gauge choice unchanged). Station profiles: new option `gauges` (list of panels, `all` or `none`). "Default" puts the panels back to text.
+- Dashboard: **gauges** for the Temperature, Wind, Wind direction, Humidity and Pressure panels. A small button of the panel replaces the text with a gauge (value, needle, day's extremes; compass with the prevailing direction for the wind direction), with scales in the chosen units. The dew point stays next to the temperature, unless hidden in "Rearrange". The choice is remembered per panel by the browser and saved in the profiles (profiles saved before: text / gauge choice unchanged). Station profiles: new option `gauges` (list of panels, `all` or `none`). "Default" puts the panels back to text.
 
 ## 1.41
 

@@ -25,7 +25,8 @@ and does not need to be reachable from the internet. Version 1.2.
     have their own memory, shared by all days and separate from the dashboard's.
   - **Gauges** (dashboard): on the Temperature, Wind, Wind direction, Humidity and Pressure
     panels, a small button replaces the text with a gauge (value, needle, triangles for the
-    day's extremes or the prevailing direction); a second click goes back to the text. The
+    day's extremes or the prevailing direction); a second click goes back to the text. The dew
+    point stays next to the temperature, unless hidden in "Rearrange". The
     choice is remembered per panel in the browser and saved in the profiles. The scales follow
     the chosen units and extend when a value goes past them. Scales and colour ranges:
     `GAUGES` table of `app.js`.

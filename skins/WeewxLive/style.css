@@ -475,8 +475,13 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 .grid > .card:not(.compact) .gauge-btn { right: 42px; }
 .gauge { display: none; margin: 4px 0 0; }
 .card.gauge-on .gauge { display: block; }
-.card.gauge-on .now .side, .card.gauge-on .now .dew,
+.card.gauge-on .now .side,
 .card.gauge-on:not([data-param="windDir"]) .aux:not(.deltas):not(.frost) { display: none; }
+/* point de rosée à côté de la température, au plus haut (juste sous les boutons du panneau) :
+   libellé au-dessus de la valeur (tuiles étroites) */
+.card.gauge-on .now .dew { align-self: flex-start; margin-top: -5px; text-align: right; line-height: 1.15; }
+.card.gauge-on .now .dew-l { display: block; font-size: 12px; }
+.card.gauge-on .now .dew b { font-size: 24px; }
 .gauge svg { display: block; width: 100%; max-width: 250px; margin: 0 auto; overflow: visible; }
 .gauge svg.g-compass { max-width: 176px; }
 .gauge .g-major { stroke: var(--surface); stroke-width: 2; }

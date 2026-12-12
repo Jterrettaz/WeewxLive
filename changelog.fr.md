@@ -4,7 +4,7 @@
 
 ## 1.42 (non publiée)
 
-- Tableau de bord : **jauges** pour les panneaux Température, Vent, Direction du vent, Humidité et Pression. Un petit bouton du panneau remplace le texte par une jauge (valeur, aiguille, extrêmes du jour ; cadran avec la direction dominante pour la direction du vent), avec des échelles dans les unités choisies. Choix mémorisé par panneau dans le navigateur et enregistré dans les profils (profils enregistrés auparavant : choix texte / jauge inchangé). Profils de la station : nouvelle option `gauges` (liste de panneaux, `all` ou `none`). « Par défaut » remet les panneaux en texte.
+- Tableau de bord : **jauges** pour les panneaux Température, Vent, Direction du vent, Humidité et Pression. Un petit bouton du panneau remplace le texte par une jauge (valeur, aiguille, extrêmes du jour ; cadran avec la direction dominante pour la direction du vent), avec des échelles dans les unités choisies. Le point de rosée reste affiché à côté de la température, sauf s'il est masqué dans « Réorganiser ». Choix mémorisé par panneau dans le navigateur et enregistré dans les profils (profils enregistrés auparavant : choix texte / jauge inchangé). Profils de la station : nouvelle option `gauges` (liste de panneaux, `all` ou `none`). « Par défaut » remet les panneaux en texte.
 
 ## 1.41
 - Toutes les pages : bouton rond « Haut de page » en bas à droite (foncé en thème clair, clair en thème sombre), affiché après un défilement de 400 px ; un clic remonte en haut de la page (défilement doux, sauf « réduire les animations »).
