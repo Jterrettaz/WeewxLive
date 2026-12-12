@@ -20,7 +20,7 @@
         </div>
 #if not $day_page
 #if $livejson_temp_deltas
-        <p class="aux" title="$lt("Panels", "Change from the temperature 1 h and 24 h ago (*: estimated from history)")">$lt("Panels", "Over 1 h") <b data-k="d1h">--</b><span class="aux-sep">·</span>$lt("Panels", "Over 24 h") <b data-k="d24h">--</b></p>
+        <p class="aux deltas" title="$lt("Panels", "Change from the temperature 1 h and 24 h ago (*: estimated from history)")"><span class="delta">$lt("Panels", "Over 1 h") <b data-k="d1h">--</b></span><span class="aux-sep">·</span><span class="delta">$lt("Panels", "Over 24 h") <b data-k="d24h">--</b></span></p>
 #end if
         <p class="aux frost" data-k="frostRow" hidden title="$lt("Panels", "Time since the last reading at 0 °C or above")">$lt("Panels", "Current frost duration:") <b data-k="frost">--</b></p>
 #end if

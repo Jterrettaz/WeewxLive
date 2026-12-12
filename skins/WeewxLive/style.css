@@ -461,6 +461,47 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 .grid > .card:not(.compact) .size-btn { top: 10px; right: 10px; z-index: 2; }
 .grid > .card:not(.compact) .card-side { padding-top: 24px; }
 
+/* ---------- Jauges des panneaux standard (app.js, GAUGES) ----------
+ * bouton à gauche du bouton Réduire / Développer ; classe gauge-on : la jauge remplace le
+ * texte (la valeur et les extrêmes du jour restent affichés) */
+:root {
+  --g-min: #2a78d6; --g-max: #d8432f;
+  --g-calm: #bfe6da; --g-moderate: #6cc7b4; --g-green: #86c98f; --g-yellow: #f0bf55; --g-red: #e0523a;
+  --g-blue1: #7dbfe8; --g-blue2: #2a86d6;
+  --g-violet1: #6a56c4; --g-violet2: #9c8be0; --g-violet3: #c9bdf2;
+}
+.card.has-gauge .card-main > header { padding-right: 62px; }
+.card .gauge-btn { right: 26px; }
+.grid > .card:not(.compact) .gauge-btn { right: 42px; }
+.gauge { display: none; margin: 4px 0 0; }
+.card.gauge-on .gauge { display: block; }
+.card.gauge-on .now .side, .card.gauge-on .now .dew,
+.card.gauge-on:not([data-param="windDir"]) .aux:not(.deltas):not(.frost) { display: none; }
+.gauge svg { display: block; width: 100%; max-width: 250px; margin: 0 auto; overflow: visible; }
+.gauge svg.g-compass { max-width: 176px; }
+.gauge .g-major { stroke: var(--surface); stroke-width: 2; }
+.gauge .g-minor { stroke: var(--surface); stroke-width: 1; opacity: .8; }
+.gauge .g-ring { fill: none; stroke: var(--grid); }
+.gauge .g-lab { font-size: 11px; fill: var(--text-2); text-anchor: middle; dominant-baseline: central; }
+.gauge .g-lab2 { font-size: 9px; fill: var(--text-3); }
+.gauge .g-needle { fill: var(--text); transform-origin: 0 0; transition: transform .8s cubic-bezier(.3, .7, .3, 1); }
+.gauge .g-needle[hidden] { display: none; }
+.gauge .g-hub { fill: var(--c); }
+@media (prefers-reduced-motion: reduce) { .gauge .g-needle { transition: none; } }
+/* sous la jauge : extrêmes du jour sur une ligne (heures : infobulle des repères) */
+.card.gauge-on .ext { justify-content: space-between; border-top: 0; padding-top: 0; margin-top: 6px; }
+.card.gauge-on .ext div { flex-direction: row; align-items: baseline; gap: 6px; }
+.card.gauge-on .ext dt { font-size: 12px; text-transform: none; letter-spacing: 0; }
+.card.gauge-on .ext dd small, .card.gauge-on[data-param="outTemp"] .ext div:nth-child(3),
+.card.gauge-on[data-param="wind"] .ext div:nth-child(1) { display: none; }
+.card.gauge-on[data-param="windDir"] .aux { margin: 6px 0 0; }
+/* température : variations sur 1 h et 24 h, centrées sous la jauge (une par ligne si étroit) */
+.card.gauge-on .aux.deltas { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; margin: 6px 0 0; }
+.card.gauge-on .aux.deltas .delta { white-space: nowrap; }
+.card.gauge-on .aux.deltas .aux-sep { display: none; }
+/* durée du gel en cours (masquée par l'attribut hidden hors gel) */
+.card.gauge-on .aux.frost { margin: 4px 0 0; text-align: center; }
+
 .grid-tools { max-width: 1280px; margin: 0 auto; padding: 0 16px 8px; display: flex; justify-content: flex-end; gap: 6px; }
 .grid-tools button {
   font: inherit; font-size: 12px; color: var(--text-2); background: var(--surface);

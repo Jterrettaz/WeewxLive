@@ -17,7 +17,9 @@
  * (option editable) : copiés une seule fois dans les profils du visiteur (identifiants déjà
  * copiés : weewx-live:dash-seeded), qui peut ensuite les modifier ou les supprimer. Un profil retient aussi les
  * panneaux développés (les autres réduits ; mémoire weewx-live:compact d'app.js, prévenu par
- * l'évènement « wx-compact », et qui signale les changements par « wx-compact-changed »).
+ * l'évènement « wx-compact », et qui signale les changements par « wx-compact-changed »), et
+ * les panneaux affichés en jauge (les autres en texte ; mémoire weewx-live:gauges d'app.js,
+ * évènements « wx-gauge » et « wx-gauge-changed »).
  * Ce script est chargé juste après les cadres, avant les autres scripts : cartes et
  * graphiques sont créés une fois les cadres et panneaux à leur place. */
 (function () {
@@ -87,7 +89,8 @@
 
   // ------------------------------------------------------------------
   // Profils : dispositions { n: nom, b, p : ordres, hb, hp : masqués, x : panneaux développés
-  // (absent : état réduit / développé inchangé) }, du visiteur (u:) ou
+  // (absent : état réduit / développé inchangé), g : panneaux en jauge (absent : choix texte /
+  // jauge inchangé) }, du visiteur (u:) ou
   // de la station (s:, lecture seule)
   // ------------------------------------------------------------------
   const PKEY = "weewx-live:dash-profiles", AKEY = "weewx-live:dash-profile";
@@ -98,7 +101,7 @@
   const arr = (a) => (Array.isArray(a) ? a.map(String) : []);
   const saved = store.get(PKEY, []);
   let profiles = (Array.isArray(saved) ? saved : []).filter((x) => x && typeof x.n === "string" && x.n.trim())
-    .map((x) => ({ n: x.n.trim(), b: arr(x.b), p: arr(x.p), hb: arr(x.hb), hp: arr(x.hp), x: Array.isArray(x.x) ? arr(x.x) : null }));
+    .map((x) => ({ n: x.n.trim(), b: arr(x.b), p: arr(x.p), hb: arr(x.hb), hp: arr(x.hp), x: Array.isArray(x.x) ? arr(x.x) : null, g: Array.isArray(x.g) ? arr(x.g) : null }));
   // panneaux développés (mémoire d'app.js ; sans choix mémorisé : réduit)
   const CKEY = "weewx-live:compact";
   const expanded = () => {
@@ -110,6 +113,16 @@
     else store.set(CKEY, null);
     window.dispatchEvent(new Event("wx-compact"));
   }
+  // panneaux affichés en jauge (mémoire d'app.js ; sans choix mémorisé : texte)
+  const GKEY = "weewx-live:gauges";
+  const gauges = () => {
+    const l = store.get(GKEY, {}) || {};
+    return PANELS.ids().filter((id) => l[id] === true);
+  };
+  function applyGauges(list) {
+    store.set(GKEY, list && list.length ? Object.fromEntries(list.map((id) => [id, true])) : null);
+    window.dispatchEvent(new Event("wx-gauge"));
+  }
   // profils de la station : cadres / panneaux listés affichés dans cet ordre, les autres
   // masqués ; liste absente (null) : ordre par défaut, tout affiché
   // (id : sous-section de skin.conf ; e : profil d'exemple, copié chez le visiteur)
@@ -119,7 +132,7 @@
     const conv = (list, all) => (Array.isArray(list) ? { o: arr(list), h: all.filter((id) => !list.includes(id)) } : { o: all, h: [] });
     return (Array.isArray(d) ? d : []).filter((x) => x && typeof x.n === "string" && x.n.trim()).map((x) => {
       const b = conv(x.b, BLOCKS.DEFAULT), q = conv(x.p, PANELS.DEFAULT);
-      return { id: String(x.id || x.n), e: !!x.e, n: x.n.trim(), b: b.o, p: q.o, hb: b.h, hp: q.h, x: arr(x.x) };
+      return { id: String(x.id || x.n), e: !!x.e, n: x.n.trim(), b: b.o, p: q.o, hb: b.h, hp: q.h, x: arr(x.x), g: Array.isArray(x.g) ? arr(x.g) : null };
     });
   })();
   const siteProfiles = allSite.filter((x) => !x.e);
@@ -131,7 +144,7 @@
     const seeded = arr(store.get(SKEY, []));
     let changed = false;
     allSite.filter((x) => x.e && !seeded.includes(x.id)).forEach((x) => {
-      if (!findProfile(x.n)) { profiles.push({ n: x.n, b: x.b, p: x.p, hb: x.hb, hp: x.hp, x: x.x }); changed = true; }
+      if (!findProfile(x.n)) { profiles.push({ n: x.n, b: x.b, p: x.p, hb: x.hb, hp: x.hp, x: x.x, g: x.g }); changed = true; }
       seeded.push(x.id);
     });
     if (seeded.length) store.set(SKEY, seeded);
@@ -148,8 +161,8 @@
   const hasDew = () => !!grid && !!grid.querySelector(':scope > .card[data-param="outTemp"] [data-chart="outTemp"][data-dew]');
   const dewShown = () => store.get(DKEY, true) !== false;
   const setDew = (on) => { store.set(DKEY, on ? null : false); window.dispatchEvent(new Event("wx-dew")); };
-  const snapshot = (n) => ({ n, b: BLOCKS.ids(), p: PANELS.ids(), hb: [...hidden.b], hp: [...hidden.p], x: expanded() });
-  const isDefault = () => !BLOCKS.custom() && !PANELS.custom() && !hidden.b.size && !hidden.p.size && !expanded().length && dewShown();
+  const snapshot = (n) => ({ n, b: BLOCKS.ids(), p: PANELS.ids(), hb: [...hidden.b], hp: [...hidden.p], x: expanded(), g: gauges() });
+  const isDefault = () => !BLOCKS.custom() && !PANELS.custom() && !hidden.b.size && !hidden.p.size && !expanded().length && !gauges().length && dewShown();
   const setActive = (n) => { active = n; store.set(AKEY, n); };
   // disposition d'un profil (null : celle de la station) appliquée et mémorisée
   function applyLayout(pr) {
@@ -160,6 +173,8 @@
     saveHidden(); applyHidden();
     // panneaux réduits / développés (station : tous réduits ; ancien profil sans x : inchangé)
     if (!pr || pr.x) applyExpanded(pr ? pr.x : null);
+    // texte / jauge (station : tous en texte ; profil sans g : inchangé)
+    if (!pr || pr.g) applyGauges(pr ? pr.g : null);
     // disposition de la station : point de rosée réaffiché
     if (!pr && !dewShown()) setDew(true);
   }
@@ -225,6 +240,8 @@
   const modified = () => { if (active) setActive(null); renderProfiles(); };
   // panneau réduit ou développé par le visiteur (app.js) : boutons de la réorganisation à jour
   window.addEventListener("wx-compact-changed", () => { syncExpand(); refresh(); modified(); });
+  // texte / jauge choisi par le visiteur (app.js)
+  window.addEventListener("wx-gauge-changed", () => { refresh(); modified(); });
 
   sel.addEventListener("change", () => {
     const pr = sel.value ? byKey(sel.value) : null;

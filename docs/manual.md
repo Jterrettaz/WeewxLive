@@ -23,6 +23,12 @@ and does not need to be reachable from the internet. Version 1.2.
     "Collapse all" / "Expand all". On the first visit to the dashboard, and for any parameter
     added later in `skin.conf`, panels are **collapsed** ("day" pages: expanded). "Day" pages
     have their own memory, shared by all days and separate from the dashboard's.
+  - **Gauges** (dashboard): on the Temperature, Wind, Wind direction, Humidity and Pressure
+    panels, a small button replaces the text with a gauge (value, needle, triangles for the
+    day's extremes or the prevailing direction); a second click goes back to the text. The
+    choice is remembered per panel in the browser and saved in the profiles. The scales follow
+    the chosen units and extend when a value goes past them. Scales and colour ranges:
+    `GAUGES` table of `app.js`.
   - **Clickable legends**: on charts with several curves (dashboard, detail and archive
     pages, Sun and Moon, Ensembles, Meteogram), a click (or Enter) on a legend item hides the
     matching curve, a second click shows it again. The scale and tooltip adapt; everything
@@ -591,14 +597,14 @@ remove an item for all visitors: `enable = false` in `[[forecast]]`, `[[radar]]`
 `[[satellite]]`, `[[astro]]` or in the parameter of `[[parameters]]` (the "over the years"
 frame has no disable option).
 
-**Profiles**: while rearranging, the current layout (orders, hidden items and expanded /
-collapsed state of each panel) can be saved
+**Profiles**: while rearranging, the current layout (orders, hidden items, expanded /
+collapsed state and text / gauge display of each panel) can be saved
 under a name: **"Profile name"** field, then **"Save as profile"** (an existing name:
 **"Update profile"**; **"Delete profile"** removes it). As soon as a profile exists, a
 **"Profile"** list appears at the top of the dashboard: choosing a profile applies it at once;
 **"Station layout"** returns to the administrator's layout. Profiles are remembered by the
 visitor's browser; any later change to the layout (including collapsing or expanding a
-panel) deselects the profile ("Custom layout").
+panel, or switching it between text and gauge) deselects the profile ("Custom layout").
 
 The administrator can also offer **station profiles** to all visitors, shown in the same list
 ("Station profiles", next to "My profiles"), in `skin.conf`:
@@ -612,10 +618,12 @@ The administrator can also offer **station profiles** to all visitors, shown in 
                 blocks   = parameters, forecast   # frames shown, in this order (others hidden)
                 panels   = outTemp, wind, rain    # panels shown, in this order (others hidden)
                 expanded = outTemp                # panels expanded (others collapsed)
+                gauges   = outTemp, wind          # panels shown as gauges (others as text)
 ```
 
 Missing `blocks` / `panels`: all items, in the default order; missing `expanded`: all panels
-collapsed. Without `title`, the name comes from the language file, `[Texts] [[Profiles]]`
+collapsed; missing `gauges`: the visitor's text / gauge choice is kept (`all`: all gauges,
+`none`: text only). Without `title`, the name comes from the language file, `[Texts] [[Profiles]]`
 (key: name of the sub-section), so that it follows the language of the site, e.g. in
 `lang/fr.conf`:
 

@@ -11,7 +11,6 @@ Voir la [démo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
 
 ![Tableau de bord, thèmes clair et sombre](images/dashboard.jpg)
 
-
 ## Ce que vous obtenez
 
 - Un **tableau de bord** : valeur actuelle, minimum et maximum du jour et graphique sur 24 h
@@ -70,14 +69,14 @@ sont déjà faites).
 
 ```bash
 # weewx 5
-weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
+weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/latest/download/weewx-live.zip
 sudo systemctl restart weewx
 weectl report run WeewxLive        # construire les pages tout de suite
 ```
 
 ```bash
 # weewx 4
-sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
+sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/latest/download/weewx-live.zip
 sudo systemctl restart weewx
 ```
 

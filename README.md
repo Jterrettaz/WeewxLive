@@ -66,14 +66,14 @@ again, then restart weewx as in step 4 (steps 2 and 3 are not needed, they are a
 
 ```bash
 # weewx 5
-weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
+weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/latest/download/weewx-live.zip
 sudo systemctl restart weewx
 weectl report run WeewxLive        # build the pages now, without waiting
 ```
 
 ```bash
 # weewx 4
-sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
+sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/latest/download/weewx-live.zip
 sudo systemctl restart weewx
 ```
 
