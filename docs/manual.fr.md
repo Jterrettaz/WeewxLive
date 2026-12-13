@@ -24,6 +24,15 @@ et n'a pas besoin d'être joignable depuis internet. Version 1.2.
     ajouté ensuite dans `skin.conf`, les panneaux sont **réduits** (pages « jour » :
     développés). Les pages « jour » ont leur propre mémoire, commune à toutes les journées et
     distincte de celle du tableau de bord.
+  - **Jauges** (tableau de bord) : sur les panneaux Température, Vent, Direction du vent,
+    Humidité et Pression, un petit bouton remplace le texte par une jauge (valeur, aiguille,
+    triangles pour les extrêmes du jour ou la direction dominante) ; un second clic revient au
+    texte. Sous la jauge de température : le minimum, la moyenne et le maximum du jour, avec l'heure du
+    minimum et du maximum. Le
+    point de rosée reste affiché à côté de la température, sauf s'il est masqué dans
+    « Réorganiser ». Choix mémorisé par panneau dans le navigateur et enregistré dans les profils. Les
+    échelles suivent les unités choisies et s'allongent si une valeur les dépasse. Échelles et
+    plages de couleur : tableau `GAUGES` de `app.js`.
   - **Légendes cliquables** : sur les graphiques à plusieurs courbes (tableau de bord, pages
     de détail et d'archives, Soleil et Lune, Ensembles, Météogramme), un clic (ou Entrée) sur
     un élément de la légende masque la courbe correspondante, un second clic la réaffiche.
@@ -604,18 +613,19 @@ affiché sur le tableau de bord (un cadre radar et satellite masqué n'est pas c
 **« Terminer »**. Ordres et éléments masqués sont mémorisés par son navigateur et appliqués
 dès le chargement ; **« Par défaut »** revient aux ordres de l'administrateur
 (`[[dashboard]] order` pour les cadres, ordre de `[[parameters]]` ou option `order` pour les
-panneaux) et réaffiche tout. Déplacer le cadre radar et satellite recharge les cartes Windy.
+panneaux) et réaffiche tout (avec `default_profile`, voir plus bas : applique ce profil). Déplacer le cadre radar et satellite recharge les cartes Windy.
 Pour retirer un élément pour tous les visiteurs : `enable = false` dans `[[forecast]]`,
 `[[radar]]`, `[[satellite]]`, `[[astro]]` ou dans le paramètre de `[[parameters]]` (le cadre
 « au fil des ans » n'a pas d'option de désactivation).
 
-**Profils** : pendant la réorganisation, la disposition en cours (ordres, éléments masqués et
-état réduit / développé de chaque panneau) peut être enregistrée sous un nom : champ **« Nom du profil »**, puis **« Enregistrer le
+**Profils** : pendant la réorganisation, la disposition en cours (ordres, éléments masqués,
+état réduit / développé et affichage texte / jauge de chaque panneau) peut être enregistrée sous un nom : champ **« Nom du profil »**, puis **« Enregistrer le
 profil »** (nom existant : **« Mettre à jour le profil »** ; **« Supprimer le profil »**
 l'efface). Dès qu'un profil existe, une liste **« Profil »** apparaît en haut du tableau de
 bord : choisir un profil l'applique aussitôt ; **« Disposition de la station »** revient à
 celle de l'administrateur. Les profils sont mémorisés par le navigateur du visiteur ; toute
-modification ultérieure de la disposition (y compris réduire ou développer un panneau)
+modification ultérieure de la disposition (y compris réduire ou développer un panneau, ou
+passer du texte à la jauge)
 désélectionne le profil (« Disposition personnalisée »).
 
 L'administrateur peut aussi proposer des **profils de la station** à tous les visiteurs,
@@ -631,16 +641,31 @@ affichés dans la même liste (« Profils de la station », à côté de « Mes 
                 blocks   = parameters, forecast   # cadres affichés, dans cet ordre (autres masqués)
                 panels   = outTemp, wind, rain    # panneaux affichés, dans cet ordre (autres masqués)
                 expanded = outTemp                # panneaux développés (autres réduits)
+                gauges   = outTemp, wind          # panneaux en jauge (autres en texte)
 ```
 
 `blocks` / `panels` absents : tous les éléments, dans l'ordre par défaut ; `expanded` absent :
-tous les panneaux réduits. Sans `title`, le nom vient du fichier de langue, `[Texts]
+tous les panneaux réduits ; `gauges` absent : choix texte / jauge du visiteur inchangé
+(`all` : tous en jauge, `none` : tous en texte). Sans `title`, le nom vient du fichier de langue, `[Texts]
 [[Profiles]]` (clé : nom de la sous-section), pour suivre la langue du site, par exemple dans
 `lang/en.conf` :
 
 ```ini
     [[Profiles]]
         essentiel = "Essential"
+```
+
+**Profil par défaut** : `default_profile = <sous-section>` dans `[[dashboard]]` (au-dessus de
+`[[[profiles]]]`) désigne un profil de la station appliqué aux **nouveaux visiteurs** (rien
+encore mémorisé par leur navigateur), une seule fois, et par le bouton **« Par défaut »** de
+« Réorganiser ». Les visiteurs qui ont déjà arrangé leur tableau de bord gardent leur
+disposition ; « Disposition de la station » dans la liste revient toujours à celle de
+l'administrateur. Sans `gauges` dans ce profil, « Par défaut » remet les panneaux en texte.
+
+```ini
+    [[dashboard]]
+        order = parameters, forecast, maps, astro, climate
+        default_profile = essentiel
 ```
 
 Si ni l'un ni l'autre n'est donné, le nom de la sous-section est affiché.

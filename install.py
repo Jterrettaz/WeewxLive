@@ -16,7 +16,7 @@ def loader():
 class WeewxLiveInstaller(ExtensionInstaller):
     def __init__(self):
         super(WeewxLiveInstaller, self).__init__(
-            version="1.41",
+            version="1.42",
             name="weewx-live",
             description="Tableau de bord météo temps réel (MQTT ou archive), pages de détail, archives, "
                         "records et prévisions Open-Meteo, en JSON statique",
@@ -127,6 +127,7 @@ class WeewxLiveInstaller(ExtensionInstaller):
                 ]),
             ],
         )
+        
     def configure(self, engine):
         """skin.conf : l'ancien fichier, s'il existe et diffère du nouveau, est renommé en
         skin.conf.AAAAMMJJHHMM, puis le nouveau est copié (weewx 4 et 5 copient les fichiers

@@ -55,7 +55,7 @@ if (!window.WXS && document.readyState === "loading") {
   const LOC = () => (window.WXL && WXL.locale) || "fr-FR";
 
   // time zone: wxtime.js (generated), else configuration embedded in the page, else browser
-  // (archive pages generated before version 1.68, which do not load wxtime.js)
+  // (archive pages generated before version 0.68, which do not load wxtime.js)
   let TZ = window.WX_TZ || (window.WEEWX_CONFIG && window.WEEWX_CONFIG.timezone) || undefined;
   try { if (TZ) new Intl.DateTimeFormat("en-US", { timeZone: TZ }); }
   catch (e) { TZ = undefined; }                 // name unknown to the browser

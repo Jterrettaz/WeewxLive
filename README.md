@@ -1,20 +1,17 @@
 # weewx-live
 
-Real-time weather website for a station run by **weewx**, published on **simple static web
-hosting** (FTP is enough): your weewx computer stays on your local network and does not need
-to be reachable from the internet.
-
+Real-time weather website for a station run by **weewx**.
 *Version française : [README.fr.md](README.fr.md).* ·
 **Complete reference: [user manual](docs/manual.md).**
 
 See the [demo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
 
-![Dashboard, light and dark themes](images/dashboard.jpg)
+![Dashboard](images/dashboard2.jpg)
 
 ## What you get
 
-- A **dashboard**: current values, minimum and maximum of the day and 24 h charts for each
-  measurement, updated at each weewx archive or **in real time** (optional, with MQTT).
+- A **dashboard**: for each measurement, current values, minimum and maximum of the day, 24 h charts and optional gauges for temperature, wind, 
+  wind direction, pressure and humidity  updated at each weewx archive or **in real time** (optional, with MQTT).
 - **Forecasts** (Open-Meteo, 7 days, hour by hour), **radar and satellite** maps,
   **Sun and Moon**, **weather warnings** (Europe, United States, Canada).
 - **History**: one page per measurement (24 h to 2 years), archives by day, month and year,
@@ -66,14 +63,14 @@ again, then restart weewx as in step 4 (steps 2 and 3 are not needed, they are a
 
 ```bash
 # weewx 5
-weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
+weectl extension install https://github.com/Jterrettaz/WeewxLive/releases/latest/download/weewx-live.zip
 sudo systemctl restart weewx
 weectl report run WeewxLive        # build the pages now, without waiting
 ```
 
 ```bash
 # weewx 4
-sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/download/latest/weewx-live.zip
+sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/latest/download/weewx-live.zip
 sudo systemctl restart weewx
 ```
 

@@ -2,7 +2,8 @@
  * (archive/day-AAAA-MM-JJ.html) : valeurs en temps réel (MQTT, weewx-mqtt) ou mises à jour
  * à chaque archive weewx (MQTT désactivé), historique de [LiveJSON] hours (data/history.json), panneaux
  * configurés dans skin.conf [[parameters]] (standard, génériques, groupés), panneaux
- * réduits / développés (réduits par défaut sur le tableau de bord). Mode démo : ?demo. */
+ * réduits / développés (réduits par défaut sur le tableau de bord), en texte ou en jauge
+ * (panneaux standard du tableau de bord, GAUGES). Mode démo : ?demo. */
 (function () {
   "use strict";
 
@@ -552,6 +553,8 @@
       : tx("WindRose", "Wind rose: no data yet"));
     set("windDir", "dominant", dom >= 0 ? DIRS[dom] : "--");
     set("windDir", "calm", n ? `${fmt(calm / n * 100, 0)} %` : "--");
+    roseDom = dom;             // repère du cadran (jauge)
+    drawGauge("windDir");
   }
 
   let drawPending = false;
@@ -616,6 +619,185 @@
     }
   }
 
+  // ------------------------------------------------------------------
+  // Jauges (tableau de bord : température, vent, direction du vent, humidité, pression)
+  // Un bouton du panneau remplace le texte par une jauge (valeur, jauge, min. / max.) et
+  // inversement ; choix mémorisé par le navigateur, panneau par panneau. Le graphique du
+  // panneau développé n'est pas concerné.
+  //   obs, group   mesure affichée et grandeur (unité choisie par le visiteur, WXU)
+  //   scales       par unité d'affichage : [début, fin, pas des graduations] ; l'échelle
+  //                s'allonge d'elle-même si une valeur la dépasse (fixed : jamais ;
+  //                floor : pas en dessous du début)
+  //   bands        plages de couleur, en unité métrique : [fin de la plage, couleur]
+  //   marks        repères triangulaires : [mesure, « min » ou « max », couleur, libellé]
+  // ------------------------------------------------------------------
+  const GAUGES = {
+    outTemp: { obs: "outTemp", group: "temp",
+      scales: { "°C": [-10, 40, 10], "°F": [10, 110, 20] },
+      bands: () => tempBands(),
+      marks: [["outTemp", "min", "--g-min", tc("Min")], ["outTemp", "max", "--g-max", tc("Max")]] },
+    wind: { obs: "windSpeed", group: "wind", floor: true,
+      scales: { "km/h": [0, 80, 20], "m/s": [0, 20, 5], "mph": [0, 50, 10], "kn": [0, 40, 10] },
+      // calme à petite brise, modéré, fort (6 Beaufort), coup de vent (8 Beaufort)
+      bands: () => [[20, "var(--g-calm)"], [39, "var(--g-moderate)"], [62, "var(--g-yellow)"], [Infinity, "var(--g-red)"]],
+      marks: [["windSpeed", "max", "--wind", tc("Max")], ["windGust", "max", "--gust", tp("Max gust")]] },
+    windDir: { compass: true },
+    outHumidity: { obs: "outHumidity", unit: "%", fixed: true,
+      scales: { "%": [0, 100, 25] },
+      // sec, confortable, humide, très humide
+      bands: () => [[30, "var(--g-yellow)"], [60, "var(--g-green)"], [80, "var(--g-blue1)"], [Infinity, "var(--g-blue2)"]],
+      marks: [["outHumidity", "min", "--g-min", tc("Min")], ["outHumidity", "max", "--g-max", tc("Max")]] },
+    barometer: { obs: "barometer", group: "press",
+      scales: { "hPa": [950, 1050, 25], "inHg": [28, 31, 0.5], "mmHg": [710, 790, 20], "kPa": [95, 105, 2.5] },
+      // tempête, pluie, variable, beau, très sec
+      bands: () => [[990, "var(--g-violet1)"], [1005, "var(--g-violet2)"], [1020, "var(--g-violet3)"], [1035, "var(--g-green)"], [Infinity, "var(--g-yellow)"]],
+      marks: [["barometer", "min", "--g-min", tc("Min")], ["barometer", "max", "--g-max", tc("Max")]] },
+  };
+  // température : paliers de couleur du site (TempScale, les mêmes que la courbe et les chiffres)
+  function tempBands() {
+    if (!window.TempScale) return [[Infinity, "var(--temp)"]];
+    const out = [];
+    for (let v = -40; v < 60; v++) {
+      const c = TempScale.stepColor(v + 0.5), last = out[out.length - 1];
+      if (last && last[1] === c) last[0] = v + 1; else out.push([v + 1, c]);
+    }
+    out[out.length - 1][0] = Infinity;
+    return out;
+  }
+
+  const GAUGE_KEY = "weewx-live:gauges";
+  const gauges = {};          // panneaux avec jauge : id -> { card, svg, btn, sig, deg }
+  const G_SPAN = 110;         // demi-ouverture de la jauge (degrés de part et d'autre du haut)
+  const gPt = (r, deg) => { const a = deg * Math.PI / 180; return `${(r * Math.sin(a)).toFixed(2)} ${(-r * Math.cos(a)).toFixed(2)}`; };
+  const gArc = (d0, d1, ro, ri) => {
+    const big = d1 - d0 > 180 ? 1 : 0;
+    return `M${gPt(ro, d0)}A${ro} ${ro} 0 ${big} 1 ${gPt(ro, d1)}L${gPt(ri, d1)}A${ri} ${ri} 0 ${big} 0 ${gPt(ri, d0)}Z`;
+  };
+  // repère triangulaire à l'extérieur de l'anneau, pointe vers la graduation
+  const gMark = (deg, r, color, title) =>
+    `<path class="g-mark" transform="rotate(${deg.toFixed(1)})" style="fill:var(${color})" d="M0 ${-r - 3}l6 -11h-12z"><title>${escH(title)}</title></path>`;
+  const gText = (r, deg, t, cls = "g-lab") => {
+    const [x, y] = gPt(r, deg).split(" ");
+    return `<text class="${cls}" x="${x}" y="${y}">${escH(t)}</text>`;
+  };
+  // morceau de la jauge redessiné seulement s'il a changé
+  function gSet(G, part, html) {
+    if (G.html[part] === html) return;
+    G.html[part] = html;
+    G.svg.querySelector(".g-" + part).innerHTML = html;
+  }
+  function gNeedle(G, deg) {
+    const n = G.svg.querySelector(".g-needle");
+    n.toggleAttribute("hidden", deg === null);
+    if (deg !== null) n.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+  }
+
+  function drawGauge(id) {
+    const G = gauges[id], def = GAUGES[id];
+    if (!G || !G.card.classList.contains("gauge-on")) return;
+    if (def.compass) { drawCompass(G); return; }
+    const W = window.WXU, unit = def.unit || (W ? W.get(def.group) : Object.keys(def.scales)[0]);
+    const conv = (v) => (def.group && W ? W.conv(def.group, v) : +v);
+    const text = (obs, v) => `${fmtK(obs, v)} ${unit}`;
+    let [lo, hi, step] = def.scales[unit] || Object.values(def.scales)[0];
+    const cur = S.cur[def.obs];
+    const marks = def.marks.map(([obs, k, color, label]) => {
+      const d = S.day[obs] || {};
+      return { v: d[k], t: d[k + "Time"], obs, color, label };
+    }).filter((m) => isNum(m.v));
+    // échelle allongée (6 pas au plus de chaque côté : valeur aberrante d'un capteur)
+    if (!def.fixed) for (const v of [cur, ...marks.map((m) => m.v)].filter(isNum).map(conv)) {
+      for (let n = 0; n < 6 && v > hi; n++) hi += step;
+      for (let n = 0; n < 6 && v < lo && !def.floor; n++) lo -= step;
+    }
+    const pos = (u) => (Math.max(0, Math.min(1, (u - lo) / (hi - lo))) * 2 - 1) * G_SPAN;
+    let out = "", from = lo;
+    for (const [end, color] of def.bands()) {
+      const to = end === Infinity ? hi : Math.min(hi, conv(end));
+      if (to <= from) continue;
+      out += `<path style="fill:${color}" d="${gArc(pos(from), pos(to), 100, 79)}"/>`;
+      from = to;
+    }
+    const n = Math.round((hi - lo) / step), every = n > 8 ? 2 : 1;      // échelle longue : un libellé sur deux
+    for (let i = 0; i <= n * 5; i++) {
+      const a = pos(lo + (i * step) / 5), major = i % 5 === 0;
+      out += `<path class="${major ? "g-major" : "g-minor"}" d="M${gPt(100, a)}L${gPt(major ? 79 : 95, a)}"/>`;
+      if (major && (i / 5) % every === 0)
+        out += gText(64, a, (lo + (i * step) / 5).toLocaleString(WXL.locale, { useGrouping: false, maximumFractionDigits: 1 }).replace("-", "−"));
+    }
+    gSet(G, "scale", out);
+    gSet(G, "marks", marks.map((m) => gMark(pos(conv(m.v)), 100, m.color, `${m.label} ${text(m.obs, m.v)} ${hhmm(m.t)}`.trim())).join(""));
+    gNeedle(G, isNum(cur) ? pos(conv(cur)) : null);
+    G.svg.setAttribute("aria-label", td("Gauge: {value}", { value: isNum(cur) ? text(def.obs, cur) : td("no reading") }) +
+      marks.map((m) => ` ; ${m.label.toLowerCase()} ${text(m.obs, m.v)}`).join(""));
+  }
+
+  // Direction du vent : cadran complet, l'aiguille pointe vers la direction d'où vient le
+  // vent ; secteur actuel coloré, triangle sur la direction dominante (roseDom, drawRose)
+  let roseDom = -1;
+  function drawCompass(G) {
+    const R = 78, r = 63, d = S.cur.windDir, ok = isNum(d);
+    const sec = ok ? Math.round(d / 22.5) % 16 : -1;
+    let out = `<circle class="g-ring" r="${(R + r) / 2}" style="stroke-width:${R - r}"/>`;
+    if (ok) out += `<path style="fill:var(--wind)" d="${gArc(sec * 22.5 - 11.25, sec * 22.5 + 11.25, R, r)}"/>`;
+    for (let i = 0; i < 16; i++) out += `<path class="${i % 4 ? "g-minor" : "g-major"}" d="M${gPt(R, i * 22.5)}L${gPt(i % 4 ? R - 5 : r, i * 22.5)}"/>`;
+    [0, 2, 4, 6, 8, 10, 12, 14].forEach((k, i) => { out += gText(50, i * 45, DIRS[k], i % 2 ? "g-lab g-lab2" : "g-lab"); });
+    gSet(G, "scale", out);
+    gSet(G, "marks", roseDom >= 0 ? gMark(roseDom * 22.5, R, "--gust", td("Prevailing direction: {dir}", { dir: DIRS[roseDom] })) : "");
+    // rotation par le plus court chemin (359° -> 1° sans faire le tour)
+    if (ok) G.deg = G.deg === undefined ? +d : G.deg + ((((d - G.deg) % 360) + 540) % 360 - 180);
+    gNeedle(G, ok ? G.deg : null);
+    G.svg.setAttribute("aria-label", td("Compass: {value}", { value: ok ? `${dirName(d)} ${Math.round(d)}°` : td("no reading") }) +
+      (roseDom >= 0 ? ` ; ${td("Prevailing direction: {dir}", { dir: DIRS[roseDom] })}` : ""));
+  }
+  const drawGauges = () => { for (const id in gauges) drawGauge(id); };
+
+  const ICON_GAUGE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 12.5a6.2 6.2 0 1 1 11 0M8 10l2.8-3.6"/></svg>';
+  const ICON_TEXT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>';
+  function setupGauges() {
+    if (DAY) return;                       // pages « jour » : moyennes de la journée, texte seul
+    const load = () => { try { return JSON.parse(localStorage.getItem(GAUGE_KEY)) || {}; } catch (e) { return {}; } };
+    const apply = (id, on) => {
+      const { card: c, btn } = gauges[id];
+      c.classList.toggle("gauge-on", on);
+      btn.innerHTML = on ? ICON_TEXT : ICON_GAUGE;
+      btn.title = td(on ? "Show text: {title}" : "Show gauge: {title}", { title: c.querySelector("h2").textContent.trim() });
+      btn.setAttribute("aria-label", btn.title);
+      drawGauge(id);
+    };
+    const isOn = (id) => gauges[id].card.classList.contains("gauge-on");
+    // texte ou jauge, mémorisé
+    const choose = (id, on) => {
+      const l = load();
+      if (on) l[id] = true; else delete l[id];
+      try { localStorage.setItem(GAUGE_KEY, JSON.stringify(l)); } catch (e) { /* stockage indisponible */ }
+      apply(id, on);
+      window.dispatchEvent(new Event("wx-gauge-changed"));     // profils (layout.js)
+    };
+    const saved = load();
+    for (const id of Object.keys(GAUGES)) {
+      const c = card(id), now = c && !c.dataset.generic && c.querySelector(".card-main > .now");
+      if (!now) continue;
+      const box = document.createElement("div");
+      box.className = "gauge";
+      box.innerHTML = `<svg${GAUGES[id].compass ? ' class="g-compass" viewBox="-94 -94 188 188"' : ' viewBox="-125 -118 250 164"'} role="img"><g class="g-scale"></g><g class="g-marks"></g>
+        <path class="g-needle" d="M-5 0L0 ${GAUGES[id].compass ? -40 : -54}L5 0Z" hidden/><circle class="g-hub" r="7"/></svg>`;
+      now.after(box);
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "size-btn gauge-btn";
+      c.querySelector(".card-main > header").appendChild(btn);
+      c.classList.add("has-gauge");
+      gauges[id] = { card: c, svg: box.firstElementChild, btn, html: {} };
+      btn.addEventListener("click", () => choose(id, !isOn(id)));
+      apply(id, saved[id] === true);
+    }
+    // profil appliqué (layout.js) : choix texte / jauge relus dans la mémoire
+    window.addEventListener("wx-gauge", () => {
+      const l = load();
+      for (const id in gauges) apply(id, l[id] === true);
+    });
+  }
+
   let needleDeg = null;
   function render() {
     renderGeneric();
@@ -660,6 +842,7 @@
     // Tendance de pression sur 3 h
     set("barometer", "trend", pressureTrend());
     renderFrost();
+    drawGauges();
   }
 
   // Durée du gel en cours (panneau Température, tableau de bord seulement) : temps écoulé
@@ -1234,7 +1417,7 @@
   // panneaux développés en tête, panneaux réduits en dessous (style.css) ; sinon ordre du document (layout.js)
   function applyCompact(cardEl, compact) {
     cardEl.classList.toggle("compact", compact);
-    const b = cardEl.querySelector(".size-btn");
+    const b = cardEl.querySelector(".size-btn:not(.gauge-btn)");
     const title = cardEl.querySelector("h2").textContent.trim();
     b.innerHTML = compact ? ICON_EXPAND : ICON_REDUCE;
     b.setAttribute("aria-expanded", String(!compact));
@@ -1283,6 +1466,7 @@
     const cfg = await loadConfig();
     applyParams(cfg && cfg.parameters);
     setupLayout();
+    setupGauges();
     // légendes des graphiques à plusieurs courbes : clic = masquer / réafficher la courbe
     for (const c of Object.values(charts)) {
       const card = c && c.el.closest(".card");

@@ -71,7 +71,6 @@ from weewx.cheetahgenerator import CheetahGenerator, SearchList
 from weeutil.config import accumulateLeaves
 from weeutil.weeutil import TimeSpan, archiveDaySpan, to_bool
 
-
 try:
     from weeutil.weeutil import getFileName          # weewx 5.4 et suivants
 except ImportError:                                  # weewx 4 et 5.0 à 5.3
@@ -89,7 +88,7 @@ except ImportError:                                  # weewx 4 et 5.0 à 5.3
 
 log = logging.getLogger(__name__)
 
-VERSION = "1.41"
+VERSION = "1.42"
 
 # Périodes des pages de détail : nom -> (nombre de jours civils, résolution des séries)
 PERIODS = {
@@ -1288,13 +1287,21 @@ def _dash_order(opts):
 _SUN_PATHS = {}
 
 
+# panneaux standard du tableau de bord affichables en jauge (app.js, GAUGES)
+GAUGE_PANELS = ("outTemp", "wind", "windDir", "outHumidity", "barometer")
+
+
 def _dash_profiles(opts, panel_ids, L=None):
     """Profils de disposition du tableau de bord proposés par la station ([[dashboard]]
     [[[profiles]]], une sous-section par profil) : [{"id": sous-section, "n": nom, "b": cadres,
     "p": panneaux, "x": panneaux développés, "e": profil d'exemple (option editable : copié
     une fois dans les profils du visiteur, qui peut le modifier ou le supprimer)}]. b / p : identifiants affichés, dans cet ordre (les autres sont
     masqués) ; None si l'option est absente (ordre par défaut, tout affiché). x : panneaux
-    développés (les autres réduits ; absent : tous réduits). Identifiants inconnus ignorés.
+    développés (les autres réduits ; absent : tous réduits). "g" : panneaux affichés en jauge
+    (option gauges, les autres en texte ; all : tous, none : aucun ; None si absente : choix du
+    visiteur inchangé). "d" : profil par défaut ([[dashboard]] default_profile = <sous-section>) :
+    appliqué au premier passage d'un visiteur et par le bouton « Par défaut ». Identifiants
+    inconnus ignorés.
     Nom : option title, sinon [Texts] [[Profiles]] <sous-section> du fichier de langue (L),
     sinon le nom de la sous-section."""
     sec = (opts.get("dashboard", {}) or {}).get("profiles", {}) or {}
@@ -1322,10 +1329,22 @@ def _dash_profiles(opts, panel_ids, L=None):
             log.error("livejson: [[dashboard]] [[[profiles]]] %s: empty or duplicate name, ignored", key)
             continue
         names.add(name)
+        known = [k for k in GAUGE_PANELS if k in panel_ids]
+        word = [x.lower() for x in _as_list(conf.get("gauges", []))]
+        gauges = known if word == ["all"] else [] if word == ["none"] else ids(conf, "gauges", known, "panneau", key)
         out.append({"id": str(key), "e": to_bool(conf.get("editable", False)),
                     "n": name, "b": ids(conf, "blocks", list(DASH_BLOCKS), "cadre", key),
                     "p": ids(conf, "panels", list(panel_ids), "panneau", key),
-                    "x": ids(conf, "expanded", list(panel_ids), "panneau", key) or []})
+                    "x": ids(conf, "expanded", list(panel_ids), "panneau", key) or [],
+                    "g": gauges})
+    dflt = str((opts.get("dashboard", {}) or {}).get("default_profile", "") or "").strip()
+    if dflt:
+        hit = [x for x in out if x["id"] == dflt]
+        if hit:
+            hit[0]["d"] = True
+        else:
+            log.error("livejson: [[dashboard]] default_profile = %s: unknown profile (%s)",
+                      dflt, ", ".join(x["id"] for x in out) or "no [[[profiles]]]")
     return out
 
 

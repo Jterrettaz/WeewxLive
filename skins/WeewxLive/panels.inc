@@ -15,21 +15,21 @@
         <header><h2>#if $day_page#$p.title#else#<a class="more" data-detail="outTemp" href="detail.html?p=outTemp">$p.title</a>#end if#</h2><span class="hint">#if $day_page#$lt("Panels", "daily mean")#else#$lt("Panels", "outside")#end if#</span></header>
         <div class="now"><span class="val" data-k="value">--</span><span class="unit" data-ubase="°C">°C</span>
 #if $p.dewpoint and not $day_page
-          <span class="dew" title="$p.dewpoint_title">$p.dewpoint_title <b data-k="dew">--</b> <span data-ubase="°C">°C</span></span>
+          <span class="dew" title="$p.dewpoint_title"><span class="dew-l">$p.dewpoint_title</span> <b data-k="dew">--</b> <span data-ubase="°C">°C</span></span>
 #end if
         </div>
 #if not $day_page
 #if $livejson_temp_deltas
-        <p class="aux" title="$lt("Panels", "Change from the temperature 1 h and 24 h ago (*: estimated from history)")">$lt("Panels", "Over 1 h") <b data-k="d1h">--</b><span class="aux-sep">·</span>$lt("Panels", "Over 24 h") <b data-k="d24h">--</b></p>
+        <p class="aux deltas" title="$lt("Panels", "Change from the temperature 1 h and 24 h ago (*: estimated from history)")"><span class="delta">$lt("Panels", "Over 1 h") <b data-k="d1h">--</b></span><span class="aux-sep">·</span><span class="delta">$lt("Panels", "Over 24 h") <b data-k="d24h">--</b></span></p>
 #end if
         <p class="aux frost" data-k="frostRow" hidden title="$lt("Panels", "Time since the last reading at 0 °C or above")">$lt("Panels", "Current frost duration:") <b data-k="frost">--</b></p>
 #end if
         <dl class="ext">
           <div><dt>$lt("Common", "Min")</dt><dd><b data-k="min">--</b><small data-k="minTime"></small></dd></div>
-          <div><dt>$lt("Common", "Max")</dt><dd><b data-k="max">--</b><small data-k="maxTime"></small></dd></div>
 #if not $day_page
           <div><dt>$lt("Common", "Average")</dt><dd><b data-k="avg">--</b></dd></div>
 #end if
+          <div><dt>$lt("Common", "Max")</dt><dd><b data-k="max">--</b><small data-k="maxTime"></small></dd></div>
         </dl>
       </div>
       <div class="card-side">

@@ -2,8 +2,11 @@
 
 *English version: [changelog.md](changelog.md).*
 
-## 1.41
+## 1.42
+- Tableau de bord : **jauges** pour les panneaux Température, Vent, Direction du vent, Humidité et Pression. Un petit bouton du panneau remplace le texte par une jauge (valeur, aiguille, extrêmes du jour ; cadran avec la direction dominante pour la direction du vent), avec des échelles dans les unités choisies. Choix mémorisé par panneau dans le navigateur et enregistré dans les profils (profils enregistrés auparavant : choix texte / jauge inchangé), et « Par défaut » remet les panneaux en texte. Profils de la station dans skin.conf `[[dashboard]]` `[[[profiles]]]` : nouvelle option `gauges` (liste de panneaux, `all` ou `none`).
+- Tableau de bord : nouvelle option `default_profile` de `[[dashboard]]` : profil de la station appliqué aux nouveaux visiteurs (une fois) et par le bouton « Par défaut » de « Réorganiser ».
 
+## 1.41
 - Toutes les pages : bouton rond « Haut de page » en bas à droite (foncé en thème clair, clair en thème sombre), affiché après un défilement de 400 px ; un clic remonte en haut de la page (défilement doux, sauf « réduire les animations »).
 - Tableau de bord : infobulles synchronisées — le survol d'un graphique affiche le réticule à la même heure sur les graphiques des autres panneaux développés, avec une seule infobulle qui regroupe leurs valeurs, une section par panneau (comme sur la page Météogramme), et entre les deux graphiques des prévisions heure par heure (option `sync` de MiniChart).
 - Prévisions du tableau de bord : le panneau du jour courant donne les conditions de l'heure actuelle à la fin du jour (« dès 14 h ») : pictogramme, températures, précipitations, vent et rafales calculés à partir des valeurs horaires.
@@ -46,4 +49,3 @@
 ## 1.0
 
 - Version finale.
-- 
