@@ -613,7 +613,7 @@ affiché sur le tableau de bord (un cadre radar et satellite masqué n'est pas c
 **« Terminer »**. Ordres et éléments masqués sont mémorisés par son navigateur et appliqués
 dès le chargement ; **« Par défaut »** revient aux ordres de l'administrateur
 (`[[dashboard]] order` pour les cadres, ordre de `[[parameters]]` ou option `order` pour les
-panneaux) et réaffiche tout. Déplacer le cadre radar et satellite recharge les cartes Windy.
+panneaux) et réaffiche tout (avec `default_profile`, voir plus bas : applique ce profil). Déplacer le cadre radar et satellite recharge les cartes Windy.
 Pour retirer un élément pour tous les visiteurs : `enable = false` dans `[[forecast]]`,
 `[[radar]]`, `[[satellite]]`, `[[astro]]` ou dans le paramètre de `[[parameters]]` (le cadre
 « au fil des ans » n'a pas d'option de désactivation).
@@ -653,6 +653,19 @@ tous les panneaux réduits ; `gauges` absent : choix texte / jauge du visiteur i
 ```ini
     [[Profiles]]
         essentiel = "Essential"
+```
+
+**Profil par défaut** : `default_profile = <sous-section>` dans `[[dashboard]]` (au-dessus de
+`[[[profiles]]]`) désigne un profil de la station appliqué aux **nouveaux visiteurs** (rien
+encore mémorisé par leur navigateur), une seule fois, et par le bouton **« Par défaut »** de
+« Réorganiser ». Les visiteurs qui ont déjà arrangé leur tableau de bord gardent leur
+disposition ; « Disposition de la station » dans la liste revient toujours à celle de
+l'administrateur. Sans `gauges` dans ce profil, « Par défaut » remet les panneaux en texte.
+
+```ini
+    [[dashboard]]
+        order = parameters, forecast, maps, astro, climate
+        default_profile = essentiel
 ```
 
 Si ni l'un ni l'autre n'est donné, le nom de la sous-section est affiché.

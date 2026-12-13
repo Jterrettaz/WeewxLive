@@ -595,7 +595,7 @@ item is no longer shown on the dashboard (a hidden radar and satellite frame is 
 Then **"Done"**. Orders and hidden items are remembered by the visitor's browser and applied
 as soon as the page loads; **"Default"** returns to the administrator's orders
 (`[[dashboard]] order` for frames, order of `[[parameters]]` or option `order` for panels)
-and shows everything again. Moving the radar and satellite frame reloads the Windy maps. To
+and shows everything again (with `default_profile`, see below: applies that profile). Moving the radar and satellite frame reloads the Windy maps. To
 remove an item for all visitors: `enable = false` in `[[forecast]]`, `[[radar]]`,
 `[[satellite]]`, `[[astro]]` or in the parameter of `[[parameters]]` (the "over the years"
 frame has no disable option).
@@ -633,6 +633,19 @@ collapsed; missing `gauges`: the visitor's text / gauge choice is kept (`all`: a
 ```ini
     [[Profiles]]
         essential = "Essentiel"
+```
+
+**Default profile**: `default_profile = <sub-section>` in `[[dashboard]]` (above
+`[[[profiles]]]`) names a station profile applied to **new visitors** (nothing remembered yet
+by their browser), once, and by the **"Default"** button of "Rearrange". Visitors who have
+already arranged their dashboard keep their layout; "Station layout" in the list still
+returns to the administrator's layout. Without `gauges` in that profile, "Default" puts the
+panels back to text.
+
+```ini
+    [[dashboard]]
+        order = parameters, forecast, maps, astro, climate
+        default_profile = essential
 ```
 
 If neither is given, the name of the sub-section is shown.

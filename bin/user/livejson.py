@@ -67,7 +67,6 @@ import weewx
 import weewx.almanac
 import weewx.units
 import weewx.xtypes
-
 from weewx.cheetahgenerator import CheetahGenerator, SearchList
 from weeutil.config import accumulateLeaves
 from weeutil.weeutil import TimeSpan, archiveDaySpan, to_bool
@@ -1300,7 +1299,9 @@ def _dash_profiles(opts, panel_ids, L=None):
     masqués) ; None si l'option est absente (ordre par défaut, tout affiché). x : panneaux
     développés (les autres réduits ; absent : tous réduits). "g" : panneaux affichés en jauge
     (option gauges, les autres en texte ; all : tous, none : aucun ; None si absente : choix du
-    visiteur inchangé). Identifiants inconnus ignorés.
+    visiteur inchangé). "d" : profil par défaut ([[dashboard]] default_profile = <sous-section>) :
+    appliqué au premier passage d'un visiteur et par le bouton « Par défaut ». Identifiants
+    inconnus ignorés.
     Nom : option title, sinon [Texts] [[Profiles]] <sous-section> du fichier de langue (L),
     sinon le nom de la sous-section."""
     sec = (opts.get("dashboard", {}) or {}).get("profiles", {}) or {}
@@ -1336,6 +1337,14 @@ def _dash_profiles(opts, panel_ids, L=None):
                     "p": ids(conf, "panels", list(panel_ids), "panneau", key),
                     "x": ids(conf, "expanded", list(panel_ids), "panneau", key) or [],
                     "g": gauges})
+    dflt = str((opts.get("dashboard", {}) or {}).get("default_profile", "") or "").strip()
+    if dflt:
+        hit = [x for x in out if x["id"] == dflt]
+        if hit:
+            hit[0]["d"] = True
+        else:
+            log.error("livejson: [[dashboard]] default_profile = %s: unknown profile (%s)",
+                      dflt, ", ".join(x["id"] for x in out) or "no [[[profiles]]]")
     return out
 
 
