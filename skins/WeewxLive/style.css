@@ -493,12 +493,19 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 .gauge .g-needle[hidden] { display: none; }
 .gauge .g-hub { fill: var(--c); }
 @media (prefers-reduced-motion: reduce) { .gauge .g-needle { transition: none; } }
-/* sous la jauge : extrêmes du jour sur une ligne (heures : infobulle des repères) */
+/* sous la jauge : extrêmes du jour sur une ligne (heures : infobulle des repères) ;
+   température : min., moyenne et max. du jour, heures sous les valeurs */
 .card.gauge-on .ext { justify-content: space-between; border-top: 0; padding-top: 0; margin-top: 6px; }
 .card.gauge-on .ext div { flex-direction: row; align-items: baseline; gap: 6px; }
 .card.gauge-on .ext dt { font-size: 12px; text-transform: none; letter-spacing: 0; }
-.card.gauge-on .ext dd small, .card.gauge-on[data-param="outTemp"] .ext div:nth-child(3),
+.card.gauge-on:not([data-param="outTemp"]) .ext dd small,
 .card.gauge-on[data-param="wind"] .ext div:nth-child(1) { display: none; }
+.card.gauge-on[data-param="outTemp"] .ext { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 10px; }
+.card.gauge-on[data-param="outTemp"] .ext div { display: grid; grid-template-columns: auto auto; column-gap: 6px; align-items: baseline; justify-content: start; }
+.card.gauge-on[data-param="outTemp"] .ext div:nth-child(2):not(:last-child) { justify-content: center; }
+.card.gauge-on[data-param="outTemp"] .ext div:last-child { justify-content: end; text-align: right; }
+.card.gauge-on[data-param="outTemp"] .ext dd { display: contents; }
+.card.gauge-on[data-param="outTemp"] .ext dd small { grid-column: 1 / -1; line-height: 1.2; }
 .card.gauge-on[data-param="windDir"] .aux { margin: 6px 0 0; }
 /* température : variations sur 1 h et 24 h, centrées sous la jauge (une par ligne si étroit) */
 .card.gauge-on .aux.deltas { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; margin: 6px 0 0; }

@@ -27,7 +27,9 @@ et n'a pas besoin d'être joignable depuis internet. Version 1.2.
   - **Jauges** (tableau de bord) : sur les panneaux Température, Vent, Direction du vent,
     Humidité et Pression, un petit bouton remplace le texte par une jauge (valeur, aiguille,
     triangles pour les extrêmes du jour ou la direction dominante) ; un second clic revient au
-    texte. Le point de rosée reste affiché à côté de la température, sauf s'il est masqué dans
+    texte. Sous la jauge de température : le minimum, la moyenne et le maximum du jour, avec l'heure du
+    minimum et du maximum. Le
+    point de rosée reste affiché à côté de la température, sauf s'il est masqué dans
     « Réorganiser ». Choix mémorisé par panneau dans le navigateur et enregistré dans les profils. Les
     échelles suivent les unités choisies et s'allongent si une valeur les dépasse. Échelles et
     plages de couleur : tableau `GAUGES` de `app.js`.
