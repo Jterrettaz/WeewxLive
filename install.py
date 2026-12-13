@@ -127,6 +127,7 @@ class WeewxLiveInstaller(ExtensionInstaller):
                 ]),
             ],
         )
+        
     def configure(self, engine):
         """skin.conf : l'ancien fichier, s'il existe et diffère du nouveau, est renommé en
         skin.conf.AAAAMMJJHHMM, puis le nouveau est copié (weewx 4 et 5 copient les fichiers
