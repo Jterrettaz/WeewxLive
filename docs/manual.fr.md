@@ -1643,7 +1643,7 @@ téléchargement. `noaa.html#2026-11` ou `noaa.html#2026` ouvre un rapport donn�
 - Pour les désactiver : `noaa = false` dans `[[archives]]`. L'entrée du menu disparaît alors.
 
 ### Analyse climatique (`reanalysis.html`)
-![Climate analysis](images/Climate-analysis.jpg)
+![Climate analysis](../images/Climate-analysis.jpg)
 
 **Analyse climatique désactivée par défaut**. Pour l'activer, mettre `enable = true` dans `[[reanalysis]]`, 
 de préférence dans `weewx.conf`
@@ -1725,7 +1725,7 @@ coordonnées crée un nouveau fichier de cache.
 ```
 
 ## 10. Prévisions d'ensemble (`ensembles.html`)
-![Ensembles](images/Ensembles.jpg)
+![Ensembles](../images/Ensembles.jpg)
 
 La page est **désactivée par défaut** (`enable = false` dans `skin.conf` : pas d'entrée
 « Ensembles » dans le menu ni de téléchargement) ; `enable = true` l'active :
