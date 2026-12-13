@@ -1599,6 +1599,8 @@ year** of the database: `NOAA/NOAA-YYYY-MM.txt` and `NOAA/NOAA-YYYY.txt` (templa
 - To disable them: `noaa = false` in `[[archives]]`. The menu entry then disappears.
 
 ### Climate analysis (`reanalysis.html`)
+![Climate analysis](images/Climate-analysis.jpg)
+
 **Climate analysis disabled by default**.  To enable it, set `enable = true`
 in `[[reanalysis]]`, preferably in `weewx.conf` (`[[WeewxLive]]` → `[[[LiveJSON]]]` →
 `[[[[reanalysis]]]]`, see
@@ -1678,6 +1680,25 @@ database** (`data/extremes.json`, at most once an hour).
 ```
 
 ## 10. Ensemble forecasts (`ensembles.html`)
+![Ensembles](images/Ensembles.jpg)
+
+
+The page is **disabled by default** (`enable = false` in `skin.conf`: no "Ensembles" menu
+entry and no download); set `enable = true` to enable it:
+
+```ini
+    [[ensembles]]
+        enable = true
+        models = ecmwf_ifs025, gfs_seamless, icon_seamless_eps, gem_global, google_weathernext2_ensemble
+        days = 16                 # downloaded range (1 to 35, limited by each model)
+        horizons = 3, 7, 10, 16   # horizon buttons (days, 1 to 35)
+        default_horizon = 10      # horizon shown first (otherwise the first button)
+        step = 1                  # hours between two curve points (1, 2, 3, 4 or 6)
+        cache = 10800             # seconds (1800 to 86400)
+        rain_threshold = 0.2      # mm: "measurable" rain (chance of rain)
+        # timeout = 30            # Open-Meteo response timeout (s, 5 to 120)
+        # latitude / longitude: by default those of [[forecast]] or [Station]
+```
 
 **"Forecasts" → "Ensembles"** menu. An ensemble forecast is computed several times (the
 "members") with slightly different initial conditions: their spread measures the
@@ -1709,22 +1730,7 @@ mean pressure, local station day): about 1.7 MB for the 5 default models (207 me
 `step = 1`, 650 KB with `step = 3` (estimates). The browser does all the calculations, according to the
 ticked models and the horizon.
 
-The page is **disabled by default** (`enable = false` in `skin.conf`: no "Ensembles" menu
-entry and no download); set `enable = true` to enable it:
 
-```ini
-    [[ensembles]]
-        enable = true
-        models = ecmwf_ifs025, gfs_seamless, icon_seamless_eps, gem_global, google_weathernext2_ensemble
-        days = 16                 # downloaded range (1 to 35, limited by each model)
-        horizons = 3, 7, 10, 16   # horizon buttons (days, 1 to 35)
-        default_horizon = 10      # horizon shown first (otherwise the first button)
-        step = 1                  # hours between two curve points (1, 2, 3, 4 or 6)
-        cache = 10800             # seconds (1800 to 86400)
-        rain_threshold = 0.2      # mm: "measurable" rain (chance of rain)
-        # timeout = 30            # Open-Meteo response timeout (s, 5 to 120)
-        # latitude / longitude: by default those of [[forecast]] or [Station]
-```
 
 Available models (identifier, members, range): `ecmwf_ifs025` (ECMWF ENS, 51, 15 d),
 `ecmwf_aifs025_ensemble` (ECMWF AIFS, AI, 51, 15 d), `gfs_seamless` (NOAA GEFS, 31, 16 d and

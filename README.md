@@ -9,7 +9,7 @@ to be reachable from the internet.
 
 See the [demo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
 
-![Dashboard, light and dark themes](images/dashboard.jpg)
+![Dashboard](images/dashboard2.jpg)
 
 ## What you get
 

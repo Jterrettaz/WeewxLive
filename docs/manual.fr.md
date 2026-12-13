@@ -1643,6 +1643,8 @@ téléchargement. `noaa.html#2026-11` ou `noaa.html#2026` ouvre un rapport donn�
 - Pour les désactiver : `noaa = false` dans `[[archives]]`. L'entrée du menu disparaît alors.
 
 ### Analyse climatique (`reanalysis.html`)
+![Climate analysis](images/Climate-analysis.jpg)
+
 **Analyse climatique désactivée par défaut**. Pour l'activer, mettre `enable = true` dans `[[reanalysis]]`, 
 de préférence dans `weewx.conf`
 (`[[WeewxLive]]` → `[[[LiveJSON]]]` → `[[[[reanalysis]]]]`, voir
@@ -1723,6 +1725,24 @@ coordonnées crée un nouveau fichier de cache.
 ```
 
 ## 10. Prévisions d'ensemble (`ensembles.html`)
+![Ensembles](images/Ensembles.jpg)
+
+La page est **désactivée par défaut** (`enable = false` dans `skin.conf` : pas d'entrée
+« Ensembles » dans le menu ni de téléchargement) ; `enable = true` l'active :
+
+```ini
+    [[ensembles]]
+        enable = true
+        models = ecmwf_ifs025, gfs_seamless, icon_seamless_eps, gem_global, google_weathernext2_ensemble
+        days = 16                 # échéance téléchargée (1 à 35, limitée par chaque modèle)
+        horizons = 3, 7, 10, 16   # boutons d'horizon (jours, 1 à 35)
+        default_horizon = 10      # horizon affiché d'abord (sinon le premier bouton)
+        step = 1                  # heures entre deux points des courbes (1, 2, 3, 4 ou 6)
+        cache = 10800             # secondes (1800 à 86400)
+        rain_threshold = 0.2      # mm : pluie « mesurable » (risque de pluie)
+        # timeout = 30            # délai de réponse d'Open-Meteo (s, 5 à 120)
+        # latitude / longitude : par défaut celles de [[forecast]] ou de [Station]
+```
 
 Menu **« Prévisions » → « Ensembles »**. Une prévision d'ensemble est calculée plusieurs fois
 (les « membres ») avec des conditions de départ légèrement différentes : leur dispersion
@@ -1757,22 +1777,7 @@ pour les 5 modèles par défaut (207 membres) avec `step = 1`, 650 Ko avec `step
 (estimations). Le
 navigateur fait tous les calculs, selon les modèles cochés et l'horizon.
 
-La page est **désactivée par défaut** (`enable = false` dans `skin.conf` : pas d'entrée
-« Ensembles » dans le menu ni de téléchargement) ; `enable = true` l'active :
 
-```ini
-    [[ensembles]]
-        enable = true
-        models = ecmwf_ifs025, gfs_seamless, icon_seamless_eps, gem_global, google_weathernext2_ensemble
-        days = 16                 # échéance téléchargée (1 à 35, limitée par chaque modèle)
-        horizons = 3, 7, 10, 16   # boutons d'horizon (jours, 1 à 35)
-        default_horizon = 10      # horizon affiché d'abord (sinon le premier bouton)
-        step = 1                  # heures entre deux points des courbes (1, 2, 3, 4 ou 6)
-        cache = 10800             # secondes (1800 à 86400)
-        rain_threshold = 0.2      # mm : pluie « mesurable » (risque de pluie)
-        # timeout = 30            # délai de réponse d'Open-Meteo (s, 5 à 120)
-        # latitude / longitude : par défaut celles de [[forecast]] ou de [Station]
-```
 
 Modèles disponibles (identifiant, membres, échéance) : `ecmwf_ifs025` (ECMWF ENS, 51, 15 j),
 `ecmwf_aifs025_ensemble` (ECMWF AIFS, IA, 51, 15 j), `gfs_seamless` (NOAA GEFS, 31, 16 j et
