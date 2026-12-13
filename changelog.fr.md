@@ -2,8 +2,7 @@
 
 *English version: [changelog.md](changelog.md).*
 
-## 1.42 (non publiée)
-
+## 1.42
 - Tableau de bord : **jauges** pour les panneaux Température, Vent, Direction du vent, Humidité et Pression. Un petit bouton du panneau remplace le texte par une jauge (valeur, aiguille, extrêmes du jour ; cadran avec la direction dominante pour la direction du vent), avec des échelles dans les unités choisies. Choix mémorisé par panneau dans le navigateur et enregistré dans les profils (profils enregistrés auparavant : choix texte / jauge inchangé), et « Par défaut » remet les panneaux en texte. Profils de la station dans skin.conf `[[dashboard]]` `[[[profiles]]]` : nouvelle option `gauges` (liste de panneaux, `all` ou `none`).
 - Tableau de bord : nouvelle option `default_profile` de `[[dashboard]]` : profil de la station appliqué aux nouveaux visiteurs (une fois) et par le bouton « Par défaut » de « Réorganiser ».
 
