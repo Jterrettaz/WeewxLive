@@ -1599,7 +1599,7 @@ year** of the database: `NOAA/NOAA-YYYY-MM.txt` and `NOAA/NOAA-YYYY.txt` (templa
 - To disable them: `noaa = false` in `[[archives]]`. The menu entry then disappears.
 
 ### Climate analysis (`reanalysis.html`)
-![Climate analysis](images/Climate-analysis.jpg)
+![Climate analysis](../images/Climate-analysis.jpg)
 
 **Climate analysis disabled by default**.  To enable it, set `enable = true`
 in `[[reanalysis]]`, preferably in `weewx.conf` (`[[WeewxLive]]` → `[[[LiveJSON]]]` →
@@ -1680,7 +1680,7 @@ database** (`data/extremes.json`, at most once an hour).
 ```
 
 ## 10. Ensemble forecasts (`ensembles.html`)
-![Ensembles](images/Ensembles.jpg)
+![Ensembles](../images/Ensembles.jpg)
 
 
 The page is **disabled by default** (`enable = false` in `skin.conf`: no "Ensembles" menu
