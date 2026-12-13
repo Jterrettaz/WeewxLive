@@ -19,6 +19,7 @@ See the [demo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
   **Sun and Moon**, **weather warnings** (Europe, United States, Canada).
 - **History**: one page per measurement (24 h to 2 years), archives by day, month and year,
   climatological tables, NOAA reports for every month and year, station records.
+- **Climate analysis**: the current year at the station's location compared with the normals (1991–2020) and with every year since 1940, from the ERA5 reanalysis of Open-Meteo (archive API).
 - **Meteogram** and **ensemble forecasts** pages.
 - Pages in **English, French, German, Italian, Greek or Polish**; light / dark mode and **colour
   themes**; works on smartphones.
