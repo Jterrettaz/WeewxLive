@@ -11,6 +11,7 @@ Fournit aux gabarits Cheetah du skin « WeewxLive » :
                            mémoire, 1 h par défaut)
   $livejson_meteogram      JSON : météogramme Open-Meteo multi-modèle (sol et altitude)
   $livejson_ensembles      JSON : prévisions d'ensemble Open-Meteo (membres de chaque modèle)
+  $livejson_reanalysis     JSON : analyse climatique (réanalyse ERA5 d'Open-Meteo, data/reanalysis.json)
   $livejson_climate        JSON : « ce jour / ce mois au fil des ans »
   $livejson_extremes       JSON : records de la station (page « Extrêmes »)
   $livejson_astro          JSON : soleil et lune du jour (almanach weewx)
@@ -1007,6 +1008,185 @@ def _om_fetch(url, timeout):
 
 
 # ----------------------------------------------------------------------
+# Analyse climatique (page reanalysis.html, [[reanalysis]]) : valeurs journalières de
+# l'API historique d'Open-Meteo (réanalyse ERA5 depuis 1940), gardées sur disque ;
+# historique complet téléchargé une seule fois, puis seulement les « refresh_days » derniers
+# jours toutes les « cache » secondes (une requête de N jours compte pour environ N / 14
+# appels dans le quota gratuit d'Open-Meteo). Repris de weewx-meteosciez.
+# ----------------------------------------------------------------------
+REANALYSIS_URL = "https://archive-api.open-meteo.com/v1/archive"
+_RA_CACHE = {}       # chemin du fichier de cache -> données en mémoire
+_RA_FAIL = {}        # chemin -> horodatage du dernier échec (nouvel essai après FORECAST_RETRY)
+
+
+def _ra_doy(m, d):
+    """Indice 0..364 d'un jour (29 février : celui du 28)."""
+    if m == 2 and d == 29:
+        d = 28
+    return (datetime.date(2001, m, d) - datetime.date(2001, 1, 1)).days
+
+
+def _ra_stats(start, temps, rains, normal, last=None):
+    """Statistiques de la page à partir des séries journalières (start : date du premier
+    jour ; temps / rains : listes alignées, None = absent) : pour chaque année, pluie et
+    température du mois en cours (du 1er au jour J) et depuis le 1er janvier (au même
+    jour) ; normales journalières et mensuelles ; années extrêmes ; année en cours."""
+    n = len(temps)
+    # dernier jour avec les deux valeurs
+    li = max((i for i in range(n) if temps[i] is not None and rains[i] is not None), default=-1)
+    if li < 0:
+        return {"error": "no data"}
+    lastd = start + datetime.timedelta(li)
+    cy, M, D = lastd.year, lastd.month, lastd.day
+    by = {}                                   # année -> {(m, d): (t, p)}
+    for i in range(li + 1):
+        d = start + datetime.timedelta(i)
+        by.setdefault(d.year, {})[(d.month, d.day)] = (temps[i], rains[i])
+    years = sorted(by)
+    first_full = years[0] if start.month == 1 and start.day == 1 else years[0] + 1
+    years = [y for y in years if y >= first_full]
+
+    def window(y, keys):
+        vals = [by[y].get(k) for k in keys]
+        vals = [v for v in vals if v is not None]
+        tv = [v[0] for v in vals if v[0] is not None]
+        pv = [v[1] for v in vals if v[1] is not None]
+        need = 0.9 * len(keys)
+        return (round(sum(pv), 1) if len(pv) >= need else None,
+                round(sum(tv) / len(tv), 2) if len(tv) >= need else None)
+
+    def keys_between(y, m1, d1, m2, d2):
+        a, b = datetime.date(y, m1, d1), datetime.date(y, m2, d2)
+        return [((a + datetime.timedelta(k)).month, (a + datetime.timedelta(k)).day) for k in range((b - a).days + 1)]
+
+    mon_r, mon_t, ytd_r, ytd_t = [], [], [], []
+    for y in years:
+        try:
+            r, t = window(y, keys_between(y, M, 1, M, D))
+        except ValueError:                    # 29 février d'une année non bissextile
+            r, t = window(y, keys_between(y, M, 1, M, D - 1))
+        mon_r.append(r); mon_t.append(t)
+        try:
+            r, t = window(y, keys_between(y, 1, 1, M, D))
+        except ValueError:
+            r, t = window(y, keys_between(y, 1, 1, M, D - 1))
+        ytd_r.append(r); ytd_t.append(t)
+
+    # séries de 365 jours d'une année : température et cumul de pluie (29 février : pluie
+    # ajoutée au 28, température ignorée)
+    def year_series(y, upto=None):
+        t = [None] * 365; p = [None] * 365
+        for (m, d), (tv, pv) in by.get(y, {}).items():
+            if upto and (m, d) > upto:
+                continue
+            k = _ra_doy(m, d)
+            if not (m == 2 and d == 29):
+                t[k] = tv
+            if pv is not None:
+                p[k] = (p[k] or 0) + pv
+        cum, c = [], 0.0
+        for k in range(365):
+            if p[k] is None:
+                cum.append(None if (upto and k > _ra_doy(*upto)) else round(c, 1))
+            else:
+                c += p[k]; cum.append(round(c, 1))
+        return t, cum, p
+
+    complete = [y for y in years if y < cy and len(by[y]) >= 365]
+    norm_years = [y for y in complete if normal[0] <= y <= normal[1]]
+    if not norm_years:
+        norm_years = complete[-30:]
+    nt = [[] for _ in range(365)]; nc = [[] for _ in range(365)]
+    mon_rain = {m: [] for m in range(1, 13)}; mon_temp = {m: [] for m in range(1, 13)}
+    for y in norm_years:
+        t, cum, _p = year_series(y)
+        for k in range(365):
+            if t[k] is not None: nt[k].append(t[k])
+            if cum[k] is not None: nc[k].append(cum[k])
+        for m in range(1, 13):
+            vals = [v for (mm, _d), v in by[y].items() if mm == m]
+            pv = [v[1] for v in vals if v[1] is not None]; tv = [v[0] for v in vals if v[0] is not None]
+            if pv: mon_rain[m].append(sum(pv))
+            if tv: mon_temp[m].append(sum(tv) / len(tv))
+    mean = lambda a: sum(a) / len(a) if a else None
+    raw = [mean(a) for a in nt]
+    # normale journalière de température lissée (moyenne glissante centrée de 15 jours)
+    norm_t = []
+    for k in range(365):
+        w = [raw[(k + j) % 365] for j in range(-7, 8) if raw[(k + j) % 365] is not None]
+        norm_t.append(round(sum(w) / len(w), 1) if w else None)
+    norm_cum = [round(mean(a), 1) if a else None for a in nc]
+    # plage de toutes les années complètes : minimum et maximum de chaque jour (cumul de pluie,
+    # température moyenne)
+    et = [[] for _ in range(365)]; ec = [[] for _ in range(365)]
+    for y in complete:
+        t, cum, _p = year_series(y)
+        for k in range(365):
+            if t[k] is not None: et[k].append(t[k])
+            if cum[k] is not None: ec[k].append(cum[k])
+    rng = {"min_t": [round(min(a), 1) if a else None for a in et], "max_t": [round(max(a), 1) if a else None for a in et],
+           "min_cum": [round(min(a), 1) if a else None for a in ec], "max_cum": [round(max(a), 1) if a else None for a in ec]}
+
+    cur_t, cur_cum, _p = year_series(cy, upto=(M, D))
+    # années extrêmes (années complètes) : pluie annuelle, température moyenne annuelle
+    tot = {y: sum(v[1] for v in by[y].values() if v[1] is not None) for y in complete}
+    avg = {}
+    for y in complete:
+        tv = [v[0] for v in by[y].values() if v[0] is not None]
+        if tv: avg[y] = sum(tv) / len(tv)
+    ext = {}
+    if tot:
+        for name, y in (("dry", min(tot, key=tot.get)), ("wet", max(tot, key=tot.get))):
+            ext[name] = {"year": y, "total": round(tot[y], 1), "cum": year_series(y)[1]}
+    if avg:
+        for name, y in (("cold", min(avg, key=avg.get)), ("warm", max(avg, key=avg.get))):
+            ext[name] = {"year": y, "mean": round(avg[y], 2), "t": year_series(y)[0]}
+    # anomalie thermique annuelle : température moyenne de chaque année complète moins la
+    # moyenne de la période normale ; année en cours : du 1er janvier au dernier jour,
+    # comparée à la normale de la même période (moyenne « à ce jour » des années normales)
+    norm_avg = [avg[y] for y in norm_years if y in avg]
+    n_ann = sum(norm_avg) / len(norm_avg) if norm_avg else None
+    ytd_by = dict(zip(years, ytd_t))
+    n_ytd = [ytd_by[y] for y in norm_years if ytd_by.get(y) is not None]
+    annual = {
+        "years": [y for y in complete if y in avg],
+        "temp": [round(avg[y], 2) for y in complete if y in avg],
+        "normal": round(n_ann, 2) if n_ann is not None else None,
+        "current": ({"year": cy, "temp": ytd_by[cy], "normal": round(sum(n_ytd) / len(n_ytd), 2),
+                     "anomaly": round(ytd_by[cy] - sum(n_ytd) / len(n_ytd), 2)}
+                    if ytd_by.get(cy) is not None and n_ytd else None),
+    }
+    # mois de l'année en cours
+    cur_mon_r, cur_mon_t = [], []
+    for m in range(1, 13):
+        vals = [v for (mm, _d), v in by[cy].items() if mm == m]
+        pv = [v[1] for v in vals if v[1] is not None]; tv = [v[0] for v in vals if v[0] is not None]
+        cur_mon_r.append(round(sum(pv), 1) if pv else None)
+        cur_mon_t.append(round(sum(tv) / len(tv), 2) if tv else None)
+    return {
+        "first": years[0], "year": cy, "last": lastd.isoformat(), "month": M, "day": D,
+        "normal": [norm_years[0], norm_years[-1]] if norm_years else None,
+        "normal_years": len(norm_years),
+        # par année (même ordre que « years ») : mois en cours du 1er au jour J, et du
+        # 1er janvier au jour J
+        "years": years,
+        "period": {"rain": mon_r, "temp": mon_t},
+        "ytd": {"rain": ytd_r, "temp": ytd_t},
+        # 365 jours (29 février ignoré) : normales, année en cours, années extrêmes
+        "daily": dict({"normal_t": norm_t, "normal_cum": norm_cum, "t": cur_t, "cum": cur_cum}, **rng),
+        # années de la plage minimum – maximum
+        "range_years": [complete[0], complete[-1]] if complete else None,
+        "extremes": ext,
+        "annual": annual,
+        "monthly": {
+            "normal_rain": [round(mean(mon_rain[m]), 1) if mon_rain[m] else None for m in range(1, 13)],
+            "normal_temp": [round(mean(mon_temp[m]), 2) if mon_temp[m] else None for m in range(1, 13)],
+            "rain": cur_mon_r, "temp": cur_mon_t,
+        },
+    }
+
+
+# ----------------------------------------------------------------------
 # Prévisions Open-Meteo du tableau de bord : cache en mémoire du processus weewxd
 # (clé = URL de la requête -> (horodatage du téléchargement, données))
 # ----------------------------------------------------------------------
@@ -1599,6 +1779,8 @@ class LiveJSON(SearchList):
         self.basemap_cfg = self._basemap()        # validé une fois (erreurs journalisées une fois)
         self.astro = dict(opts.get("astro", {}))
         self.ensembles = dict(opts.get("ensembles", {}))
+        # analyse climatique (page reanalysis.html, réanalyse ERA5 d'Open-Meteo)
+        self.reanalysis = dict(opts.get("reanalysis", {}))
         self.meteogram = dict(opts.get("meteogram", {}))
         self.lightning = dict(opts.get("lightning", {}))
         self.webcam = _webcam(opts)
@@ -1701,6 +1883,8 @@ class LiveJSON(SearchList):
             "livejson_astro": _Lazy(lambda: self._dump(self.astro_data(stop, db_lookup))),
             # prévisions d'ensemble Open-Meteo (data/ensembles.json)
             "livejson_ensembles": _Lazy(lambda: self._dump(self.ensembles_data())),
+            # analyse climatique (data/reanalysis.json, réanalyse ERA5 d'Open-Meteo)
+            "livejson_reanalysis": _Lazy(lambda: self._dump(self.reanalysis_data())),
             # vigilance météo MeteoAlarm (data/warnings.json)
             "livejson_warnings": _Lazy(lambda: self._dump(self.warnings_data())),
             # météogramme Open-Meteo (data/meteogram.json)
@@ -1836,6 +2020,8 @@ class LiveJSON(SearchList):
             "dashboard": {"order": self.dash_order},
             # prévisions d'ensemble (menu « Prévisions », page ensembles.html)
             "ensembles": {"enable": to_bool(self.ensembles.get("enable", True))},
+            # analyse climatique (menu « Climatologie », page reanalysis.html)
+            "reanalysis": {"enable": to_bool(self.reanalysis.get("enable", True))},
             "meteogram": {"enable": to_bool(self.meteogram.get("enable", True))},
             # menu « Éclairs » : carte Blitzortung centrée sur la station (nouvel onglet)
             "lightning": {"enable": to_bool(self.lightning.get("enable", True)),
@@ -2613,6 +2799,113 @@ class LiveJSON(SearchList):
         return {"enable": True, "version": VERSION, "generated": int(now), "source": "meteoalarm",
                 "sources": sorted({l["source"] for l in o["locations"]}),
                 "cache": o["cache"], "min_level": o["min_level"], "locations": out}
+
+    def _ra_cache_file(self, lat, lon, model, start):
+        """Fichier de cache de la réanalyse : option cache_dir, sinon dossier de la base
+        SQLite de weewx (SQLITE_ROOT), sinon dossier temporaire."""
+        d = self.reanalysis.get("cache_dir")
+        if not d:
+            cd = getattr(self.generator, "config_dict", {}) or {}
+            root = cd.get("WEEWX_ROOT", "")
+            sq = (cd.get("DatabaseTypes", {}) or {}).get("SQLite", {}) or {}
+            d = os.path.join(root, sq.get("SQLITE_ROOT", "archive")) if root else ""
+        if not d or not os.path.isdir(d):
+            import tempfile
+            d = tempfile.gettempdir()
+        key = "%.3f_%.3f_%s_%s" % (lat, lon, model, start)
+        return os.path.join(d, "weewx-live-reanalysis-%s.json" % hashlib.sha1(key.encode()).hexdigest()[:10])
+
+    def _ra_fetch(self, lat, lon, model, d1, d2, timeout):
+        params = {"latitude": lat, "longitude": lon, "start_date": d1.isoformat(), "end_date": d2.isoformat(),
+                  "daily": "temperature_2m_mean,precipitation_sum", "timezone": self.om_tz}
+        if model and model != "best_match":
+            params["models"] = model
+        data, err, _reason, _m = _om_fetch(REANALYSIS_URL + "?" + urllib.parse.urlencode(params), timeout)
+        if data is None:
+            return None, err
+        dl = data.get("daily") or {}
+        times = dl.get("time") or []
+        tv = dl.get("temperature_2m_mean") or []; pv = dl.get("precipitation_sum") or []
+        out = {}
+        for i, t in enumerate(times):
+            out[str(t)[:10]] = (tv[i] if i < len(tv) else None, pv[i] if i < len(pv) else None)
+        return {"elevation": data.get("elevation"), "days": out}, None
+
+    def reanalysis_data(self):
+        """Analyse climatique (réanalyse ERA5 par défaut) : statistiques calculées sur les valeurs
+        journalières depuis « start_year », comparées aux normales (normal_start à
+        normal_end) ; historique gardé sur disque, fin de série relue toutes les « cache » s."""
+        g = self.reanalysis
+        if not to_bool(g.get("enable", True)):
+            return {"error": self.L("Errors", "climate analysis disabled")}
+        lat, lon = self._coords(g)
+        if lat is None or lon is None:
+            return {"error": self.L("Errors", "station coordinates unknown")}
+        model = str(g.get("model", "era5") or "era5").strip()
+        y0 = _int(g.get("start_year"), 1940, 1940, 2100)
+        ttl = _int(g.get("cache"), 21600, 3600, 30 * 86400)
+        timeout = _int(g.get("timeout"), 120, 10, 600)
+        refresh = _int(g.get("refresh_days"), 400, 30, 3660)
+        normal = (_int(g.get("normal_start"), 1991, 1940, 2100), _int(g.get("normal_end"), 2020, 1940, 2100))
+        path = self._ra_cache_file(lat, lon, model, y0)
+        c = _RA_CACHE.get(path)
+        if c is None:
+            try:
+                with open(path, encoding="utf-8") as f:
+                    c = json.load(f)
+                c["days"] = {k: tuple(v) for k, v in c["days"].items()}
+            except Exception:
+                c = None
+        now = time.time()
+        today = datetime.date.today()
+        warn = None
+        if c is None or now - c.get("fetched", 0) >= ttl:
+            if now - _RA_FAIL.get(path, 0) < min(ttl, FORECAST_RETRY):
+                warn = self.L("Errors", "retrying after a recent failure")
+            else:
+                full = c is None
+                d1 = datetime.date(y0, 1, 1) if full else max(datetime.date(y0, 1, 1), today - datetime.timedelta(refresh))
+                res, err = self._ra_fetch(lat, lon, model, d1, today, timeout)
+                if res is None:
+                    _RA_FAIL[path] = now
+                    warn = err
+                    log.error("livejson: reanalysis (%s): download failed: %s", model, err)
+                else:
+                    _RA_FAIL.pop(path, None)
+                    days = dict(c["days"]) if c else {}
+                    # valeurs absentes (fin de série pas encore publiée) : anciennes valeurs gardées
+                    for k, v in res["days"].items():
+                        if v[0] is not None or v[1] is not None or k not in days:
+                            days[k] = v
+                    c = {"fetched": now, "full": c.get("full", now) if c else now, "elevation": res["elevation"],
+                         "model": model, "days": days}
+                    try:
+                        tmp = path + ".tmp"
+                        with open(tmp, "w", encoding="utf-8") as f:
+                            json.dump(dict(c, days={k: list(v) for k, v in days.items()}), f, separators=(",", ":"))
+                        os.replace(tmp, path)
+                    except Exception as e:
+                        log.error("livejson: reanalysis cache not saved (%s): %s", path, e)
+        if c is None:
+            return {"error": warn or self.L("Errors", "climate analysis unavailable")}
+        _RA_CACHE[path] = c
+        keys = sorted(c["days"])
+        start = datetime.date.fromisoformat(keys[0])
+        n = (datetime.date.fromisoformat(keys[-1]) - start).days + 1
+        temps, rains = [None] * n, [None] * n
+        for k, (tv, pv) in c["days"].items():
+            i = (datetime.date.fromisoformat(k) - start).days
+            temps[i], rains[i] = tv, pv
+        out = _ra_stats(start, temps, rains, normal)
+        if out.get("error"):
+            return {"error": self.L("Errors", out["error"])}
+        out.update({"version": VERSION, "generated": int(now), "fetched": int(c["fetched"]),
+                    "source": "open-meteo", "model": model, "latitude": lat, "longitude": lon,
+                    "elevation": c.get("elevation"), "cache": ttl})
+        if warn:
+            out["stale"] = True
+            out["warning"] = warn
+        return out
 
     def ensembles_data(self):
         """Prévisions d'ensemble de chaque modèle configuré ([LiveJSON] [[ensembles]])."""

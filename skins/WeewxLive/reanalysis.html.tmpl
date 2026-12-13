@@ -1,0 +1,45 @@
+## weewx-live — page « Analyse climatique » (réanalyse ERA5 d'Open-Meteo ; textes : fichier de langue, $lt)
+<!doctype html>
+<html lang="$livejson_lang">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$lt("Reanalysis", "Climate analysis")</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23eda100'/%3E%3C/svg%3E">
+</head>
+<body class="detail ra-page">
+  <header class="top">
+    <div class="brand">
+      <img class="brand-logo" id="brand-logo" alt="" hidden>
+      <div class="brand-text">
+        <h1 id="station-name">$lt("Common", "Weather station")</h1>
+        <p class="subtitle" id="subtitle">weewx</p>
+      </div>
+    </div>
+  </header>
+  <nav id="menu" class="menu" aria-label="$lt("Common", "Pages")"></nav>
+
+  <main class="page" id="page">
+    <section class="page-head">
+      <div>
+        <h2 class="p-title"><span class="sw" style="background:var(--rain)"></span>$lt("Reanalysis", "Climate analysis")</h2>
+        <p id="ra-sub" class="p-last">$lt("Reanalysis", "ERA5 reanalysis from Open-Meteo")</p>
+      </div>
+    </section>
+    <!-- contenu : reanalysis.js (data/reanalysis.json, calculé par weewx) -->
+    <div id="ra-root"><p class="muted">$lt("Reanalysis", "Loading the analysis…")</p></div>
+  </main>
+
+  <footer class="foot">$lt("Reanalysis", "Data {source} (CC BY 4.0), ERA5 reanalysis of the Copernicus Climate Change Service (ECMWF)", source='<a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>')<span id="gen"></span></footer>
+
+  <div id="tip" class="tip" hidden></div>
+
+  <script src="i18n.js"></script>
+  <script src="wxtime.js"></script>
+  <script src="nav.js"></script>
+  <script src="minichart.js"></script>
+  <script src="reanalysis.js"></script>
+</body>
+</html>

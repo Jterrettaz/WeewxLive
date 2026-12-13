@@ -324,6 +324,7 @@ if (!window.WXS && document.readyState === "loading") {
     archives: "",                     // archive page of the day ([[archives]] day, month, year)
     climato: false,                   // climatological tables ([[archives]] climato)
     noaa: onPage("noaa.html"),        // NOAA reports ([[archives]] noaa)
+    reanalysis: onPage("reanalysis.html"),   // "Climate analysis" page ([[reanalysis]])
     forecast: {},                     // enabled forecast pages: { meteogram: true, … }
     webcam: onPage("webcam.html"),    // [[webcam]] with at least one visible item
     lightning: "",                    // address of the lightning map ([[lightning]])
@@ -390,6 +391,8 @@ if (!window.WXS && document.readyState === "loading") {
         show: () => site.climato, isCurrent: () => /\/archive\/climato-\d{4}\.html$/.test(location.pathname) },
       "---",
       { id: "noaa", label: "NOAA reports", page: "noaa.html", show: () => site.noaa },
+      "---",
+      { id: "reanalysis", label: "Climate analysis", page: "reanalysis.html", show: () => site.reanalysis },
     ] },
 
     { menu: "Forecasts", id: "dd-fc", items: [
@@ -462,6 +465,8 @@ if (!window.WXS && document.readyState === "loading") {
     if (!cfg) return;
     ["meteogram", "ensembles", "meteoalarm"].forEach((k) => { if (cfg[k] && cfg[k].enable) site.forecast[k] = true; });
     if (cfg.about && cfg.about.enable && cfg.about.page) site.about = cfg.about.page;
+    // climate analysis (ERA5 reanalysis): [[reanalysis]] enable; always shown on its own page
+    site.reanalysis = onPage("reanalysis.html") || !!(cfg.reanalysis && cfg.reanalysis.enable);
     const wc = cfg.webcam;
     site.webcam = onPage("webcam.html") || !!(wc && wc.enable && (wc.items || []).some((w) => WXA.visible(w)));
     // lightning map: https://maps.blitzortung.org/<language>/#zoom/latitude/longitude

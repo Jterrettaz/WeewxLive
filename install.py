@@ -58,6 +58,8 @@ class WeewxLiveInstaller(ExtensionInstaller):
                     "skins/WeewxLive/extremes.js",
                     "skins/WeewxLive/ensembles.html.tmpl",
                     "skins/WeewxLive/ensembles.js",
+                    "skins/WeewxLive/reanalysis.html.tmpl",
+                    "skins/WeewxLive/reanalysis.js",
                     "skins/WeewxLive/meteogram.html.tmpl",
                     "skins/WeewxLive/meteogram.js",
                     "skins/WeewxLive/wxicons.js",
@@ -117,6 +119,7 @@ class WeewxLiveInstaller(ExtensionInstaller):
                     "skins/WeewxLive/data/climatology.json.tmpl",
                     "skins/WeewxLive/data/astro.json.tmpl",
                     "skins/WeewxLive/data/ensembles.json.tmpl",
+                    "skins/WeewxLive/data/reanalysis.json.tmpl",
                     "skins/WeewxLive/data/warnings.json.tmpl",
                     "skins/WeewxLive/data/meteogram.json.tmpl",
                     "skins/WeewxLive/data/p24h.json.tmpl",
@@ -127,7 +130,6 @@ class WeewxLiveInstaller(ExtensionInstaller):
                 ]),
             ],
         )
-        
     def configure(self, engine):
         """skin.conf : l'ancien fichier, s'il existe et diffère du nouveau, est renommé en
         skin.conf.AAAAMMJJHHMM, puis le nouveau est copié (weewx 4 et 5 copient les fichiers

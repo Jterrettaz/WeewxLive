@@ -544,20 +544,28 @@
 
         if (s.type === "bar") {
           ctx.fillStyle = col;
+          ctx.globalAlpha = isNum(s.alpha) ? s.alpha : 1;     // ex. barre provisoire plus pâle
           for (const p of s.data) {
             const v = p[1], end = MiniChart.barEnd(s, p);
-            if (!(v > 0) || end < t0 || p[0] > t1) continue;
+            // base (ex. 0 pour une anomalie) : barre de la base à la valeur, vers le haut ou le
+            // bas ; sans base : barres positives seulement, depuis le bas de l'échelle
+            const hasBase = isNum(s.base);
+            if ((hasBase ? !isNum(v) || v === s.base : !(v > 0)) || end < t0 || p[0] > t1) continue;
             const slot = X(end) - X(p[0]);
             const bw = Math.max(1, Math.min(24, slot - 2));
             const x = X((p[0] + end) / 2) - bw / 2;
-            const y = Y(v), y0 = Y(lo), h = Math.max(1, y0 - y);
-            const r = Math.min(4, bw / 2, h);
+            const yv = Y(v), yb = Y(hasBase ? Math.max(lo, Math.min(hi, s.base)) : lo);
+            const down = yv > yb;                     // valeur sous la base : barre vers le bas
+            const y = down ? yb + Math.max(1, yv - yb) : yb - Math.max(1, yb - yv), y0 = yb;
+            const h = Math.abs(y0 - y), r = Math.min(4, bw / 2, h);
+            const k = down ? -1 : 1;                  // coins arrondis du côté de la valeur
             ctx.beginPath();
-            ctx.moveTo(x, y0); ctx.lineTo(x, y + r);
+            ctx.moveTo(x, y0); ctx.lineTo(x, y + k * r);
             ctx.quadraticCurveTo(x, y, x + r, y);
-            ctx.lineTo(x + bw - r, y); ctx.quadraticCurveTo(x + bw, y, x + bw, y + r);
+            ctx.lineTo(x + bw - r, y); ctx.quadraticCurveTo(x + bw, y, x + bw, y + k * r);
             ctx.lineTo(x + bw, y0); ctx.closePath(); ctx.fill();
           }
+          ctx.globalAlpha = 1;
           continue;
         }
 
