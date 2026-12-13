@@ -20,6 +20,7 @@ Voir la [démo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
   **Soleil et Lune**, **vigilance météo** (Europe, États-Unis, Canada).
 - **Historique** : une page par mesure (de 24 h à 2 ans), archives par jour, mois et année,
   tableaux climatologiques, records de la station.
+- **Analyse climatique** : l'année en cours au point de la station comparée aux normales (1991–2020) et à toutes les années depuis 1940, à partir de la réanalyse ERA5 d'Open-Meteo (API d'archives) 
 - Pages **Météogramme** et **Prévisions d'ensemble**.
 - Pages en **français, anglais, allemand, italien, grec ou polonais** ; mode clair / sombre et
   **thèmes de couleurs** ; adapté aux smartphones.
