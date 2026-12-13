@@ -1164,3 +1164,35 @@ html:not(.wx-admin) [data-admin] { display: none !important; }
 .gc-charts { max-width: 1280px; margin: 22px auto 0; }
 .gc-chart { height: 340px; }
 .gc-chart.cl-chart-rain { height: 220px; }
+
+/* ---------- Analyse climatique (reanalysis.html, reanalysis.js) ---------- */
+.ra-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 6px 0 16px; }
+.ra-kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; min-width: 0; }
+.ra-kpi.ra-hot { border-color: color-mix(in srgb, var(--bad) 55%, var(--border)); background: color-mix(in srgb, var(--bad) 7%, var(--surface)); }
+.ra-k { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-3); }
+.ra-v { font-size: 24px; font-weight: 600; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.ra-hot .ra-v { color: var(--bad); }
+.ra-v sup, .ra-table sup { font-size: .6em; }
+.ra-s { font-size: 12px; color: var(--text-3); }
+.ra-chart { margin-bottom: 14px; }
+.ra-h { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
+.ra-c { height: 300px; }
+.ra-half .ra-c { height: 220px; }
+.legend i.ra-pale { background: currentColor; opacity: .45; }   /* mois en cours, provisoire */
+.ra-note { margin: 6px 0 0; font-size: 12px; color: var(--text-3); }   /* explication sous un graphique */
+.ra-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.ra-grid > .card { margin: 0; }
+.ra-page .ra-tab .ra-table th small { font-weight: 400; color: var(--text-3); }
+@media (max-width: 860px) { .ra-grid { grid-template-columns: minmax(0, 1fr); } .ra-c { height: 240px; } }
+.legend i.ra-dash, .legend i.ra-dot { height: 0; width: 16px; background: none; border-top: 2px dashed currentColor; border-radius: 0; }
+.legend i.ra-dot { border-top-style: dotted; }
+.ra-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ra-table th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3);
+  padding: 6px 8px; border-bottom: 2px solid var(--border); }
+.ra-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); }
+.ra-table td.ra-num { text-align: right; white-space: nowrap; }
+.ra-table th:nth-child(3) { text-align: right; }
+.ra-table tr.ra-cur td { background: color-mix(in srgb, var(--rain) 14%, var(--surface)); font-weight: 700; }
+.ra-table tr.ra-gap td { text-align: center; color: var(--text-3); padding: 2px; }
+.ra-bar { width: 32%; }
+.ra-bar span { display: block; height: 6px; border-radius: 3px; background: var(--rain); min-width: 2px; }

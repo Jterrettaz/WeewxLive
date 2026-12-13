@@ -2,13 +2,16 @@
 
 *Version française : [changelog.fr.md](changelog.fr.md).*
 
+## 1.43
 
+- New "Climate analysis" page ("Climatology" menu, `reanalysis.html`, `data/reanalysis.json`): the current year at the station's location compared with the normals (1991–2020) and with every year since 1940, from the ERA5 reanalysis of Open-Meteo (archive API) — indicators of the current month and of the year with their rank, rain accumulation and daily mean temperature charts (normal, min. – max. range of all the years, extreme years), month by month, annual temperature anomaly, rankings of the driest, wettest, warmest and coldest years; history downloaded once and kept on disk, then the last days every 6 hours; section `[[reanalysis]]` (**disabled by default**). 
 
 
 ## 1.42
 
 - Dashboard: **gauges** for the Temperature, Wind, Wind direction, Humidity and Pressure panels. A small button of the panel replaces the text with a gauge (value, needle, day's extremes; compass with the prevailing direction for the wind direction), with scales in the chosen units. The choice is remembered per panel by the browser and saved in the profiles (profiles saved before: text / gauge choice unchanged), and "Default" puts the panels back to text.. Station profiles in skin.conf `[[dashboard]]` `[[[profiles]]]` : new option `gauges` (list of panels, `all` or `none`). 
 - Dashboard: new option `default_profile` of `[[dashboard]]`: station profile applied to new visitors (once) and by the "Default" button of "Rearrange".
+
 
 ## 1.41
 

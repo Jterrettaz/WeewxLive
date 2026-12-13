@@ -2,9 +2,13 @@
 
 *English version: [changelog.md](changelog.md).*
 
+## 1.43
+- Nouvelle page « Analyse climatique » (menu « Climatologie », `reanalysis.html`, `data/reanalysis.json`) : l'année en cours au point de la station comparée aux normales (1991–2020) et à toutes les années depuis 1940, à partir de la réanalyse ERA5 d'Open-Meteo (API d'archives) — indicateurs du mois en cours et de l'année avec leur rang, graphiques du cumul de pluie et de la température moyenne quotidienne (normale, plage min. – max. de toutes les années, années extrêmes), mois par mois, anomalie thermique annuelle, classements des années les plus sèches, pluvieuses, chaudes et froides ; historique téléchargé une seule fois et gardé sur disque, puis les derniers jours toutes les 6 heures ; section `[[reanalysis]]` (**désactivée par défaut**). 
+
 ## 1.42
 - Tableau de bord : **jauges** pour les panneaux Température, Vent, Direction du vent, Humidité et Pression. Un petit bouton du panneau remplace le texte par une jauge (valeur, aiguille, extrêmes du jour ; cadran avec la direction dominante pour la direction du vent), avec des échelles dans les unités choisies. Choix mémorisé par panneau dans le navigateur et enregistré dans les profils (profils enregistrés auparavant : choix texte / jauge inchangé), et « Par défaut » remet les panneaux en texte. Profils de la station dans skin.conf `[[dashboard]]` `[[[profiles]]]` : nouvelle option `gauges` (liste de panneaux, `all` ou `none`).
 - Tableau de bord : nouvelle option `default_profile` de `[[dashboard]]` : profil de la station appliqué aux nouveaux visiteurs (une fois) et par le bouton « Par défaut » de « Réorganiser ».
+
 
 ## 1.41
 - Toutes les pages : bouton rond « Haut de page » en bas à droite (foncé en thème clair, clair en thème sombre), affiché après un défilement de 400 px ; un clic remonte en haut de la page (défilement doux, sauf « réduire les animations »).

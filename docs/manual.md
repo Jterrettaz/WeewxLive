@@ -85,6 +85,10 @@ and does not need to be reachable from the internet. Version 1.2.
   temperature and precipitation charts over the years.
 - **NOAA reports** ("Climatology" → "NOAA reports", `noaa.html`): monthly and yearly
   climatological summaries in the NOAA text format, for every month and year of the database.
+- **Climate analysis** ("Climatology" → "Climate analysis", `reanalysis.html`): the current
+  year at the station's location compared with the normals and with every year since 1940
+  (ERA5 reanalysis of Open-Meteo): indicators and ranks, rain accumulation and daily
+  temperature, month by month, annual anomaly, rankings.
 - **"Extremes" page**: all-time records, rankings (days, months, showers) and longest frost,
   dry and wet spells, over the whole database.
 - **Common menu**: Dashboard, "Data" (detail page of each configured parameter), "History"
@@ -148,6 +152,7 @@ See skin [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 | `skins/WeewxLive/detail.html.tmpl`, `detail.js` | detail pages per parameter |
 | `skins/WeewxLive/extremes.html.tmpl`, `extremes.js` | "Extremes" page |
 | `skins/WeewxLive/ensembles.html.tmpl`, `ensembles.js` | "Forecasts - Ensembles" page |
+| `skins/WeewxLive/reanalysis.html.tmpl`, `reanalysis.js` | "Climate analysis" page |
 | `skins/WeewxLive/meteogram.html.tmpl`, `meteogram.js` | "Meteogram" page |
 | `skins/WeewxLive/wxtime.js.tmpl` | station time zone (the date functions of all pages are in `nav.js`) |
 | `skins/WeewxLive/units.html.tmpl`, `units.js` | "Settings → Units" page (units chosen by the visitor) |
@@ -178,7 +183,7 @@ weewx writes to the root of the report's `HTML_ROOT` folder (see
 | `wxtime.js` | station time zone ([Station time](#station-time)) | at each archive |
 | `i18n.js` | texts of the chosen language ([Page language](#page-language-lang)) | at each archive |
 | `theme.js` | default appearance ([Appearance](#appearance-light--dark-mode-and-colour-themes-appearance)) | at each archive |
-| `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `units.html`, `appearance.html`, `noaa.html`, `admin.html`, `webcam.html`, `vigilance.html` | translated pages (templates) | at each archive |
+| `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `units.html`, `appearance.html`, `noaa.html`, `reanalysis.html`, `admin.html`, `webcam.html`, `vigilance.html` | translated pages (templates) | at each archive |
 | `data/history.json` | 24 h series, extremes and totals of the day | at each archive |
 | `data/p24h.json` | detail page, 24 h | at each archive |
 | `data/p7d.json` | 7 days | 30 min max. |
@@ -189,6 +194,7 @@ weewx writes to the root of the report's `HTML_ROOT` folder (see
 | `data/astro.json` | sun and moon of the day (weewx almanac) | at each archive |
 | `data/meteogram.json` | Open-Meteo meteogram (ground and pressure levels, 5 models) | every 30 min, download at most once an hour per model |
 | `data/ensembles.json` | Open-Meteo ensemble forecasts (members) | every 30 min, download at most once every 3 h per model |
+| `data/reanalysis.json` | climate analysis (ERA5 reanalysis of Open-Meteo) | every 30 min; history downloaded once, then the last days every 6 h |
 | `data/warnings.json` | weather warnings of each location (MeteoAlarm, NWS, ECCC) | at each archive, download at most once every 5 min per source (MeteoAlarm: per country) |
 | `archive/day-…`, `month-…`, `year-…`, `climato-…html` | archive pages | current period at each archive; past periods once |
 | `NOAA/NOAA-YYYY-MM.txt`, `NOAA-YYYY.txt` | NOAA reports ([NOAA reports](#noaa-reports)) | current period at each archive; past periods once |
@@ -1591,6 +1597,60 @@ year** of the database: `NOAA/NOAA-YYYY-MM.txt` and `NOAA/NOAA-YYYY.txt` (templa
 - The first generation produces the reports of all past months and years (small files); then
   only the current month and year are regenerated, at each archive.
 - To disable them: `noaa = false` in `[[archives]]`. The menu entry then disappears.
+
+### Climate analysis (`reanalysis.html`)
+**Climate analysis disabled by default**.  To enable it, set `enable = true`
+in `[[reanalysis]]`, preferably in `weewx.conf` (`[[WeewxLive]]` → `[[[LiveJSON]]]` →
+`[[[[reanalysis]]]]`, see
+[Keeping your settings](#keeping-your-settings-across-updates-weewxconf)), otherwise the next
+update disables them again.
+
+**"Climatology" → "Climate analysis"** menu (last entry): the climate of the current year at
+the station's location, compared with the normals and with every year since 1940, from the
+daily values (mean temperature, precipitation) of the **ERA5 reanalysis** of the
+[Open-Meteo archive API](https://open-meteo.com/en/docs/historical-weather-api) (grid of about
+30 km, about 5 days behind). A reanalysis does not match the station's measurements exactly
+(ERA5 often overestimates rain near high ground), but it is homogeneous over the whole period
+and starts long before the station.
+
+- **Indicators**: rain and mean temperature of the current month (from the 1st to the last
+  available day) and since 1 January; difference from the normal of the same period; rank
+  among all the years ("2nd driest", "1st warmest"…), highlighted for the first 3 ranks.
+- **Rain accumulation** and **daily mean temperature** of the year, with the normal, the
+  minimum – maximum range of each day over all the years (grey background) and the extreme
+  years (driest / wettest, coldest / warmest).
+- **Month by month**: rain and mean temperature of the year and normals (current month pale,
+  provisional).
+- **Annual temperature anomaly**: difference between each year's mean and the normal (current
+  year: since 1 January, compared with the normal of the same period).
+- **Rankings** (first 10, then the rank of the current year): the same period of the month
+  (e.g. "1–12 October") and "year to date" (1 January → same day), driest, wettest, warmest
+  and coldest.
+
+weewx does all the calculations and publishes `data/reanalysis.json` (about 30 KB). Options
+(`skin.conf`, or `weewx.conf` `[StdReport] [[WeewxLive]] [[[reanalysis]]]`):
+
+```ini
+    [[reanalysis]]
+        enable = true           # false: no page, no menu entry, no download
+        model = era5            # era5 (since 1940), era5_land (0.1°, since 1950)…
+        start_year = 1940       # first year downloaded
+        normal_start = 1991     # reference period of the normals
+        normal_end = 2020
+        cache = 21600           # seconds (6 h) between two refreshes
+        refresh_days = 400      # days read again at each refresh
+        # timeout = 120         # Open-Meteo response timeout (s)
+        # cache_dir = /var/lib/weewx
+        # latitude / longitude: by default those of [[forecast]] or [Station]
+```
+
+The full history is downloaded **only once** and kept on disk
+(`weewx-live-reanalysis-….json` in `cache_dir`, otherwise the folder of the weewx database),
+then **every 6 hours** (`cache`) only the last `refresh_days` days. Free Open-Meteo quota: a
+request of N days counts as about N / 14 calls, i.e. about 2,300 calls for the history (once)
+and about 30 per refresh. If a download fails, the previous data are kept (message on the
+page) and a new attempt is made after 15 minutes; the reason is written to the weewx log.
+Changing `model`, `start_year` or the coordinates creates a new cache file.
 
 ## 9. "Extremes" page (station records)
 

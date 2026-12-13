@@ -1,18 +1,20 @@
 # weewx-live
 
-Site météo en temps réel pour une station pilotée par **weewx**.
+Site météo en temps réel pour une station pilotée par **weewx**, publié sur un **simple
+hébergement web statique** (un accès FTP suffit) : l'ordinateur de weewx reste sur votre
+réseau local et n'a pas besoin d'être joignable depuis internet.
 
 *English version: [README.md](README.md).* ·
 **Référence complète : [manuel d'utilisation](docs/manual.fr.md).**
 
 Voir la [démo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
 
-![Tableau de bord](images/dashboard2.jpg)
+![Tableau de bord, thèmes clair et sombre](images/dashboard.jpg)
 
 ## Ce que vous obtenez
 
-- Un **tableau de bord** : pour chaque mesure valeur actuelle, minimum et maximum du jour, graphique sur 24 h
-  et affichage en option de jauges pour la température, vent, direction du vent; humidité et pression,  mis à jour à chaque archive weewx ou **en temps réel** (facultatif,
+- Un **tableau de bord** : valeur actuelle, minimum et maximum du jour et graphique sur 24 h
+  pour chaque mesure, mis à jour à chaque archive weewx ou **en temps réel** (facultatif,
   avec MQTT).
 - **Prévisions** (Open-Meteo, 7 jours, heure par heure), cartes **radar et satellite**,
   **Soleil et Lune**, **vigilance météo** (Europe, États-Unis, Canada).
