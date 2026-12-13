@@ -67,6 +67,7 @@ import weewx
 import weewx.almanac
 import weewx.units
 import weewx.xtypes
+
 from weewx.cheetahgenerator import CheetahGenerator, SearchList
 from weeutil.config import accumulateLeaves
 from weeutil.weeutil import TimeSpan, archiveDaySpan, to_bool
