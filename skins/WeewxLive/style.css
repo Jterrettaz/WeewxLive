@@ -477,6 +477,10 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 .card.gauge-on .gauge { display: block; }
 .card.gauge-on .now .side,
 .card.gauge-on:not([data-param="windDir"]) .aux:not(.deltas):not(.frost) { display: none; }
+/* direction du vent, panneau développé : rose des vents et graphique suffisent, ni jauge ni
+   bouton (le choix jauge reste mémorisé pour le panneau réduit) */
+.grid > .card[data-param="windDir"]:not(.compact) .gauge,
+.grid > .card[data-param="windDir"]:not(.compact) .gauge-btn { display: none; }
 /* point de rosée à côté de la température, au plus haut (juste sous les boutons du panneau) :
    libellé au-dessus de la valeur (tuiles étroites) */
 .card.gauge-on .now .dew { align-self: flex-start; margin-top: -5px; text-align: right; line-height: 1.15; }
