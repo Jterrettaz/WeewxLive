@@ -122,7 +122,8 @@ See skin [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 [9. Extremes](#9-extremes-page-station-records) ·
 [10. Ensembles](#10-ensemble-forecasts-ensembleshtml) ·
 [11. Meteogram](#11-meteogram-meteogramhtml) ·
-[12. Colours](#12-temperature-colours) · [Notes](#notes)
+[12. Colours](#12-temperature-colours) · [Notes](#notes) ·
+[Caches](#caches-and-refresh-intervals-summary)
 
 ## Contents
 
@@ -1852,3 +1853,75 @@ const TEMP_STEPS = {
   (arrows, Home / End, Esc; "Menu" button on narrow screens, closed by Esc), banners announced to screen readers.
 - Out-of-range configuration values are brought back within their bounds (e.g. `top`,
   `zoom`, `frame_delay`); configuration errors are written to the weewx log (`livejson:`).
+
+## Caches and refresh intervals (summary)
+
+Summary of all the caches and scheduled refreshes. Durations are the default values; the option that changes
+them is given in brackets.
+
+### weewx side: downloads (`livejson.py`)
+
+Memory caches live in the weewxd process: they are lost when weewx restarts (first report
+after a restart: new download). After a failed download, no new attempt is made for
+15 minutes (`FORECAST_RETRY` = 900 s, limited to the cache duration) and the previous copy,
+if any, is kept and marked as stale.
+
+| Data | Source | Cache | Kept in | Retry after a failure |
+|---|---|---|---|---|
+| Dashboard forecasts (`data/forecast.json`) | Open-Meteo forecast API, one request per model | 1 h (`[[forecast]] cache`, 60 to 86 400 s) | memory | 15 min (or the cache duration if shorter) |
+| Meteogram (`data/meteogram.json`) | Open-Meteo, one request per model | 1 h (`[[meteogram]] cache`, 600 to 86 400 s) | memory | 15 min (or the cache duration if shorter) |
+| Ensembles (`data/ensembles.json`) | Open-Meteo Ensemble API, one request per model | 3 h (`[[ensembles]] cache`, 1 800 to 86 400 s) | memory | 15 min |
+| Weather warnings (`data/warnings.json`) | MeteoAlarm (one request per country), NWS, ECCC | 5 min (`[[meteoalarm]] cache`, 60 to 3 600 s) | memory | after the cache duration |
+| Climate analysis (`data/reanalysis.json`) | Open-Meteo archive API (ERA5) | history once, then the last 400 days (`refresh_days`) every 6 h (`[[reanalysis]] cache`, 3 600 s to 30 days) | disk (`weewx-live-reanalysis-….json` in `cache_dir`, otherwise the folder of the weewx database) and memory | 15 min |
+| Sun paths (21 June, equinox, 21 December) of `data/astro.json` | weewx almanac | computed once a year and per location | memory | — |
+| Archive series of `data/history.json` and `data/p24h.json` | weewx database | read once per report (shared by the two files) | memory | — |
+
+Open-Meteo errors that give a maximum range (error 400) are remembered per model in memory,
+so the next requests are sent directly with the accepted range (forecasts, meteogram,
+ensembles), and so are variables refused by an ensemble model.
+
+### weewx side: generation of the files (`skin.conf`)
+
+A file whose template has a `stale_age` is generated again only when it is older than that
+duration; the others are generated at each archive period.
+
+| Files | Generated |
+|---|---|
+| Pages (`index.html`, `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `climatology.html`, `reanalysis.html`, `noaa.html`, `units.html`, `appearance.html`, `admin.html`, `webcam.html`, `vigilance.html`), `config.json`, `wxtime.js`, `i18n.js`, `theme.js` | at each archive |
+| `data/history.json`, `data/p24h.json`, `data/astro.json`, `data/forecast.json`, `data/warnings.json` | at each archive (downloads limited by the caches above) |
+| `data/climate.json` | 15 min (`stale_age = 900`) |
+| `data/p7d.json`, `data/meteogram.json`, `data/ensembles.json`, `data/reanalysis.json` | 30 min (`stale_age = 1800`) |
+| `data/extremes.json`, `data/climatology.json`, `data/p30d.json`, `data/p365d.json`, `data/p730d.json` | 1 h (`stale_age = 3600`) |
+| `archive/day-…`, `month-…`, `year-…`, `climato-…html`, `NOAA/NOAA-….txt` | current period at each archive; past periods only once |
+| `*.js`, `style.css`, `theme.css`, `img/`, `vendor/` | copied at each archive (`copy_always`) |
+
+### Browser side (page scripts)
+
+The JSON files are read with `cache: "no-store"` and an anti-cache parameter in the address
+(`?_=` changing every minute, every 5 minutes for the NOAA reports, every 10 minutes for the
+meteogram, ensembles and climate analysis, every hour for `p730d.json` on the archive pages),
+so that neither the browser nor a proxy serves an old copy.
+
+| Page / block | Data read again | Every |
+|---|---|---|
+| Dashboard with MQTT | `data/history.json` | 5 min (live values at each MQTT message, charts and cumulative values redrawn every 30 s) |
+| Dashboard without MQTT (archive mode) | `data/history.json` | 60 s (`[[mqtt]] archive_poll`, 15 to 3 600 s) |
+| Dashboard: "Sun and Moon" | `data/astro.json` | 5 min (current position recomputed every minute) |
+| Dashboard: "This day and this month over the years" | `data/climate.json` | 15 min (today's values updated every minute) |
+| Dashboard: forecasts | `data/forecast.json` | the forecast cache, at most 15 min (between 1 and 15 min) |
+| Dashboard: forecasts read directly from Open-Meteo (when `data/forecast.json` is missing, demo) | Open-Meteo forecast API | kept in the browser (`localStorage`, key `weewx-live:forecast`) for the forecast cache duration (1 h); old copy shown if the request fails |
+| Dashboard: radar (RainViewer) | list of RainViewer images | 10 min |
+| Dashboard: satellite (EUMETSAT) | image times | every `step` minutes (10), image `latency` 30 min |
+| Weather warnings (dashboard pills and page) | `data/warnings.json` | the warnings cache (5 min, at least 60 s), not while the tab is hidden |
+| Detail pages and "Last 24 hours / 7 / 30 / 365 days" | `data/p….json` | 5 min (archive pages: not refreshed) |
+| "Extremes" | `data/extremes.json` | 30 min |
+| "Global climatology" | `data/climatology.json` | 30 min |
+| Meteogram | `data/meteogram.json` | 30 min |
+| Ensembles | `data/ensembles.json` | 30 min |
+| Climate analysis | `data/reanalysis.json` | 1 h |
+| Webcam | images | `refresh` of each source (`[[webcam]]`, 60 s), not while the tab is hidden |
+| All pages | `config.json` | at each page load (and after logging in to / out of admin mode) |
+
+The visitor's choices (units, appearance, layout and profiles of the dashboard, dew point,
+forecast model, ensemble models and horizon) are also kept in `localStorage`; they are
+settings, not data caches, and do not expire.

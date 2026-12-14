@@ -128,7 +128,8 @@ Voir [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 [9. Extrêmes](#9-page--extrêmes--records-de-la-station) ·
 [10. Ensembles](#10-prévisions-densemble-ensembleshtml) ·
 [11. Météogramme](#11-météogramme-meteogramhtml) ·
-[12. Couleurs](#12-couleurs-des-températures) · [Notes](#notes)
+[12. Couleurs](#12-couleurs-des-températures) · [Notes](#notes) ·
+[Caches](#caches-et-fréquences-de-mise-à-jour-récapitulatif)
 
 ## Contenu
 
@@ -1902,3 +1903,78 @@ const TEMP_STEPS = {
 - Les valeurs de configuration hors limites sont ramenées dans leurs bornes (ex. `top`,
   `zoom`, `frame_delay`) ; les erreurs de configuration sont écrites dans le journal de weewx
   (`livejson:`).
+
+## Caches et fréquences de mise à jour (récapitulatif)
+
+Récapitulatif de tous les caches et rafraîchissements programmés. Les durées sont les valeurs par
+défaut ; l'option qui les modifie est indiquée entre parenthèses.
+
+### Côté weewx : téléchargements (`livejson.py`)
+
+Les caches en mémoire vivent dans le processus weewxd : ils sont perdus au redémarrage de
+weewx (premier rapport après un redémarrage : nouveau téléchargement). Après un
+téléchargement en échec, aucun nouvel essai pendant 15 minutes (`FORECAST_RETRY` = 900 s,
+borné par la durée du cache) ; la copie précédente, s'il y en a une, est conservée et
+signalée comme ancienne.
+
+| Données | Source | Cache | Conservé dans | Nouvel essai après un échec |
+|---|---|---|---|---|
+| Prévisions du tableau de bord (`data/forecast.json`) | API de prévision d'Open-Meteo, une requête par modèle | 1 h (`[[forecast]] cache`, 60 à 86 400 s) | mémoire | 15 min (ou la durée du cache si elle est plus courte) |
+| Météogramme (`data/meteogram.json`) | Open-Meteo, une requête par modèle | 1 h (`[[meteogram]] cache`, 600 à 86 400 s) | mémoire | 15 min (ou la durée du cache si elle est plus courte) |
+| Ensembles (`data/ensembles.json`) | API Ensemble d'Open-Meteo, une requête par modèle | 3 h (`[[ensembles]] cache`, 1 800 à 86 400 s) | mémoire | 15 min |
+| Vigilance météo (`data/warnings.json`) | MeteoAlarm (une requête par pays), NWS, ECCC | 5 min (`[[meteoalarm]] cache`, 60 à 3 600 s) | mémoire | après la durée du cache |
+| Analyse climatique (`data/reanalysis.json`) | API d'archives d'Open-Meteo (ERA5) | historique une seule fois, puis les 400 derniers jours (`refresh_days`) toutes les 6 h (`[[reanalysis]] cache`, 3 600 s à 30 jours) | disque (`weewx-live-reanalysis-….json` dans `cache_dir`, sinon le dossier de la base weewx) et mémoire | 15 min |
+| Courses du soleil (21 juin, équinoxe, 21 décembre) de `data/astro.json` | almanach de weewx | calculées une fois par an et par lieu | mémoire | — |
+| Séries d'archive de `data/history.json` et `data/p24h.json` | base weewx | lues une fois par rapport (communes aux deux fichiers) | mémoire | — |
+
+Les erreurs d'Open-Meteo qui donnent une échéance maximale (erreur 400) sont retenues en
+mémoire par modèle : les requêtes suivantes sont envoyées directement avec l'échéance
+acceptée (prévisions, météogramme, ensembles) ; de même pour les variables refusées par un
+modèle d'ensemble.
+
+### Côté weewx : génération des fichiers (`skin.conf`)
+
+Un fichier dont le gabarit a un `stale_age` n'est régénéré que s'il est plus ancien que
+cette durée ; les autres sont générés à chaque période d'archive.
+
+| Fichiers | Générés |
+|---|---|
+| Pages (`index.html`, `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `climatology.html`, `reanalysis.html`, `noaa.html`, `units.html`, `appearance.html`, `admin.html`, `webcam.html`, `vigilance.html`), `config.json`, `wxtime.js`, `i18n.js`, `theme.js` | à chaque archive |
+| `data/history.json`, `data/p24h.json`, `data/astro.json`, `data/forecast.json`, `data/warnings.json` | à chaque archive (téléchargements limités par les caches ci-dessus) |
+| `data/climate.json` | 15 min (`stale_age = 900`) |
+| `data/p7d.json`, `data/meteogram.json`, `data/ensembles.json`, `data/reanalysis.json` | 30 min (`stale_age = 1800`) |
+| `data/extremes.json`, `data/climatology.json`, `data/p30d.json`, `data/p365d.json`, `data/p730d.json` | 1 h (`stale_age = 3600`) |
+| `archive/day-…`, `month-…`, `year-…`, `climato-…html`, `NOAA/NOAA-….txt` | période en cours à chaque archive ; périodes passées une seule fois |
+| `*.js`, `style.css`, `theme.css`, `img/`, `vendor/` | copiés à chaque archive (`copy_always`) |
+
+### Côté navigateur (scripts des pages)
+
+Les fichiers JSON sont lus avec `cache: "no-store"` et un paramètre anti-cache dans
+l'adresse (`?_=` qui change chaque minute, toutes les 5 minutes pour les rapports NOAA,
+toutes les 10 minutes pour le météogramme, les ensembles et l'analyse climatique, toutes les
+heures pour `p730d.json` sur les pages d'archives), pour que ni le navigateur ni un proxy ne
+servent une ancienne copie.
+
+| Page / bloc | Données relues | Toutes les |
+|---|---|---|
+| Tableau de bord avec MQTT | `data/history.json` | 5 min (valeurs en direct à chaque message MQTT, graphiques et cumuls redessinés toutes les 30 s) |
+| Tableau de bord sans MQTT (mode archive) | `data/history.json` | 60 s (`[[mqtt]] archive_poll`, 15 à 3 600 s) |
+| Tableau de bord : « Soleil et Lune » | `data/astro.json` | 5 min (position actuelle recalculée chaque minute) |
+| Tableau de bord : « Ce jour et ce mois au fil des ans » | `data/climate.json` | 15 min (valeurs du jour mises à jour chaque minute) |
+| Tableau de bord : prévisions | `data/forecast.json` | le cache des prévisions, au plus 15 min (entre 1 et 15 min) |
+| Tableau de bord : prévisions lues directement chez Open-Meteo (si `data/forecast.json` manque, démo) | API de prévision d'Open-Meteo | gardées dans le navigateur (`localStorage`, clé `weewx-live:forecast`) pendant la durée du cache des prévisions (1 h) ; ancienne copie affichée si la requête échoue |
+| Tableau de bord : radar (RainViewer) | liste des images RainViewer | 10 min |
+| Tableau de bord : satellite (EUMETSAT) | heures des images | toutes les `step` minutes (10), `latency` des images 30 min |
+| Vigilance météo (pastilles du tableau de bord et page) | `data/warnings.json` | le cache de la vigilance (5 min, au moins 60 s), pas quand l'onglet est masqué |
+| Pages de détail et « 24 dernières heures / 7 / 30 / 365 derniers jours » | `data/p….json` | 5 min (pages d'archives : pas de rafraîchissement) |
+| « Extrêmes » | `data/extremes.json` | 30 min |
+| « Climatologie globale » | `data/climatology.json` | 30 min |
+| Météogramme | `data/meteogram.json` | 30 min |
+| Ensembles | `data/ensembles.json` | 30 min |
+| Analyse climatique | `data/reanalysis.json` | 1 h |
+| Webcam | images | `refresh` de chaque source (`[[webcam]]`, 60 s), pas quand l'onglet est masqué |
+| Toutes les pages | `config.json` | à chaque chargement de page (et après connexion / déconnexion du mode admin) |
+
+Les choix du visiteur (unités, apparence, disposition et profils du tableau de bord, point
+de rosée, modèle de prévision, modèles et horizon des ensembles) sont aussi gardés dans
+`localStorage` ; ce sont des réglages, pas des caches de données, et ils n'expirent pas.
