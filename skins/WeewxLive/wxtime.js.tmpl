@@ -1,9 +1,9 @@
-## weewx-live — fuseau horaire et unités par défaut de la station, empreinte du mot de passe
-## admin, lus par nav.js (WXT, WXU, WXA)
-/* weewx-live — fuseau horaire de la station (nom IANA, ou null : fuseau du navigateur) */
+## weewx-live — time zone and default units of the station, hash of the admin
+## password, read by nav.js (WXT, WXU, WXA)
+/* weewx-live — time zone of the station (IANA name, or null: browser time zone) */
 window.WX_TZ = $livejson_tz;
-/* unités d'affichage par défaut du site ([LiveJSON] [[units]] ; {} : unités métriques) */
+/* default display units of the site ([LiveJSON] [[units]]; {}: metric units) */
 window.WX_UNITS = $livejson_units;
-/* empreinte du mot de passe admin ([LiveJSON] [[admin]] password ; null : mode admin non
-   configuré), comparée par nav.js (WXA) à celle mémorisée par le navigateur */
+/* hash of the admin password ([LiveJSON] [[admin]] password; null: admin mode not
+   configured), compared by nav.js (WXA) with the one remembered by the browser */
 window.WX_ADMIN = $livejson_admin;

@@ -1,4 +1,4 @@
-## weewx-live : bloc « Ce jour et ce mois au fil des ans » du tableau de bord (climate.js)
+## weewx-live: "This day and this month over the years" block of the dashboard (climate.js)
   <section class="wide climate" id="climate" hidden aria-label="$lt("Dashboard", "This day and this month over the years")">
     <article class="card cl-card" id="cl-day">
       <header><h2 id="cl-day-title">$lt("Climate", "This day over the years")</h2></header>

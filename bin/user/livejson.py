@@ -1,57 +1,61 @@
 # -*- coding: utf-8 -*-
 """
-weewx-live — extension de liste de recherche (SearchList) pour weewx 4.x / 5.x
+weewx-live — search list extension (SearchList) for weewx 4.x / 5.x
 
-Fournit aux gabarits Cheetah du skin « WeewxLive » :
+Provides the Cheetah templates of the "WeewxLive" skin with:
 
-  $livejson_history        JSON : séries des dernières 24 h + extrêmes et cumuls du jour
-  $livejson_config         JSON : configuration de la page (MQTT, paramètres, prévisions…)
-  $livejson_config_inline  idem, prêt à être intégré dans un <script> (index.html.tmpl)
-  $livejson_forecast       JSON : prévisions Open-Meteo de plusieurs modèles (cache en
-                           mémoire, 1 h par défaut)
-  $livejson_meteogram      JSON : météogramme Open-Meteo multi-modèle (sol et altitude)
-  $livejson_ensembles      JSON : prévisions d'ensemble Open-Meteo (membres de chaque modèle)
-  $livejson_reanalysis     JSON : analyse climatique (réanalyse ERA5 d'Open-Meteo, data/reanalysis.json)
-  $livejson_climate        JSON : « ce jour / ce mois au fil des ans »
-  $livejson_extremes       JSON : records de la station (page « Extrêmes »)
-  $livejson_astro          JSON : soleil et lune du jour (almanach weewx)
-  $livejson_day, $livejson_span, $livejson_arch : pages d'archives (archive/day-AAAA-MM-JJ,
-                           month-AAAA-MM, year-AAAA.html : SummaryByDay / Month / Year)
-  $livejson_climato, $livejson_climato_year : tableaux climatologiques mensuel et annuel
-  $livejson_noaa_month, $livejson_noaa_year : rapports NOAA (texte, NOAA/NOAA-AAAA[-MM].txt) ;
-  $livejson_noaa_index : période couverte (page noaa.html)
-                           (archive/climato-AAAA-MM.html, climato-AAAA.html)
-  $livejson_period.p24h …  JSON : pages de détail (24 h, 7, 30, 365 et 730 jours)
+  $livejson_history        JSON: series of the last 24 h + extremes and totals of the day
+  $livejson_config         JSON: page configuration (MQTT, parameters, forecasts…)
+  $livejson_config_inline  same, ready to be embedded in a <script> (index.html.tmpl)
+  $livejson_forecast       JSON: Open-Meteo forecasts of several models (in-memory cache,
+                           1 h by default)
+  $livejson_meteogram      JSON: multi-model Open-Meteo meteogram (ground and pressure levels)
+  $livejson_ensembles      JSON: Open-Meteo ensemble forecasts (members of each model)
+  $livejson_reanalysis     JSON: climate analysis (ERA5 reanalysis of Open-Meteo, data/reanalysis.json)
+  $livejson_climate        JSON: "this day / this month over the years"
+  $livejson_extremes       JSON: station records ("Extremes" page)
+  $livejson_astro          JSON: sun and moon of the day (weewx almanac)
+  $livejson_day, $livejson_span : archive data (archive/day-YYYY-MM-DD.json,
+                           month-YYYY-MM.json, year-YYYY.json: SummaryByDay / Month / Year),
+                           shown by the page archive.html (archview.js)
+  $livejson_climato, $livejson_climato_year : monthly and yearly climatological tables
+                           (archive/climato-YYYY-MM.json, climato-YYYY.json)
+  $livejson_noaa_month, $livejson_noaa_year : NOAA reports (text, NOAA/NOAA-YYYY[-MM].txt);
+  $livejson_noaa_index : period covered (page noaa.html)
+  $livejson_period.p24h …  JSON: detail pages (24 h, 7, 30, 365 and 730 days)
   $livejson_params, $livejson_station, $livejson_logo, $livejson_hardware,
-  $livejson_dash_order, $livejson_dash_profiles, $livejson_refresh, $livejson_fc_days : valeurs pour les gabarits
-                           HTML (index.html.tmpl, pages d'archives)
-  $livejson_tz             fuseau horaire de la station, chaîne JSON (wxtime.js.tmpl)
-  $livejson_units          unités d'affichage par défaut, objet JSON (wxtime.js.tmpl)
-  $livejson_admin          empreinte du mot de passe admin, chaîne JSON ou null (wxtime.js.tmpl)
-  $livejson_appearance     mode et thème de couleurs par défaut, objet JSON (theme.js.tmpl)
-  $livejson_i18n           script des textes de la langue choisie (i18n.js.tmpl)
-  $livejson_lang, $livejson_months, $lt("Contexte", "clé", nom=valeur) : langue de la page,
-                           noms des mois et textes échappés pour le HTML (gabarits)
+  $livejson_dash_order, $livejson_dash_profiles, $livejson_refresh, $livejson_fc_days : values for the
+                           HTML templates (index.html.tmpl, archive.html.tmpl)
+  $livejson_tz             station time zone, JSON string (wxtime.js.tmpl)
+  $livejson_units          default display units, JSON object (wxtime.js.tmpl)
+  $livejson_admin          hash of the admin password, JSON string or null (wxtime.js.tmpl)
+  $livejson_appearance     default mode and colour theme, JSON object (theme.js.tmpl)
+  $livejson_i18n           script with the texts of the chosen language (i18n.js.tmpl)
+  $livejson_lang, $livejson_months, $lt("Context", "key", name=value) : page language,
+                           month names and texts escaped for HTML (templates)
 
-Textes : fichier skins/WeewxLive/lang/<langue>.conf, choisi par l'option « lang » du rapport
-(skin.conf : lang = fr ; à changer dans weewx.conf [StdReport] [[WeewxLive]]) et fusionné par
-weewx dans la configuration du skin ([Texts], [Labels] [[Generic]], [Almanac]).
+Texts: file skins/WeewxLive/lang/<language>.conf, chosen by the "lang" option of the report
+(skin.conf: lang = fr; to be changed in weewx.conf [StdReport] [[WeewxLive]]) and merged by
+weewx into the skin configuration ([Texts], [Labels] [[Generic]], [Almanac]).
 
-Le générateur LiveCheetahGenerator applique l'option [[archives]] (types de pages
-d'archives produits, nombre de pages « jour »).
+The generator LiveCheetahGenerator applies the [[archives]] option (archive types produced,
+number of "day" archives, compression). The service LiveArchiveService (report_services,
+added by the installer) produces the past periods of the archives and NOAA reports in the
+background: the report then only produces the current period.
 
-Les fichiers sont régénérés par weewx à chaque période d'archive (ou selon stale_age),
-puis envoyés sur le serveur web public par le rapport FTP/RSYNC habituel de weewx : le
-serveur weewx n'a pas besoin d'être joignable depuis internet.
+The files are regenerated by weewx at each archive period (or according to stale_age),
+then uploaded to the public web server by the usual weewx FTP/RSYNC report: the weewx
+server does not need to be reachable from the internet.
 
-Les valeurs sont converties en °C, km/h, mm, mm/h, hPa, W/m², %… quel que soit le système
-d'unités de la base (paramètres standard et groupes d'unités de GROUP_TARGET ; les autres
-mesures sont publiées dans l'unité de la base).
+Values are converted to °C, km/h, mm, mm/h, hPa, W/m², %… whatever the unit system of the
+database (standard parameters and unit groups of GROUP_TARGET; other measurements are
+published in the database unit).
 """
 
 import bisect
 import calendar
 import datetime
+import gzip
 import hashlib
 import html
 import json
@@ -59,6 +63,7 @@ import logging
 import math
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -73,11 +78,11 @@ from weeutil.config import accumulateLeaves
 from weeutil.weeutil import TimeSpan, archiveDaySpan, to_bool
 
 try:
-    from weeutil.weeutil import getFileName          # weewx 5.4 et suivants
-except ImportError:                                  # weewx 4 et 5.0 à 5.3
+    from weeutil.weeutil import getFileName          # weewx 5.4 and later
+except ImportError:                                  # weewx 4 and 5.0 to 5.3
     def getFileName(template, timestamp):
-        """Nom du fichier produit par un gabarit (copie de weeutil.weeutil.getFileName) :
-        YYYY, MM, WW, DD et formats strftime remplacés, « .tmpl » retiré."""
+        """Name of the file produced by a template (copy of weeutil.weeutil.getFileName):
+        YYYY, MM, WW, DD and strftime formats replaced, ".tmpl" removed."""
         report_time = datetime.datetime.fromtimestamp(timestamp)
         filename = os.path.basename(template).replace(".tmpl", "")
         if "YYYY" in filename or "MM" in filename or "DD" in filename or "WW" in filename:
@@ -89,19 +94,19 @@ except ImportError:                                  # weewx 4 et 5.0 à 5.3
 
 log = logging.getLogger(__name__)
 
-VERSION = "1.42"
+VERSION = "1.43"
 
-# Périodes des pages de détail : nom -> (nombre de jours civils, résolution des séries)
+# Periods of the detail pages: name -> (number of calendar days, resolution of the series)
 PERIODS = {
-    "24h": (1, "raw"),      # 24 h glissantes, enregistrements d'archive bruts
-    "7d": (7, "archive"),   # 7 jours civils (aujourd'hui inclus), enregistrements d'archive
-                            # bruts (et statistiques journalières de la période)
-    "30d": (30, "day"),     # 30 jours, agrégats journaliers (résumés journaliers weewx)
-    "365d": (365, "day"),   # 365 jours, agrégats journaliers
-    "730d": (730, "day"),   # 730 jours (2 ans), agrégats journaliers
+    "24h": (1, "raw"),      # rolling 24 h, raw archive records
+    "7d": (7, "archive"),   # 7 calendar days (today included), raw archive
+                            # records (and daily statistics of the period)
+    "30d": (30, "day"),     # 30 days, daily aggregates (weewx daily summaries)
+    "365d": (365, "day"),   # 365 days, daily aggregates
+    "730d": (730, "day"),   # 730 days (2 years), daily aggregates
 }
 
-# Statistiques sur la période : (observation, agrégats)
+# Statistics over the period: (observation, aggregates)
 PERIOD_AGGREGATES = (
     ("outTemp", ("min", "max", "avg")),
     ("outHumidity", ("min", "max", "avg")),
@@ -111,7 +116,7 @@ PERIOD_AGGREGATES = (
     ("rainRate", ("max",)),
 )
 
-# Séries agrégées : observation -> agrégats (horaires ou journaliers)
+# Aggregated series: observation -> aggregates (hourly or daily)
 SERIES_AGGREGATES = {
     "outTemp": ("min", "max", "avg"),
     "outHumidity": ("min", "max", "avg"),
@@ -121,12 +126,12 @@ SERIES_AGGREGATES = {
     "rain": ("sum",),
 }
 
-# Seuils des comptages journaliers
+# Thresholds of the daily counts
 FROST_C = 0.0
 HOT_C = 25.0
-RAIN_DAY_MM = 0.2      # mm (valeur incluse) : jour de pluie
+RAIN_DAY_MM = 0.2      # mm (value included): rain day
 
-# observation weewx -> unité cible
+# weewx observation -> target unit
 TARGET = {
     "outTemp": "degree_C",
     "outHumidity": "percent",
@@ -143,7 +148,7 @@ UNIT_LABELS = {
     "windGust": "km/h", "windDir": "°", "rain": "mm", "rainRate": "mm/h",
 }
 
-# Extrêmes du jour : (observation, agrégats)
+# Extremes of the day: (observation, aggregates)
 DAY_AGGREGATES = (
     ("outTemp", ("min", "max")),
     ("outHumidity", ("min", "max")),
@@ -155,11 +160,11 @@ DAY_AGGREGATES = (
 
 
 # ----------------------------------------------------------------------
-# Paramètres affichés (skin.conf : [LiveJSON] [[parameters]])
+# Displayed parameters (skin.conf: [LiveJSON] [[parameters]])
 # ----------------------------------------------------------------------
-# Paramètres « standard » : panneaux spécialisés (vent + rafales, pluie + cumul, etc.).
-# id : (titre de secours, colonne SQLite, clé MQTT, agrégat par défaut, clé interne des données) ;
-# titre affiché : option « title », sinon [Labels] [[Generic]] du fichier de langue
+# "Standard" parameters: specialised panels (wind + gusts, rain + total, etc.).
+# id: (fallback title, SQLite column, MQTT key, default aggregate, internal data key);
+# displayed title: option "title", otherwise [Labels] [[Generic]] of the language file
 BUILTIN_PARAMS = {
     "outTemp": ("Temperature", "outTemp", "outTemp", "min-max", "outTemp"),
     "wind": ("Wind", "windSpeed", "windSpeed", "min-max", "windSpeed"),
@@ -169,22 +174,22 @@ BUILTIN_PARAMS = {
     "barometer": ("Pressure", "barometer", "barometer", "min-max", "barometer"),
 }
 AGGREGATES = ("min-max", "max", "sum")
-GROUP_AGGREGATES = ("min-max", "max")       # agrégats possibles d'un panneau groupé
-# couleurs des courbes d'un panneau groupé (palette catégorielle, dans cet ordre)
+GROUP_AGGREGATES = ("min-max", "max")       # possible aggregates of a grouped panel
+# curve colours of a grouped panel (categorical palette, in this order)
 GROUP_PALETTE = ("--wind", "--temp", "--hum", "--sun", "--press")
 
-# noms de secours (anglais) si le fichier de langue n'en fournit pas ([Texts] [[Locale]], [Almanac])
+# fallback names (English) if the language file does not provide them ([Texts] [[Locale]], [Almanac])
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September",
           "October", "November", "December")
 
-# Phases de la lune (index weewx 0 à 7)
+# Moon phases (weewx index 0 to 7)
 MOON_PHASES = ("New moon", "Waxing crescent", "First quarter", "Waxing gibbous",
                "Full moon", "Waning gibbous", "Last quarter", "Waning crescent")
 DIRECTIONS = ("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW",
               "NW", "NNW", "N/A")
 
-# groupe d'unités weewx -> (unité cible, libellé affiché)
+# weewx unit group -> (target unit, displayed label)
 GROUP_TARGET = {
     "group_temperature": ("degree_C", "°C"),
     "group_speed": ("km_per_hour", "km/h"),
@@ -203,22 +208,22 @@ GROUP_TARGET = {
     "group_altitude": ("meter", "m"),
     "group_volt": ("volt", "V"),
     "group_fraction": ("ppm", "ppm"),
-    "group_interval": ("hour", "h"),      # durées en minutes (ex. interval)
-    "group_deltatime": ("hour", "h"),     # durées en secondes (ex. sunshineDur, rainDur)
+    "group_interval": ("hour", "h"),      # durations in minutes (e.g. interval)
+    "group_deltatime": ("hour", "h"),     # durations in seconds (e.g. sunshineDur, rainDur)
     "group_pressurerate": ("mbar_per_hour", "hPa/h"),
     "group_length": ("cm", "cm"),
-    "group_degree_day": ("degree_C_day", "°C·d"),     # libellé traduit ([[Units]])
+    "group_degree_day": ("degree_C_day", "°C·d"),     # translated label ([[Units]])
     "group_energy": ("watt_hour", "Wh"),
 }
 
-COLOR_RE = re.compile(r"^--[A-Za-z0-9_-]+$")    # couleur = nom de variable CSS (ex. --temp)
+COLOR_RE = re.compile(r"^--[A-Za-z0-9_-]+$")    # colour = CSS variable name (e.g. --temp)
 
 
 TZ_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_+-]*(?:/[A-Za-z0-9_+-]+)*$")
 
 
 def _valid_tz(name):
-    """Vrai si « name » est un fuseau IANA connu (non vérifiable avant Python 3.9 : accepté)."""
+    """True if "name" is a known IANA time zone (cannot be checked before Python 3.9: accepted)."""
     if not TZ_NAME_RE.match(name):
         return False
     try:
@@ -233,16 +238,16 @@ def _valid_tz(name):
 
 
 def _station_tz(value=None):
-    """Fuseau horaire IANA de la station (ex. « Europe/Paris »).
+    """IANA time zone of the station (e.g. "Europe/Paris").
 
-    weewx compte les jours, mois et années en heure locale du système : les pages affichent
-    cette même heure, quel que soit le fuseau du visiteur. Ordre : option [LiveJSON]
-    timezone, variable TZ, /etc/timezone, lien /etc/localtime ; à défaut, heure fixe du
-    moment (Etc/GMT±N, sans changement d'heure) ou None (fuseau du navigateur)."""
+    weewx counts days, months and years in the local time of the system: the pages show
+    that same time, whatever the visitor's time zone. Order: option [LiveJSON]
+    timezone, TZ variable, /etc/timezone, /etc/localtime link; failing that, the current
+    fixed offset (Etc/GMT±N, no daylight saving) or None (browser time zone)."""
     env = os.environ.get("TZ", "").lstrip(":")
     cands = [("timezone", str(value or "").strip()), ("TZ", env)]
-    # TZ définie (même au format POSIX, ex. CET-1CEST) : c'est elle que suit weewx, les
-    # fichiers du système ne s'appliquent pas
+    # TZ set (even in POSIX format, e.g. CET-1CEST): weewx follows it, the system
+    # files do not apply
     if not env:
         try:
             with open("/etc/timezone") as f:
@@ -261,7 +266,7 @@ def _station_tz(value=None):
     if off == 0:
         return "UTC"
     if off % 3600 == 0:
-        # convention POSIX des noms Etc/ : signe inversé (Etc/GMT-1 = UTC+1)
+        # POSIX convention of the Etc/ names: inverted sign (Etc/GMT-1 = UTC+1)
         log.info("livejson: time zone not found, using fixed offset UTC%+d", off // 3600)
         return "Etc/GMT%+d" % (-off // 3600)
     log.error("livejson: time zone not found (timezone option): using browser time")
@@ -269,7 +274,7 @@ def _station_tz(value=None):
 
 
 def _int(v, default, lo=None, hi=None):
-    """Entier tolérant (valeur absente, « None », texte invalide -> défaut), borné."""
+    """Tolerant integer (missing value, "None", invalid text -> default), bounded."""
     try:
         r = int(float(v)) if v not in (None, "", "None") else default
     except (TypeError, ValueError):
@@ -282,7 +287,7 @@ def _int(v, default, lo=None, hi=None):
 
 
 def _color(c, default):
-    """Couleur d'un paramètre : nom de variable CSS uniquement (sécurité du HTML généré)."""
+    """Colour of a parameter: CSS variable name only (safety of the generated HTML)."""
     c = str(c or "").strip()
     if c and not COLOR_RE.match(c):
         log.error("livejson: color '%s' ignored (expected: CSS variable, e.g. --temp)", c)
@@ -290,12 +295,12 @@ def _color(c, default):
     return c or default
 
 
-# groupes convertis dans le navigateur (unités d'affichage : [[units]] et choix du visiteur) :
-# publiés toujours dans l'unité de GROUP_TARGET (métrique), [[unit_groups]] / units refusés
+# groups converted in the browser (display units: [[units]] and visitor's choice):
+# always published in the GROUP_TARGET unit (metric), [[unit_groups]] / units refused
 BROWSER_GROUPS = ("group_temperature", "group_speed", "group_speed2", "group_rain", "group_rainrate",
                   "group_pressure", "group_altitude", "group_length")
 
-# unité weewx -> libellé affiché (unités publiables par [[unit_groups]] ou l'option units)
+# weewx unit -> displayed label (units that can be published by [[unit_groups]] or the units option)
 UNIT_SYMBOLS = {
     "watt_per_meter_squared": "W/m²", "kilowatt_per_meter_squared": "kW/m²", "percent": "%",
     "km": "km", "mile": "mi", "meter": "m", "foot": "ft", "cm": "cm", "mm": "mm", "inch": "in",
@@ -311,7 +316,7 @@ UNIT_SYMBOLS = {
 
 
 def _unit_label(unit, L=None):
-    """Libellé d'une unité weewx (°C·d, °F·d, d : traduits par [[Units]])."""
+    """Label of a weewx unit (°C·d, °F·d, d: translated by [[Units]])."""
     label = UNIT_SYMBOLS.get(unit, unit)
     if L is not None and label in ("°C·d", "°F·d", "d"):
         label = L("Units", label)
@@ -319,9 +324,9 @@ def _unit_label(unit, L=None):
 
 
 def _unit_groups(opts):
-    """[[unit_groups]] : unité de publication par groupe weewx ({groupe: unité}), options
-    invalides ignorées (groupe inconnu, groupe converti dans le navigateur, unité étrangère
-    au groupe)."""
+    """[[unit_groups]]: publication unit per weewx group ({group: unit}), invalid options
+    ignored (unknown group, group converted in the browser, unit foreign to the
+    group)."""
     sec = opts.get("unit_groups", {}) or {}
     out = {}
     for g, u in sec.items():
@@ -332,8 +337,8 @@ def _unit_groups(opts):
 
 
 def _check_unit(group, unit, where):
-    """Vrai si « unit » est une unité de publication possible pour « group » (sinon : erreur
-    dans le journal de weewx)."""
+    """True if "unit" is a possible publication unit for "group" (otherwise: error in the
+    weewx log)."""
     if group in BROWSER_GROUPS:
         log.error("livejson: %s = %s: group converted in the browser, unit set by "
                   "[[units]] (ignored)", where, unit)
@@ -354,10 +359,10 @@ def _check_unit(group, unit, where):
 
 
 def _unit_info(column, L=None, groups=None, units=None, where=""):
-    """(unité cible, libellé, décimales par défaut) d'une colonne, d'après son groupe d'unités
-    weewx ; unité cible None si le groupe est inconnu (valeurs publiées sans conversion).
-    groups : [[unit_groups]] ({groupe: unité}) ; units : option « units » du paramètre
-    (unité weewx, prioritaire)."""
+    """(target unit, label, default decimals) of a column, from its weewx unit group;
+    target unit None if the group is unknown (values published without conversion).
+    groups: [[unit_groups]] ({group: unit}); units: "units" option of the parameter
+    (weewx unit, takes precedence)."""
     group = weewx.units.obs_group_dict.get(column)
     target, label = GROUP_TARGET.get(group, (None, ""))
     if L is not None and label == "°C·d":
@@ -378,38 +383,42 @@ def _unit_info(column, L=None, groups=None, units=None, where=""):
 
 
 def _archive_options(opts):
-    """[LiveJSON] [[archives]] : pages d'archives (jour, mois, année). Compatibilité avec
-    l'ancienne section [[day_pages]] (enable, days)."""
+    """[LiveJSON] [[archives]]: archives (day, month, year). Compatibility with the old
+    [[day_pages]] section (enable, days)."""
     old = opts.get("day_pages", {})
     a = opts.get("archives", {})
     return {
         "day": to_bool(a.get("day", old.get("enable", True))),
-        "days": _int(a.get("days", old.get("days")), 0, 0, 100000),     # 0 = toutes (défaut)
+        "days": _int(a.get("days", old.get("days")), 0, 0, 100000),     # 0 = all (default)
         "month": to_bool(a.get("month", True)),
         "year": to_bool(a.get("year", True)),
-        "climato": to_bool(a.get("climato", True)),    # tableaux climatologiques mensuels et annuels
-        "noaa": to_bool(a.get("noaa", True)),          # rapports NOAA (texte), mensuels et annuels
-        # méthode des tableaux climatologiques : civil (journées de 0 h à 24 h, résumés
-        # journaliers) ou omm (fenêtres UTC de l'OMM / Météo-France, enregistrements d'archive)
+        "climato": to_bool(a.get("climato", True)),    # monthly and yearly climatological tables
+        "noaa": to_bool(a.get("noaa", True)),          # NOAA reports (text), monthly and yearly
+        # compressed archive data (archive/*.json.gz, the .json staying empty as a marker)
+        "compress": to_bool(a.get("compress", False)),
+        # filling service (LiveArchiveService): pause between two files (s)
+        "fill_pause": max(0.0, min(60.0, _to_float(a.get("fill_pause"), 1.0))),
+        # method of the climatological tables: civil (days from 0:00 to 24:00, daily
+        # summaries) or omm (UTC windows of the WMO / Météo-France, archive records)
         "climato_method": "omm" if str(a.get("climato_method", "civil")).strip().lower() in ("omm", "wmo") else "civil",
     }
 
 
 def _parse_params(opts, L):
-    """Liste ordonnée des paramètres à afficher, d'après [[parameters]] (sinon : les 6 standard).
+    """Ordered list of the parameters to display, from [[parameters]] (otherwise: the 6 standard ones).
 
-    Une sous-section contenant elle-même des sous-sections décrit un panneau groupé
-    (plusieurs mesures dans un même panneau, ex. particules PM1 / PM2.5 / PM10) :
-    l'entrée renvoyée a type = "group" et la liste de ses mesures dans « members ».
-    L : textes de la langue (_Lang) : titres par défaut, sous-titre « cumul du jour »."""
+    A subsection that itself contains subsections describes a grouped panel
+    (several measurements in one panel, e.g. particles PM1 / PM2.5 / PM10):
+    the returned entry has type = "group" and the list of its measurements in "members".
+    L: texts of the language (_Lang): default titles, "total of the day" subtitle."""
     section = opts.get("parameters")
     ids = list(section.sections) if section is not None and section.sections else list(BUILTIN_PARAMS)
     ids = _apply_order(ids, section.get("order") if section is not None else None)
     out = []
-    palette = ("--press", "--hum", "--sun", "--temp", "--wind")   # couleurs des paramètres ajoutés
+    palette = ("--press", "--hum", "--sun", "--temp", "--wind")   # colours of the added parameters
     n_generic = 0
     seen = set()
-    groups = _unit_groups(opts)          # [[unit_groups]] : unités de publication par groupe
+    groups = _unit_groups(opts)          # [[unit_groups]]: publication units per group
     for pid in ids:
         sec = section[pid] if section is not None and pid in section else None
         conf = {k: sec[k] for k in sec.scalars} if sec is not None else {}
@@ -428,7 +437,7 @@ def _parse_params(opts, L):
         if b is None and agg not in AGGREGATES:
             log.error("livejson: unknown aggregate '%s' for %s (min-max, max, sum)", agg, pid)
             agg = "min-max"
-        # panneau spécialisé si paramètre standard avec son agrégat d'origine
+        # specialised panel if standard parameter with its original aggregate
         builtin = b is not None and agg == b[3]
         key = b[4] if builtin else pid
         if key in seen or pid in seen:
@@ -450,25 +459,25 @@ def _parse_params(opts, L):
             "decimals": _int(conf.get("decimals"), decimals, 0, 4),
             "color": color,
             "hint": conf.get("hint", L("Panels", "today's total") if agg == "sum" and not builtin else ""),
-            # admin = true : affiché seulement en mode admin ([[admin]] password)
+            # admin = true: shown only in admin mode ([[admin]] password)
             "admin": to_bool(conf.get("admin", False)),
-            # panneau Température : point de rosée (valeur et courbe), calculé dans le
-            # navigateur à partir de la température et de l'humidité (dewpoint = false : masqué)
+            # Temperature panel: dew point (value and curve), computed in the
+            # browser from the temperature and the humidity (dewpoint = false: hidden)
             "dewpoint": builtin and key == "outTemp" and to_bool(conf.get("dewpoint", True)),
             "dewpoint_title": L.label("dewpoint", "Dew point"),
         })
     return out
 
 
-ADMIN_SALT = "weewx-live:"     # préfixe du mot de passe avant le calcul de l'empreinte
+ADMIN_SALT = "weewx-live:"     # prefix of the password before computing the hash
 
 
 def _admin_hash(opts, params):
-    """[[admin]] password : empreinte SHA-256 (hexadécimal) de ADMIN_SALT + mot de passe,
-    publiée dans wxtime.js à la place du mot de passe ; None si aucun mot de passe."""
+    """[[admin]] password: SHA-256 hash (hexadecimal) of ADMIN_SALT + password,
+    published in wxtime.js instead of the password; None if there is no password."""
     adm = opts.get("admin", {}) or {}
     pw = adm.get("password", "")
-    if isinstance(pw, (list, tuple)):         # configobj : virgules -> liste
+    if isinstance(pw, (list, tuple)):         # configobj: commas -> list
         pw = ",".join(str(x) for x in pw)
     pw = str(pw or "")
     n_admin = [p["id"] for p in params if p.get("admin")]
@@ -481,9 +490,9 @@ def _admin_hash(opts, params):
 
 
 def _apply_order(ids, order):
-    """Option « order » de [[parameters]] : identifiants listés d'abord, dans cet ordre,
-    puis les autres dans l'ordre des sous-sections. Permet de réordonner depuis weewx.conf,
-    où les sections ajoutées se placent après celles de skin.conf."""
+    """Option "order" of [[parameters]]: identifiers listed first, in this order, then
+    the others in the order of the subsections. Allows reordering from weewx.conf, where
+    the added sections come after those of skin.conf."""
     if not order:
         return ids
     if isinstance(order, str):
@@ -500,7 +509,7 @@ def _apply_order(ids, order):
 
 
 def _parse_group(gid, sec, conf, seen, L, groups=None):
-    """Panneau groupé : [[[gid]]] (titre, agrégat, unité…) + une sous-section par mesure."""
+    """Grouped panel: [[[gid]]] (title, aggregate, unit…) + one subsection per measurement."""
     if gid in seen:
         log.error("livejson: identifier %s defined twice, group ignored", gid)
         return None
@@ -550,8 +559,8 @@ def _round(v, nd=2):
 
 
 def _convert(vt, obs, target=None):
-    """Convertit un ValueTuple (scalaire ou liste) vers l'unité cible de « obs »
-    (target : table clé -> unité, par défaut TARGET)."""
+    """Converts a ValueTuple (scalar or list) to the target unit of "obs"
+    (target: key -> unit table, TARGET by default)."""
     if vt is None or vt.value is None:
         return vt
     unit = (target if target is not None else TARGET).get(obs)
@@ -560,7 +569,7 @@ def _convert(vt, obs, target=None):
     try:
         return weewx.units.convert(vt, unit)
     except KeyError:
-        # unité inconnue du groupe : on laisse telle quelle
+        # unit unknown to the group: left as is
         return vt
 
 
@@ -571,13 +580,13 @@ def _to_float(v, default=None):
         return default
 
 
-# libellés des couches EUMETSAT connues ([Texts] [[Maps]]), si [[satellite]] layers n'en donne pas
+# labels of the known EUMETSAT layers ([Texts] [[Maps]]), if [[satellite]] layers gives none
 LAYER_LABELS = {"mtg_fd:ir105_hrfi": "Infrared", "mtg_fd:rgb_truecolour": "True colour"}
 
 
 def _layers(spec, L=None):
-    """'nom|libellé, nom2|libellé2' (chaîne ou liste configobj) -> [{name, label}] ; sans
-    libellé : libellé traduit d'une couche connue (LAYER_LABELS), sinon le nom."""
+    """'name|label, name2|label2' (string or configobj list) -> [{name, label}]; without a
+    label: translated label of a known layer (LAYER_LABELS), otherwise the name."""
     if isinstance(spec, str):
         spec = spec.split(",")
     out = []
@@ -594,14 +603,14 @@ def _layers(spec, L=None):
 
 
 # ----------------------------------------------------------------------
-# Page « Webcam » ([[webcam]])
+# "Webcam" page ([[webcam]])
 # ----------------------------------------------------------------------
 WEBCAM_VIDEO_EXT = (".mp4", ".m4v", ".webm", ".mov", ".ogv")
 WEBCAM_IMAGE_EXT = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif")
 
 
 def _media_url(src):
-    """Adresse d'une image ou d'une vidéo : http(s), chemin absolu ou relatif ; None sinon."""
+    """Address of an image or a video: http(s), absolute or relative path; None otherwise."""
     src = str(src or "").strip()
     if not src:
         return None
@@ -612,8 +621,8 @@ def _media_url(src):
 
 
 def _webcam(opts):
-    """[[webcam]] : une sous-section par image ou vidéo, dans l'ordre d'affichage
-    (title, url, type = image | video, sinon déduit de l'extension, admin, refresh)."""
+    """[[webcam]]: one subsection per image or video, in display order
+    (title, url, type = image | video, otherwise deduced from the extension, admin, refresh)."""
     sec = opts.get("webcam", {}) or {}
     refresh = _int(sec.get("refresh"), 60, 0, 86400)
     items = []
@@ -637,7 +646,7 @@ def _webcam(opts):
             "id": wid, "title": str(w.get("title", wid) or wid), "url": url, "type": kind,
             "caption": str(w.get("caption", "") or ""),
             "admin": to_bool(w.get("admin", False)),
-            # images : rechargement (s, 0 = jamais) ; vidéos : lecture automatique (muette)
+            # images: reload (s, 0 = never); videos: automatic playback (muted)
             "refresh": _int(w.get("refresh"), refresh, 0, 86400),
             "autoplay": to_bool(w.get("autoplay", False)),
         })
@@ -646,8 +655,8 @@ def _webcam(opts):
 
 
 def _model_names(opts):
-    """[[model_names]] : noms des modèles Open-Meteo dans les listes (prévisions du tableau de
-    bord, météogramme, ensembles), une ligne par modèle : identifiant = nom affiché."""
+    """[[model_names]]: names of the Open-Meteo models in the lists (dashboard forecasts,
+    meteogram, ensembles), one line per model: identifier = displayed name."""
     sec = opts.get("model_names", {}) or {}
     out = {}
     for k in sec.keys():
@@ -662,18 +671,18 @@ def _model_names(opts):
 
 
 def _about(opts):
-    """[[about]] : menu « À propos » (désactivé par défaut) ouvrant la page d'information du
-    site (about.html, exemple livré avec le skin, à adapter ; ou une autre page : page = …)."""
+    """[[about]]: "About" menu (disabled by default) opening the site information page
+    (about.html, example shipped with the skin, to adapt; or another page: page = …)."""
     sec = opts.get("about", {}) or {}
     page = _media_url(sec.get("page", "about.html")) or "about.html"
     return {"enable": to_bool(sec.get("enable", False)), "page": page}
 
 
 def _footer(opts):
-    """[[footer]] : pied de page commun à toutes les pages (nav.js) : nom de la station,
-    logiciel weewx et sa version, clause de non-responsabilité (titre, paragraphes
-    disclaimer_1, disclaimer_2… dans l'ordre de leur numéro, avertissement final), copyright
-    et adresse de contact. Textes de l'administrateur, affichés tels quels (sans HTML)."""
+    """[[footer]]: footer common to all pages (nav.js): station name, weewx software and
+    its version, disclaimer (title, paragraphs disclaimer_1, disclaimer_2… in the order of
+    their number, final notice), copyright and contact address. Texts of the
+    administrator, shown as is (no HTML)."""
     sec = opts.get("footer", {}) or {}
     txt = lambda k: str(sec.get(k, "") or "").strip()
     paras = []
@@ -690,7 +699,7 @@ def _footer(opts):
         "station": txt("station"),
         "software": to_bool(sec.get("software", True)),
         "weewx_version": str(getattr(weewx, "__version__", "") or ""),
-        # version de weewx-live (dernière ligne du pied de page, lien vers le projet)
+        # weewx-live version (last line of the footer, link to the project)
         "skin_version": VERSION,
         "disclaimer_title": txt("disclaimer_title"),
         "disclaimers": [p for _n, p in sorted(paras)],
@@ -702,13 +711,13 @@ def _footer(opts):
 
 
 # ----------------------------------------------------------------------
-# Vigilance météo MeteoAlarm (EUMETNET) : avertissements des services météorologiques
-# nationaux, flux JSON par pays (https://feeds.meteoalarm.org/api/v1/warnings/feeds-<pays>).
-# Un téléchargement par pays et par période de cache (5 min par défaut), en mémoire du
-# processus weewxd ; en cas d'échec, la copie précédente est conservée.
+# MeteoAlarm weather warnings (EUMETNET): warnings of the national weather services,
+# JSON feed per country (https://feeds.meteoalarm.org/api/v1/warnings/feeds-<country>).
+# One download per country and per cache period (5 min by default), in the memory of the
+# weewxd process; on failure, the previous copy is kept.
 # ----------------------------------------------------------------------
 METEOALARM_URL = "https://feeds.meteoalarm.org/api/v1/warnings/feeds-%s"
-# codes ISO acceptés pour l'option country (sinon : nom anglais du flux, ex. united-kingdom)
+# ISO codes accepted for the country option (otherwise: English name of the feed, e.g. united-kingdom)
 METEOALARM_COUNTRIES = {
     "at": "austria", "be": "belgium", "ba": "bosnia-herzegovina", "bg": "bulgaria",
     "hr": "croatia", "cy": "cyprus", "cz": "czechia", "dk": "denmark", "ee": "estonia",
@@ -720,14 +729,14 @@ METEOALARM_COUNTRIES = {
     "es": "spain", "se": "sweden", "ch": "switzerland", "ua": "ukraine", "gb": "united-kingdom",
     "uk": "united-kingdom",
 }
-# types de phénomènes MeteoAlarm (paramètre CAP awareness_type « N; nom »)
+# MeteoAlarm phenomenon types (CAP parameter awareness_type "N; name")
 METEOALARM_TYPES = {1: "wind", 2: "snow-ice", 3: "thunderstorm", 4: "fog", 5: "high-temperature",
                     6: "low-temperature", 7: "coastal-event", 8: "forest-fire", 9: "avalanches",
                     10: "rain", 12: "flooding", 13: "rain-flood",
-                    # types propres à weewx-live (NWS, ECCC : pas d'équivalent MeteoAlarm)
+                    # types specific to weewx-live (NWS, ECCC: no MeteoAlarm equivalent)
                     14: "tornado", 15: "tropical-cyclone"}
-# type déduit du nom du phénomène quand awareness_type manque (ex. MétéoSuisse) : mots-clés
-# des textes anglais, allemands, français et italiens (le premier trouvé l'emporte)
+# type deduced from the phenomenon name when awareness_type is missing (e.g. MeteoSwiss): keywords
+# of the English, German, French and Italian texts (the first one found wins)
 METEOALARM_KEYWORDS = (
     (14, ("tornado", "tornade", "tromba")),
     (15, ("hurricane", "tropical storm", "tropical cyclone", "typhoon", "cyclone", "ouragan",
@@ -749,12 +758,12 @@ METEOALARM_KEYWORDS = (
     (1, ("wind", "storm", "dust", "sturm", "vent", "vento")),
 )
 _SEVERITY_LEVEL = {"minor": 1, "moderate": 2, "severe": 3, "extreme": 4}
-_MA_CACHE = {}   # URL -> (horodatage du téléchargement, données)
-_MA_FAIL = {}    # URL -> horodatage du dernier échec
+_MA_CACHE = {}   # URL -> (download timestamp, data)
+_MA_FAIL = {}    # URL -> timestamp of the last failure
 
 
 def _ma_fetch(url, timeout):
-    """Flux MeteoAlarm d'un pays -> (données, erreur)."""
+    """MeteoAlarm feed of a country -> (data, error)."""
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "weewx-live/%s" % VERSION,
                                                    "Accept": "application/json"})
@@ -775,7 +784,7 @@ def _ma_country(v):
 
 
 def _ma_time(s):
-    """Date CAP (ISO 8601 avec décalage) -> secondes epoch, ou None."""
+    """CAP date (ISO 8601 with offset) -> epoch seconds, or None."""
     if not s:
         return None
     try:
@@ -796,7 +805,7 @@ def _ma_params(info):
 
 
 def _ma_level_type(infos):
-    """Niveau (1 vert … 4 rouge) et type (METEOALARM_TYPES, 0 = autre) d'une alerte."""
+    """Level (1 green … 4 red) and type (METEOALARM_TYPES, 0 = other) of a warning."""
     level = typ = 0
     for info in infos:
         prm = _ma_params(info)
@@ -809,7 +818,7 @@ def _ma_level_type(infos):
     if not level:
         level = max([_SEVERITY_LEVEL.get(str(i.get("severity", "")).lower(), 0) for i in infos] or [0])
     if not typ:
-        # nom du phénomène, en anglais d'abord
+        # phenomenon name, English first
         names = [str(i.get("event", "")).lower() for i in sorted(
             infos, key=lambda i: not str(i.get("language", "")).lower().startswith("en"))]
         typ = _type_from_names(names)
@@ -817,7 +826,7 @@ def _ma_level_type(infos):
 
 
 def _type_from_names(names):
-    """Type de phénomène d'après des noms d'avertissement (mots-clés, en début de mot)."""
+    """Phenomenon type from warning names (keywords, at the start of a word)."""
     for t, words in METEOALARM_KEYWORDS:
         if any(re.search(r"(?<!\w)" + re.escape(w), n) for n in names for w in words):
             return t
@@ -855,8 +864,8 @@ def _point_in_poly(lat, lon, pts):
 
 
 def _ma_area_match(loc, area):
-    """La zone CAP « area » concerne-t-elle le lieu « loc » ? (code de région, nom de zone,
-    ou point dans un polygone)."""
+    """Does the CAP "area" concern the location "loc"? (region code, zone name, or point
+    inside a polygon)."""
     if loc["regions"]:
         codes = {str(g.get("value", "")).strip().upper() for g in (area.get("geocode") or [])
                  if isinstance(g, dict)}
@@ -871,9 +880,9 @@ def _ma_area_match(loc, area):
 
 
 def _meteoalarm(opts):
-    """[[meteoalarm]] : options et lieux suivis (une sous-section par lieu : title, source =
-    meteoalarm (défaut), nws (États-Unis) ou eccc (Canada), country (MeteoAlarm), region =
-    codes de zone (EMMA_ID, NUTS3… ; zones NWS), area = noms de zone, latitude / longitude)."""
+    """[[meteoalarm]]: options and followed locations (one subsection per location: title,
+    source = meteoalarm (default), nws (United States) or eccc (Canada), country (MeteoAlarm),
+    region = zone codes (EMMA_ID, NUTS3…; NWS zones), area = zone names, latitude / longitude)."""
     sec = opts.get("meteoalarm", {}) or {}
     locs = []
     for lid in getattr(sec, "sections", []):
@@ -909,11 +918,11 @@ def _meteoalarm(opts):
 
 
 # ----------------------------------------------------------------------
-# Vigilance météo : autres sources que MeteoAlarm (option source d'un lieu de [[meteoalarm]])
-#   nws  : National Weather Service (États-Unis), https://api.weather.gov/alerts/active
-#          (GeoJSON, propriétés CAP ; requête par point ou par zone NWS)
-#   eccc : Environnement et Changement climatique Canada, collection « weather-alerts » de
-#          MSC GeoMet (https://api.weather.gc.ca, GeoJSON, une entité par région d'alerte)
+# Weather warnings: sources other than MeteoAlarm (source option of a [[meteoalarm]] location)
+#   nws  : National Weather Service (United States), https://api.weather.gov/alerts/active
+#          (GeoJSON, CAP properties; request by point or by NWS zone)
+#   eccc : Environment and Climate Change Canada, "weather-alerts" collection of
+#          MSC GeoMet (https://api.weather.gc.ca, GeoJSON, one feature per warning region)
 # ----------------------------------------------------------------------
 ALERT_SOURCES = ("meteoalarm", "nws", "eccc")
 NWS_URL = "https://api.weather.gov/alerts/active"
@@ -922,7 +931,7 @@ ECCC_LEVEL = {"yellow": 2, "orange": 3, "red": 4}
 
 
 def _json_fetch(url, timeout, accept="application/json"):
-    """Requête JSON (NWS, ECCC) -> (données, erreur). Le NWS exige un User-Agent identifiable."""
+    """JSON request (NWS, ECCC) -> (data, error). The NWS requires an identifiable User-Agent."""
     try:
         req = urllib.request.Request(url, headers={
             "User-Agent": "weewx-live/%s (https://github.com/Jterrettaz/WeewxLive)" % VERSION,
@@ -939,7 +948,7 @@ def _json_fetch(url, timeout, accept="application/json"):
 
 
 def _geojson_rings(geom):
-    """Contours extérieurs d'une géométrie GeoJSON (Polygon, MultiPolygon) en (lat, lon)."""
+    """Outer rings of a GeoJSON geometry (Polygon, MultiPolygon) as (lat, lon)."""
     if not isinstance(geom, dict):
         return []
     t, c = geom.get("type"), geom.get("coordinates") or []
@@ -956,8 +965,8 @@ def _geojson_rings(geom):
 
 
 def _nws_level(event, severity):
-    """Niveau (2 jaune, 3 orange, 4 rouge) d'une alerte NWS : gravité CAP, relevée d'après le
-    type de message (Advisory / Watch : jaune, Warning : orange, Emergency : rouge)."""
+    """Level (2 yellow, 3 orange, 4 red) of an NWS warning: CAP severity, raised according to
+    the message type (Advisory / Watch: yellow, Warning: orange, Emergency: red)."""
     lvl = _SEVERITY_LEVEL.get(str(severity or "").lower(), 0)
     e = str(event or "").lower()
     kw = 4 if "emergency" in e else 3 if "warning" in e else 2 if ("watch" in e or "advisory" in e) else 1
@@ -965,7 +974,7 @@ def _nws_level(event, severity):
 
 
 def _nws_text(s):
-    """Texte NWS : lignes coupées à ~70 caractères recollées, paragraphes et listes conservés."""
+    """NWS text: lines wrapped at ~70 characters joined again, paragraphs and lists kept."""
     s = str(s or "").replace("\r\n", "\n").strip()
     return re.sub(r"(?<=\S)\n(?=[^\n*\-•])", " ", s)
 
@@ -975,17 +984,17 @@ def _cap_first(s):
     return s[:1].upper() + s[1:]
 
 # ----------------------------------------------------------------------
-# Téléchargements Open-Meteo (prévisions, météogramme, ensembles)
+# Open-Meteo downloads (forecasts, meteogram, ensembles)
 # ----------------------------------------------------------------------
-# échéance refusée par Open-Meteo (erreur 400 : « … forecast_days … range from 0 to 4 »)
+# forecast length refused by Open-Meteo (error 400: "… forecast_days … range from 0 to 4")
 _DAYS_RANGE_RE = re.compile(r"(?i)forecast.?days.*?\b0\s*(?:to|-|…|\.\.)\s*(\d+)")
 
 
 def _om_fetch(url, timeout):
-    """Requête Open-Meteo -> (données, erreur, raison, échéance maximale) : en cas de succès
-    (données, None, "", None) ; en cas d'échec, données = None, erreur = message pour le
-    journal et le JSON, raison = texte de l'erreur Open-Meteo, échéance maximale = nombre de
-    jours annoncé par une erreur HTTP 400 sur forecast_days (sinon None)."""
+    """Open-Meteo request -> (data, error, reason, maximum length): on success
+    (data, None, "", None); on failure, data = None, error = message for the log and
+    the JSON, reason = text of the Open-Meteo error, maximum length = number of days
+    announced by an HTTP 400 error on forecast_days (otherwise None)."""
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "weewx-live/%s" % VERSION})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -994,7 +1003,7 @@ def _om_fetch(url, timeout):
             raise ValueError(data.get("reason", "erreur Open-Meteo"))
         return data, None, "", None
     except urllib.error.HTTPError as e:
-        # raison donnée par Open-Meteo ({"error": true, "reason": "…"})
+        # reason given by Open-Meteo ({"error": true, "reason": "…"})
         reason = ""
         try:
             reason = json.loads(e.read().decode("utf-8")).get("reason", "")
@@ -1008,37 +1017,37 @@ def _om_fetch(url, timeout):
 
 
 # ----------------------------------------------------------------------
-# Analyse climatique (page reanalysis.html, [[reanalysis]]) : valeurs journalières de
-# l'API historique d'Open-Meteo (réanalyse ERA5 depuis 1940), gardées sur disque ;
-# historique complet téléchargé une seule fois, puis seulement les « refresh_days » derniers
-# jours toutes les « cache » secondes (une requête de N jours compte pour environ N / 14
-# appels dans le quota gratuit d'Open-Meteo). Repris de weewx-meteosciez.
+# Climate analysis (page reanalysis.html, [[reanalysis]]): daily values of the
+# Open-Meteo historical API (ERA5 reanalysis since 1940), kept on disk; full
+# history downloaded only once, then only the last "refresh_days"
+# days every "cache" seconds (a request of N days counts for about N / 14
+# calls in the Open-Meteo free quota). Taken from weewx-meteosciez.
 # ----------------------------------------------------------------------
 REANALYSIS_URL = "https://archive-api.open-meteo.com/v1/archive"
-_RA_CACHE = {}       # chemin du fichier de cache -> données en mémoire
-_RA_FAIL = {}        # chemin -> horodatage du dernier échec (nouvel essai après FORECAST_RETRY)
+_RA_CACHE = {}       # cache file path -> data in memory
+_RA_FAIL = {}        # path -> timestamp of the last failure (new attempt after FORECAST_RETRY)
 
 
 def _ra_doy(m, d):
-    """Indice 0..364 d'un jour (29 février : celui du 28)."""
+    """Index 0..364 of a day (29 February: that of the 28th)."""
     if m == 2 and d == 29:
         d = 28
     return (datetime.date(2001, m, d) - datetime.date(2001, 1, 1)).days
 
 
 def _ra_stats(start, temps, rains, normal, last=None):
-    """Statistiques de la page à partir des séries journalières (start : date du premier
-    jour ; temps / rains : listes alignées, None = absent) : pour chaque année, pluie et
-    température du mois en cours (du 1er au jour J) et depuis le 1er janvier (au même
-    jour) ; normales journalières et mensuelles ; années extrêmes ; année en cours."""
+    """Page statistics from the daily series (start: date of the first day;
+    temps / rains: aligned lists, None = missing): for each year, rain and temperature
+    of the current month (from the 1st to day D) and since 1 January (to the same day);
+    daily and monthly normals; extreme years; current year."""
     n = len(temps)
-    # dernier jour avec les deux valeurs
+    # last day with both values
     li = max((i for i in range(n) if temps[i] is not None and rains[i] is not None), default=-1)
     if li < 0:
         return {"error": "no data"}
     lastd = start + datetime.timedelta(li)
     cy, M, D = lastd.year, lastd.month, lastd.day
-    by = {}                                   # année -> {(m, d): (t, p)}
+    by = {}                                   # year -> {(m, d): (t, p)}
     for i in range(li + 1):
         d = start + datetime.timedelta(i)
         by.setdefault(d.year, {})[(d.month, d.day)] = (temps[i], rains[i])
@@ -1063,7 +1072,7 @@ def _ra_stats(start, temps, rains, normal, last=None):
     for y in years:
         try:
             r, t = window(y, keys_between(y, M, 1, M, D))
-        except ValueError:                    # 29 février d'une année non bissextile
+        except ValueError:                    # 29 February of a non-leap year
             r, t = window(y, keys_between(y, M, 1, M, D - 1))
         mon_r.append(r); mon_t.append(t)
         try:
@@ -1072,8 +1081,8 @@ def _ra_stats(start, temps, rains, normal, last=None):
             r, t = window(y, keys_between(y, 1, 1, M, D - 1))
         ytd_r.append(r); ytd_t.append(t)
 
-    # séries de 365 jours d'une année : température et cumul de pluie (29 février : pluie
-    # ajoutée au 28, température ignorée)
+    # 365-day series of a year: temperature and rain total (29 February: rain
+    # added to the 28th, temperature ignored)
     def year_series(y, upto=None):
         t = [None] * 365; p = [None] * 365
         for (m, d), (tv, pv) in by.get(y, {}).items():
@@ -1110,14 +1119,14 @@ def _ra_stats(start, temps, rains, normal, last=None):
             if tv: mon_temp[m].append(sum(tv) / len(tv))
     mean = lambda a: sum(a) / len(a) if a else None
     raw = [mean(a) for a in nt]
-    # normale journalière de température lissée (moyenne glissante centrée de 15 jours)
+    # smoothed daily temperature normal (15-day centred moving average)
     norm_t = []
     for k in range(365):
         w = [raw[(k + j) % 365] for j in range(-7, 8) if raw[(k + j) % 365] is not None]
         norm_t.append(round(sum(w) / len(w), 1) if w else None)
     norm_cum = [round(mean(a), 1) if a else None for a in nc]
-    # plage de toutes les années complètes : minimum et maximum de chaque jour (cumul de pluie,
-    # température moyenne)
+    # range of all the complete years: minimum and maximum of each day (rain total,
+    # mean temperature)
     et = [[] for _ in range(365)]; ec = [[] for _ in range(365)]
     for y in complete:
         t, cum, _p = year_series(y)
@@ -1128,7 +1137,7 @@ def _ra_stats(start, temps, rains, normal, last=None):
            "min_cum": [round(min(a), 1) if a else None for a in ec], "max_cum": [round(max(a), 1) if a else None for a in ec]}
 
     cur_t, cur_cum, _p = year_series(cy, upto=(M, D))
-    # années extrêmes (années complètes) : pluie annuelle, température moyenne annuelle
+    # extreme years (complete years): annual rain, annual mean temperature
     tot = {y: sum(v[1] for v in by[y].values() if v[1] is not None) for y in complete}
     avg = {}
     for y in complete:
@@ -1141,9 +1150,9 @@ def _ra_stats(start, temps, rains, normal, last=None):
     if avg:
         for name, y in (("cold", min(avg, key=avg.get)), ("warm", max(avg, key=avg.get))):
             ext[name] = {"year": y, "mean": round(avg[y], 2), "t": year_series(y)[0]}
-    # anomalie thermique annuelle : température moyenne de chaque année complète moins la
-    # moyenne de la période normale ; année en cours : du 1er janvier au dernier jour,
-    # comparée à la normale de la même période (moyenne « à ce jour » des années normales)
+    # annual temperature anomaly: mean temperature of each complete year minus the
+    # mean of the normal period; current year: from 1 January to the last day,
+    # compared with the normal of the same period ("to date" mean of the normal years)
     norm_avg = [avg[y] for y in norm_years if y in avg]
     n_ann = sum(norm_avg) / len(norm_avg) if norm_avg else None
     ytd_by = dict(zip(years, ytd_t))
@@ -1156,7 +1165,7 @@ def _ra_stats(start, temps, rains, normal, last=None):
                      "anomaly": round(ytd_by[cy] - sum(n_ytd) / len(n_ytd), 2)}
                     if ytd_by.get(cy) is not None and n_ytd else None),
     }
-    # mois de l'année en cours
+    # months of the current year
     cur_mon_r, cur_mon_t = [], []
     for m in range(1, 13):
         vals = [v for (mm, _d), v in by[cy].items() if mm == m]
@@ -1167,14 +1176,14 @@ def _ra_stats(start, temps, rains, normal, last=None):
         "first": years[0], "year": cy, "last": lastd.isoformat(), "month": M, "day": D,
         "normal": [norm_years[0], norm_years[-1]] if norm_years else None,
         "normal_years": len(norm_years),
-        # par année (même ordre que « years ») : mois en cours du 1er au jour J, et du
-        # 1er janvier au jour J
+        # per year (same order as "years"): current month from the 1st to day D, and from
+        # 1 January to day D
         "years": years,
         "period": {"rain": mon_r, "temp": mon_t},
         "ytd": {"rain": ytd_r, "temp": ytd_t},
-        # 365 jours (29 février ignoré) : normales, année en cours, années extrêmes
+        # 365 days (29 February ignored): normals, current year, extreme years
         "daily": dict({"normal_t": norm_t, "normal_cum": norm_cum, "t": cur_t, "cum": cur_cum}, **rng),
-        # années de la plage minimum – maximum
+        # years of the minimum – maximum range
         "range_years": [complete[0], complete[-1]] if complete else None,
         "extremes": ext,
         "annual": annual,
@@ -1187,8 +1196,8 @@ def _ra_stats(start, temps, rains, normal, last=None):
 
 
 # ----------------------------------------------------------------------
-# Prévisions Open-Meteo du tableau de bord : cache en mémoire du processus weewxd
-# (clé = URL de la requête -> (horodatage du téléchargement, données))
+# Open-Meteo forecasts of the dashboard: cache in the memory of the weewxd process
+# (key = request URL -> (download timestamp, data))
 # ----------------------------------------------------------------------
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 FORECAST_DAILY = ("weather_code", "temperature_2m_max", "temperature_2m_min", "precipitation_sum",
@@ -1198,24 +1207,24 @@ FORECAST_HOURLY = ("temperature_2m", "weather_code", "precipitation", "precipita
                    "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m", "relative_humidity_2m",
                    "is_day")
 _FORECAST_CACHE = {}
-# dernier échec de téléchargement (clé = URL) : pas de nouvel essai avant FORECAST_RETRY s,
-# pour ne pas bloquer chaque rapport quand Open-Meteo est injoignable (délai commun aux
-# prévisions, au météogramme et aux ensembles, borné par leur durée de cache)
+# last download failure (key = URL): no new attempt before FORECAST_RETRY s,
+# so as not to block each report when Open-Meteo is unreachable (delay shared by the
+# forecasts, the meteogram and the ensembles, bounded by their cache duration)
 _FORECAST_FAIL = {}
 FORECAST_RETRY = 900
-_FORECAST_MAXDAYS = {}   # modèle -> échéance maximale annoncée par Open-Meteo (erreur 400)
-# modèles proposés par défaut (liste déroulante des prévisions du tableau de bord)
+_FORECAST_MAXDAYS = {}   # model -> maximum length announced by Open-Meteo (error 400)
+# models offered by default (drop-down list of the dashboard forecasts)
 FORECAST_DEFAULT_MODELS = "best_match, icon_seamless, meteofrance_seamless, ecmwf_ifs025, gfs_seamless"
 FORECAST_MAX_MODELS = 5
 
 
 # ----------------------------------------------------------------------
-# Prévisions d'ensemble Open-Meteo (page « Prévisions — Ensembles ») : un téléchargement
-# par modèle, au plus une fois par période de cache, en mémoire du processus weewxd.
+# Open-Meteo ensemble forecasts (page "Forecasts — Ensembles"): one download
+# per model, at most once per cache period, in the memory of the weewxd process.
 # ----------------------------------------------------------------------
 ENSEMBLE_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
-# identifiant Open-Meteo (paramètre models=) -> (nom court, nom complet, origine,
-# échéance maximale en jours)
+# Open-Meteo identifier (models= parameter) -> (short name, full name, origin,
+# maximum length in days)
 ENSEMBLE_MODELS = {
     "ecmwf_ifs025": ("ECMWF", "ECMWF ENS", "Reading", 15),
     "ecmwf_ifs025_ensemble": ("ECMWF", "ECMWF ENS", "Reading", 15),
@@ -1240,7 +1249,7 @@ ENSEMBLE_MODELS = {
     "bom_access_global_ensemble": ("ACCESS", "BOM ACCESS-GE", "Australia", 10),
     "meteoswiss_icon_ch1": ("CH1", "MeteoSuisse ICON-CH1", "Switzerland", 1.5),
     "meteoswiss_icon_ch2": ("CH2", "MeteoSuisse ICON-CH2", "Switzerland", 5),
-    # identifiants de la documentation d'Open-Meteo (mêmes modèles)
+    # identifiers of the Open-Meteo documentation (same models)
     "meteoswiss_icon_ch1_ensemble": ("CH1", "MeteoSuisse ICON-CH1", "Switzerland", 1.5),
     "meteoswiss_icon_ch2_ensemble": ("CH2", "MeteoSuisse ICON-CH2", "Switzerland", 5),
     "dwd_icon_seamless_eps": ("ICON", "DWD ICON EPS", "Germany", 7.5),
@@ -1249,7 +1258,7 @@ ENSEMBLE_MODELS = {
     "dwd_icon_d2_eps": ("ICON-D2", "DWD ICON EPS D2", "Germany", 2),
     "cmc_gem_geps": ("GEM", "ECCC GEPS", "Canada", 16),
 }
-# anciens identifiants (versions 1.49 à 1.52, erronés) -> identifiants Open-Meteo
+# old identifiers (versions 1.49 to 1.52, wrong) -> Open-Meteo identifiers
 ENSEMBLE_ALIASES = {
     "ecmwf_ifs_025": "ecmwf_ifs025", "ecmwf_aifs_025": "ecmwf_aifs025",
     "ecmwf_ifs_europe": "ecmwf_ifs_europe_ensemble", "ecmwf_aifs_europe": "ecmwf_aifs_europe_ensemble",
@@ -1259,29 +1268,29 @@ ENSEMBLE_ALIASES = {
     "bom_access_ge": "bom_access_global_ensemble",
 }
 ENSEMBLE_DEFAULT_MODELS = "ecmwf_ifs025, gfs_seamless, icon_seamless_eps, gem_global, google_weathernext2_ensemble"
-# variables horaires téléchargées : (clé publiée, variable Open-Meteo, décimales)
+# downloaded hourly variables: (published key, Open-Meteo variable, decimals)
 ENSEMBLE_VARS = (("temp", "temperature_2m", 1), ("rain", "precipitation", 1),
                  ("wind", "wind_speed_10m", 1), ("press", "pressure_msl", 1),
-                 # température en altitude (niveaux de pression ; selon le modèle)
+                 # upper-air temperature (pressure levels; depending on the model)
                  ("t850", "temperature_850hPa", 1), ("t500", "temperature_500hPa", 1))
 ENSEMBLE_MODEL_RE = re.compile(r"^[a-z0-9_]{2,40}$")
-_ENS_CACHE = {}      # modèle -> (clé de requête, horodatage, réponse)
-_ENS_FAIL = {}       # modèle -> horodatage du dernier échec
-_ENS_MAXDAYS = {}    # modèle -> échéance maximale annoncée par Open-Meteo (erreur 400)
-_ENS_SKIPVARS = {}   # modèle -> variables refusées par Open-Meteo pour ce modèle (erreur 400)
+_ENS_CACHE = {}      # model -> (request key, timestamp, response)
+_ENS_FAIL = {}       # model -> timestamp of the last failure
+_ENS_MAXDAYS = {}    # model -> maximum length announced by Open-Meteo (error 400)
+_ENS_SKIPVARS = {}   # model -> variables refused by Open-Meteo for this model (error 400)
 
 
 # ----------------------------------------------------------------------
-# Météogramme (page meteogram.html) : prévision horaire Open-Meteo au sol et en altitude
-# (niveaux de pression) de chaque modèle de [[meteogram]] models, téléchargée au plus une
-# fois par période de cache, en mémoire du processus weewxd.
+# Meteogram (page meteogram.html): Open-Meteo hourly forecast at ground level and aloft
+# (pressure levels) of each model of [[meteogram]] models, downloaded at most
+# once per cache period, in the memory of the weewxd process.
 # ----------------------------------------------------------------------
 METEOGRAM_SURFACE = ("temperature_2m", "relative_humidity_2m", "precipitation", "showers", "snowfall",
                      "snow_depth", "weather_code", "cloud_cover", "wind_speed_10m", "wind_direction_10m",
                      "wind_gusts_10m", "is_day", "freezing_level_height")
-# niveaux de pression (hPa) : du sol à environ 12 km
+# pressure levels (hPa): from the ground to about 12 km
 METEOGRAM_LEVELS = (1000, 975, 950, 925, 900, 850, 800, 700, 600, 500, 400, 300, 250, 200)
-# variable par niveau : (clé publiée, préfixe Open-Meteo, décimales)
+# variable per level: (published key, Open-Meteo prefix, decimals)
 METEOGRAM_LVARS = (("z", "geopotential_height", 0), ("t", "temperature", 1), ("cc", "cloud_cover", 0),
                    ("ws", "wind_speed", 0), ("wd", "wind_direction", 0))
 METEOGRAM_MODELS = {
@@ -1295,12 +1304,12 @@ METEOGRAM_MODELS = {
     "ukmo_seamless": "Met Office UKMO (UK 2 km, then global 10 km)",
 }
 
-# Noms des modèles Open-Meteo, d'après la documentation d'Open-Meteo (open-meteo.com/en/docs,
-# /en/docs/ensemble-api ; site open-meteo-website, octobre 2026) et les alias de l'API.
-# Utilisés quand ni [[model_names]] (skin.conf), ni [Texts] [[Models]] (langue), ni
-# METEOGRAM_MODELS ne donnent de nom.
+# Names of the Open-Meteo models, from the Open-Meteo documentation (open-meteo.com/en/docs,
+# /en/docs/ensemble-api; open-meteo-website site, October 2026) and the API aliases.
+# Used when neither [[model_names]] (skin.conf), nor [Texts] [[Models]] (language), nor
+# METEOGRAM_MODELS give a name.
 OPEN_METEO_MODEL_NAMES = {
-    # prévisions (API forecast)
+    # forecasts (forecast API)
     'best_match': 'Best match',
     'ecmwf_ifs': 'ECMWF IFS HRES 9km',
     'ecmwf_ifs025': 'ECMWF IFS 0.25°',
@@ -1358,7 +1367,7 @@ OPEN_METEO_MODEL_NAMES = {
     'chmi_aladin_seamless': 'CHMI Aladin Seamless',
     'chmi_aladin_central_europe_2km': 'CHMI Aladin Central Europe 2km',
     'chmi_aladin_cz_1km': 'CHMI Aladin CZ 1km',
-    # ensembles (API ensemble)
+    # ensembles (ensemble API)
     'dwd_icon_seamless_eps': 'DWD ICON EPS Seamless',
     'dwd_icon_global_eps': 'DWD ICON EPS Global',
     'dwd_icon_global_eps_native': 'DWD ICON EPS Global Native',
@@ -1380,7 +1389,7 @@ OPEN_METEO_MODEL_NAMES = {
     'meteoswiss_icon_ch1_ensemble': 'MeteoSwiss ICON CH1',
     'meteoswiss_icon_ch2_ensemble': 'MeteoSwiss ICON CH2',
     'google_weathernext2_ensemble': 'Google WeatherNext 2 Ensemble',
-    # alias de l'API et variantes
+    # API aliases and variants
     'gfs_global': 'NCEP GFS Global 0.11°/0.25°',
     'gfs025': 'NCEP GFS 0.25°',
     'gfs013': 'NCEP GFS 0.13°',
@@ -1433,26 +1442,26 @@ OPEN_METEO_MODEL_NAMES = {
     'cmc_gem_geps': 'GEM Global Ensemble',
     'bom_access_global_ensemble': 'BOM ACCESS Global Ensemble',
 }
-# modèles proposés par défaut (liste déroulante de la page ; le premier est affiché) ;
-# METEOGRAM_MODELS sert aussi aux libellés des modèles des prévisions du tableau de bord ;
-# libellés anglais de secours, traduits par [Texts] [[Models]] (clé : identifiant du modèle)
+# models offered by default (drop-down list of the page; the first one is shown);
+# METEOGRAM_MODELS is also used for the model labels of the dashboard forecasts;
+# fallback English labels, translated by [Texts] [[Models]] (key: model identifier)
 METEOGRAM_DEFAULT_MODELS = "icon_seamless, meteofrance_seamless, ecmwf_ifs025, gfs_seamless, ukmo_seamless"
 METEOGRAM_MAX_MODELS = 5
-_MG_CACHE = {}       # clé de requête -> (horodatage, réponse)
-_MG_FAIL = {}        # clé de requête -> horodatage du dernier échec
-_MG_MAXDAYS = {}     # modèle -> échéance maximale annoncée par Open-Meteo (erreur 400)
+_MG_CACHE = {}       # request key -> (timestamp, response)
+_MG_FAIL = {}        # request key -> timestamp of the last failure
+_MG_MAXDAYS = {}     # model -> maximum length announced by Open-Meteo (error 400)
 
 
-# fonds de carte possibles pour les cartes RainViewer / EUMETSAT ([[basemap]] provider)
+# possible base maps for the RainViewer / EUMETSAT maps ([[basemap]] provider)
 BASEMAPS = ("osm", "esri", "opentopomap", "carto")
 
-# cadres du tableau de bord ([LiveJSON] [[dashboard]] order) : ordre par défaut
+# dashboard frames ([LiveJSON] [[dashboard]] order): default order
 DASH_BLOCKS = ("parameters", "forecast", "maps", "astro", "climate")
 
 
 def _dash_order(opts):
-    """Ordre des cadres du tableau de bord : ceux de l'option order (identifiants connus,
-    sans doublon), puis les cadres oubliés, dans l'ordre par défaut."""
+    """Order of the dashboard frames: those of the order option (known identifiers,
+    no duplicates), then the forgotten frames, in the default order."""
     order = []
     for b in _as_list(opts.get("dashboard", {}).get("order", ", ".join(DASH_BLOCKS))):
         b = b.lower()
@@ -1463,27 +1472,27 @@ def _dash_order(opts):
     return order + [b for b in DASH_BLOCKS if b not in order]
 
 
-# courses du soleil aux solstices et à l'équinoxe (astro.json), par (année, latitude, longitude)
+# sun paths at the solstices and the equinox (astro.json), per (year, latitude, longitude)
 _SUN_PATHS = {}
 
 
-# panneaux standard du tableau de bord affichables en jauge (app.js, GAUGES)
+# standard dashboard panels that can be shown as a gauge (app.js, GAUGES)
 GAUGE_PANELS = ("outTemp", "wind", "windDir", "outHumidity", "barometer")
 
 
 def _dash_profiles(opts, panel_ids, L=None):
-    """Profils de disposition du tableau de bord proposés par la station ([[dashboard]]
-    [[[profiles]]], une sous-section par profil) : [{"id": sous-section, "n": nom, "b": cadres,
-    "p": panneaux, "x": panneaux développés, "e": profil d'exemple (option editable : copié
-    une fois dans les profils du visiteur, qui peut le modifier ou le supprimer)}]. b / p : identifiants affichés, dans cet ordre (les autres sont
-    masqués) ; None si l'option est absente (ordre par défaut, tout affiché). x : panneaux
-    développés (les autres réduits ; absent : tous réduits). "g" : panneaux affichés en jauge
-    (option gauges, les autres en texte ; all : tous, none : aucun ; None si absente : choix du
-    visiteur inchangé). "d" : profil par défaut ([[dashboard]] default_profile = <sous-section>) :
-    appliqué au premier passage d'un visiteur et par le bouton « Par défaut ». Identifiants
-    inconnus ignorés.
-    Nom : option title, sinon [Texts] [[Profiles]] <sous-section> du fichier de langue (L),
-    sinon le nom de la sous-section."""
+    """Dashboard layout profiles offered by the station ([[dashboard]] [[[profiles]]], one
+    subsection per profile): [{"id": subsection, "n": name, "b": frames, "p": panels,
+    "x": expanded panels, "e": example profile (editable option: copied once into the
+    visitor's profiles, who can change or delete it)}]. b / p: identifiers shown, in this
+    order (the others are hidden); None if the option is missing (default order, all shown).
+    x: expanded panels (the others collapsed; missing: all collapsed). "g": panels shown as a
+    gauge (gauges option, the others as text; all: all, none: none; None if missing:
+    visitor's choice unchanged). "d": default profile ([[dashboard]] default_profile =
+    <subsection>): applied on a visitor's first visit and by the "Default" button. Unknown
+    identifiers ignored.
+    Name: title option, otherwise [Texts] [[Profiles]] <subsection> of the language file (L),
+    otherwise the subsection name."""
     sec = (opts.get("dashboard", {}) or {}).get("profiles", {}) or {}
     out, names = [], set()
 
@@ -1528,9 +1537,9 @@ def _dash_profiles(opts, panel_ids, L=None):
     return out
 
 
-# unités d'affichage par défaut ([LiveJSON] [[units]]) : option -> (grandeur de nav.js (WXU),
-# {nom accepté (minuscules) : libellé affiché}). Les données restent métriques ; la conversion
-# se fait dans le navigateur, et chaque visiteur peut choisir les siennes (Réglages → Unités).
+# default display units ([LiveJSON] [[units]]): option -> (nav.js quantity (WXU),
+# {accepted name (lower case): displayed label}). Data stay metric; the conversion
+# is done in the browser, and each visitor can choose their own (Settings → Units).
 DISPLAY_UNITS = {
     "temperature": ("temp", {"°c": "°C", "c": "°C", "degree_c": "°C", "celsius": "°C",
                              "°f": "°F", "f": "°F", "degree_f": "°F", "fahrenheit": "°F"}),
@@ -1548,7 +1557,7 @@ DISPLAY_UNITS = {
 
 
 def _display_units(opts):
-    """Unités par défaut des pages ({grandeur WXU : libellé}), options invalides ignorées."""
+    """Default units of the pages ({WXU quantity: label}), invalid options ignored."""
     sec = opts.get("units", {}) or {}
     out = {}
     for k, v in sec.items():
@@ -1567,14 +1576,14 @@ def _display_units(opts):
 
 
 APPEARANCE_MODES = ("auto", "light", "dark")
-# thèmes de couleurs fournis (theme.css), proposés par défaut
+# provided colour themes (theme.css), offered by default
 APPEARANCE_THEMES = ("classic", "leman", "alpage", "slate")
 _THEME_ID_RE = re.compile(r"^[a-z0-9_-]+$")
 
 
 def _appearance(opts):
-    """Apparence par défaut des pages ([[appearance]]) : {"mode", "theme", "themes"} pour
-    theme.js (window.WX_APPEARANCE). Identifiants de thèmes : ceux de theme.css."""
+    """Default appearance of the pages ([[appearance]]): {"mode", "theme", "themes"} for
+    theme.js (window.WX_APPEARANCE). Theme identifiers: those of theme.css."""
     sec = opts.get("appearance", {}) or {}
     mode = str(sec.get("mode", "auto") or "auto").strip().lower()
     if mode not in APPEARANCE_MODES:
@@ -1592,12 +1601,12 @@ def _appearance(opts):
         log.error("livejson: [[appearance]] theme = %s: invalid identifier", theme)
         theme = themes[0] if themes else "classic"
     if theme not in themes:
-        themes.insert(0, theme)          # thème du site toujours proposé
+        themes.insert(0, theme)          # site theme always offered
     return {"mode": mode, "theme": theme, "themes": themes}
 
 
 def _as_list(v):
-    """Liste d'une option configobj (« a, b » -> ['a', 'b'])."""
+    """List from a configobj option ("a, b" -> ['a', 'b'])."""
     if v is None:
         return []
     if isinstance(v, (list, tuple)):
@@ -1609,7 +1618,7 @@ _VAR_RE = re.compile(r"\{(\w+)\}")
 
 
 def _section_dict(sec):
-    """Section configobj -> dictionnaire simple (sous-sections comprises)."""
+    """configobj section -> plain dictionary (subsections included)."""
     out = {}
     for k, v in sec.items():
         out[str(k)] = _section_dict(v) if isinstance(v, dict) else (list(v) if isinstance(v, (list, tuple)) else str(v))
@@ -1617,9 +1626,9 @@ def _section_dict(sec):
 
 
 class _Lang(object):
-    """Textes de la langue choisie : fichier lang/<code>.conf du skin, fusionné par weewx dans
-    la configuration du skin (option « lang »). L("Contexte", "clé", nom=valeur) : texte de
-    [Texts] [[Contexte]], {nom} remplacé ; clé (anglais) si le texte manque."""
+    """Texts of the chosen language: file lang/<code>.conf of the skin, merged by weewx into
+    the skin configuration ("lang" option). L("Context", "key", name=value): text of
+    [Texts] [[Context]], {name} replaced; key (English) if the text is missing."""
 
     def __init__(self, skin_dict):
         self.texts = skin_dict.get("Texts", {}) or {}
@@ -1652,12 +1661,12 @@ class _Lang(object):
         return self.fill(v, kw)
 
     def html(self, ctx, key, **kw):
-        """Texte échappé pour le HTML (gabarits : $lt("Contexte", "clé", nom=valeur)) ; les
-        valeurs {nom} sont insérées telles quelles (HTML permis, à échapper par l'appelant)."""
+        """Text escaped for HTML (templates: $lt("Context", "key", name=value)); the {name}
+        values are inserted as is (HTML allowed, to be escaped by the caller)."""
         return self.fill(html.escape(self(ctx, key), quote=True), {k: str(v) for k, v in kw.items()})
 
     def label(self, obs, default):
-        """Titre d'une mesure : [Labels] [[Generic]], sinon « default »."""
+        """Title of a measurement: [Labels] [[Generic]], otherwise "default"."""
         v = self.generic.get(obs)
         return v if isinstance(v, str) and v.strip() else default
 
@@ -1669,14 +1678,14 @@ class _Lang(object):
         return self("Locale", "month_year", "{month} {year}", month=self.months[d.month - 1], year=d.year)
 
     def script(self):
-        """Contenu de i18n.js : window.WXL (textes, langue, noms des mois, directions…)."""
+        """Content of i18n.js: window.WXL (texts, language, month names, directions…)."""
         data = {"lang": self.lang, "locale": self.locale, "texts": _section_dict(self.texts),
                 "months": self.months, "weekdays": self.weekdays, "dirs": self.dirs, "moon": self.moon,
                 "labels": {str(k): str(v) for k, v in self.generic.items() if isinstance(v, str)}}
         return I18N_JS.replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
 
 
-# script publié dans i18n.js (chargé avant les autres scripts de chaque page)
+# script published in i18n.js (loaded before the other scripts of each page)
 I18N_JS = """window.WXL = (function (D) {
   "use strict";
   const T = D.texts || {}, L = T.Locale || {};
@@ -1712,7 +1721,7 @@ I18N_JS = """window.WXL = (function (D) {
 
 
 class _Lazy(object):
-    """Calcul différé : Cheetah n'appelle __str__ que si le gabarit utilise la variable."""
+    """Deferred computation: Cheetah only calls __str__ if the template uses the variable."""
 
     def __init__(self, fn):
         self.fn = fn
@@ -1724,102 +1733,75 @@ class _Lazy(object):
         return self._cache
 
 
-class _LazyDict(object):
-    """Dictionnaire calculé au premier accès ($livejson_arch.label dans un gabarit)."""
-
-    def __init__(self, fn):
-        self._fn = fn
-        self._d = None
-
-    def _get(self):
-        if self._d is None:
-            self._d = self._fn()
-        return self._d
-
-    def __getattr__(self, k):
-        if k.startswith("_"):
-            raise AttributeError(k)
-        try:
-            return self._get()[k]
-        except KeyError:
-            raise AttributeError(k)
-
-    def __getitem__(self, k):
-        return self._get()[k]
-
-    def has_key(self, k):
-        return k in self._get()
-
-
 class LiveJSON(SearchList):
 
     def __init__(self, generator):
         SearchList.__init__(self, generator)
         opts = generator.skin_dict.get("LiveJSON", {})
-        # textes de la langue choisie (lang/<code>.conf, option « lang » du rapport)
+        # texts of the chosen language (lang/<code>.conf, "lang" option of the report)
         self.L = _Lang(generator.skin_dict)
         self.hours = _int(opts.get("hours"), 24, 1, 72)
-        # rechargement complet du tableau de bord (s ; 0 = jamais)
+        # full reload of the dashboard (s; 0 = never)
         self.page_refresh = _int(opts.get("page_refresh"), 300, 0, 86400)
         self.binding = opts.get("data_binding", "wx_binding")
         self.pretty = to_bool(opts.get("pretty", False))
         self.station_name = opts.get("station_name", "") or ""
-        # fuseau horaire des pages (heure de la station) ; les prévisions Open-Meteo sont
-        # demandées dans ce même fuseau (dates « AAAA-MM-JJTHH:MM » lues par wxtime.js)
+        # time zone of the pages (station time); the Open-Meteo forecasts are
+        # requested in that same time zone (dates "YYYY-MM-DDTHH:MM" read by wxtime.js)
         self.tz = _station_tz(opts.get("timezone"))
         self.om_tz = self.tz or "auto"
         self.logo = self._logo(opts)
         self.mqtt = dict(opts.get("mqtt", {}))
-        # écarts de température sur 1 h et 24 h du panneau Température ([[mqtt]] temp_deltas)
+        # 1 h and 24 h temperature changes of the Temperature panel ([[mqtt]] temp_deltas)
         self.temp_deltas = to_bool(self.mqtt.get("temp_deltas", True))
         self.forecast = dict(opts.get("forecast", {}))
         self.radar = dict(opts.get("radar", {}))
         self.satellite = dict(opts.get("satellite", {}))
         self.basemap = dict(opts.get("basemap", {}))
-        self.basemap_cfg = self._basemap()        # validé une fois (erreurs journalisées une fois)
+        self.basemap_cfg = self._basemap()        # validated once (errors logged once)
         self.astro = dict(opts.get("astro", {}))
         self.ensembles = dict(opts.get("ensembles", {}))
-        # analyse climatique (page reanalysis.html, réanalyse ERA5 d'Open-Meteo)
+        # climate analysis (page reanalysis.html, ERA5 reanalysis of Open-Meteo)
         self.reanalysis = dict(opts.get("reanalysis", {}))
         self.meteogram = dict(opts.get("meteogram", {}))
         self.lightning = dict(opts.get("lightning", {}))
         self.webcam = _webcam(opts)
-        # menu « À propos » ([[about]]) et pied de page commun ([[footer]])
+        # "About" menu ([[about]]) and common footer ([[footer]])
         self.about = _about(opts)
-        # noms des modèles Open-Meteo choisis par le propriétaire du site ([[model_names]])
+        # names of the Open-Meteo models chosen by the site owner ([[model_names]])
         self.model_names = _model_names(opts)
         self.footer = _footer(opts)
-        # vigilance météo MeteoAlarm ([[meteoalarm]] : lieux suivis)
+        # MeteoAlarm weather warnings ([[meteoalarm]]: followed locations)
         self.meteoalarm = _meteoalarm(opts)
         self.dash_order = _dash_order(opts)
-        # unités d'affichage par défaut ([[units]]) : window.WX_UNITS (wxtime.js) et config.json
+        # default display units ([[units]]): window.WX_UNITS (wxtime.js) and config.json
         self.display_units = _display_units(opts)
-        # apparence par défaut ([[appearance]]) : window.WX_APPEARANCE (theme.js)
+        # default appearance ([[appearance]]): window.WX_APPEARANCE (theme.js)
         self.appearance = _appearance(opts)
         self.arch = _archive_options(opts)
         ext = opts.get("extremes", {})
         self.ext_top = _int(ext.get("top"), 10, 3, 50)
-        # mm : pluie journalière minimale d'un jour de « période de pluie »
+        # mm: minimum daily rain of a day of a "wet spell"
         self.ext_wet = max(0.0, _to_float(ext.get("rain_day_threshold"), RAIN_DAY_MM))
-        # fraction (0 à 1) du jour couverte par des mesures ; « 75 » est compris comme 75 %
+        # fraction (0 to 1) of the day covered by measurements; "75" is understood as 75 %
         cov = _to_float(ext.get("min_day_coverage"), 0.75)
         self.ext_cover = min(1.0, max(0.0, cov / 100.0 if cov > 1 else cov))
         self._setup_params(opts)
-        # profils de disposition proposés par la station (index.html.tmpl, data-profiles)
+        # layout profiles offered by the station (index.html.tmpl, data-profiles)
         self.dash_profiles = _dash_profiles(opts, [p["id"] for p in self.params], self.L)
         self.admin_hash = _admin_hash(opts, self.params)
 
     def _setup_params(self, opts):
-        """Prépare colonnes, unités et agrégats à calculer selon [[parameters]]."""
+        """Prepares the columns, units and aggregates to compute according to [[parameters]]."""
         self.params = _parse_params(opts, self.L)
-        # mesures individuelles (les panneaux groupés sont remplacés par leurs mesures)
+        # individual measurements (grouped panels are replaced by their measurements)
         self.measures = [m for p in self.params for m in (p["members"] if p["type"] == "group" else (p,))]
-        # tables propres à l'instance (les constantes du module ne sont jamais modifiées)
+        # tables specific to the instance (the module constants are never changed)
         self.target = dict(TARGET)
         self.units = dict(UNIT_LABELS)
         self._raw_cache = {}
-        self._first_ts = None             # premier enregistrement de la base (pages d'archives)
-        # clé interne -> colonne SQLite (par défaut : la clé elle-même)
+        self._first_ts = None             # first record of the database (archives)
+        # internal key -> SQLite column (default: the key itself)
         self.cols = {}
         self.series_aggs = {k: list(v) for k, v in SERIES_AGGREGATES.items()}
         self.period_aggs = {k: list(v) for k, v in PERIOD_AGGREGATES}
@@ -1848,7 +1830,7 @@ class LiveJSON(SearchList):
 
     @property
     def raw_keys(self):
-        """Mesures brutes utiles aux panneaux configurés (évite les requêtes inutiles)."""
+        """Raw measurements needed by the configured panels (avoids useless queries)."""
         aux = {"outTemp": ("outTemp",), "wind": ("windSpeed", "windGust", "windDir"),
                "windDir": ("windDir", "windSpeed"), "rain": ("rain", "rainRate"),
                "outHumidity": ("outHumidity",), "barometer": ("barometer",)}
@@ -1878,63 +1860,61 @@ class LiveJSON(SearchList):
             "livejson_forecast": _Lazy(lambda: self._dump(self.forecast_data())),
             "livejson_climate": _Lazy(lambda: self._dump(self.climate(stop, db_lookup))),
             "livejson_extremes": _Lazy(lambda: self._dump(self.extremes(stop, db_lookup))),
-            # page « Climatologie globale » (data/climatology.json)
+            # "Global climatology" page (data/climatology.json)
             "livejson_climatology": _Lazy(lambda: self._dump(self.climatology_all(stop, db_lookup))),
             "livejson_astro": _Lazy(lambda: self._dump(self.astro_data(stop, db_lookup))),
-            # prévisions d'ensemble Open-Meteo (data/ensembles.json)
+            # Open-Meteo ensemble forecasts (data/ensembles.json)
             "livejson_ensembles": _Lazy(lambda: self._dump(self.ensembles_data())),
-            # analyse climatique (data/reanalysis.json, réanalyse ERA5 d'Open-Meteo)
+            # climate analysis (data/reanalysis.json, ERA5 reanalysis of Open-Meteo)
             "livejson_reanalysis": _Lazy(lambda: self._dump(self.reanalysis_data())),
-            # vigilance météo MeteoAlarm (data/warnings.json)
+            # MeteoAlarm weather warnings (data/warnings.json)
             "livejson_warnings": _Lazy(lambda: self._dump(self.warnings_data())),
-            # météogramme Open-Meteo (data/meteogram.json)
+            # Open-Meteo meteogram (data/meteogram.json)
             "livejson_meteogram": _Lazy(lambda: self._dump(self.meteogram_data())),
-            # pages « jour » (gabarit archive/day-%Y-%m-%d.html.tmpl, timespan = la journée)
-            "livejson_day": _Lazy(lambda: self._dump(self.day_data(timespan, db_lookup)).replace("</", "<\\/")),
-            # pages « mois » et « année » : statistiques et séries journalières de la période
-            "livejson_span": _Lazy(lambda: self._dump(self.span_data(timespan, db_lookup)).replace("</", "<\\/")),
-            # dates, titres et liens des pages d'archives (sélecteur de date compris)
-            "livejson_arch": _LazyDict(lambda: self.arch_info(timespan, db_lookup)),
-            # tableau climatologique mensuel (archive/climato-AAAA-MM.html)
-            "livejson_climato": _Lazy(lambda: self._dump(self.climato_data(timespan, db_lookup)).replace("</", "<\\/")),
-            # tableau climatologique annuel (archive/climato-AAAA.html)
-            # rapports NOAA (texte) : mois et année du gabarit, période couverte (noaa.html)
+            # "day" archives (template archive/day-%Y-%m-%d.json.tmpl, timespan = the day)
+            "livejson_day": _Lazy(lambda: self._dump(self.day_data(timespan, db_lookup))),
+            # "month" and "year" archives: statistics and daily series of the period
+            "livejson_span": _Lazy(lambda: self._dump(self.span_data(timespan, db_lookup))),
+            # monthly climatological table (archive/climato-YYYY-MM.json)
+            "livejson_climato": _Lazy(lambda: self._dump(self.climato_data(timespan, db_lookup))),
+            # NOAA reports (text): month and year of the template, period covered (noaa.html)
             "livejson_noaa_month": _Lazy(lambda: self.noaa_month(timespan, db_lookup)),
             "livejson_noaa_year": _Lazy(lambda: self.noaa_year(timespan, db_lookup)),
             "livejson_noaa_index": _Lazy(lambda: json.dumps(self.noaa_index(stop, db_lookup))),
-            "livejson_climato_year": _Lazy(lambda: self._dump(self.climato_year_data(timespan, db_lookup)).replace("</", "<\\/")),
-            # gabarit index.html.tmpl : paramètres (chaînes déjà échappées pour le HTML),
-            # nom de la station et configuration à intégrer dans la page
+            # yearly climatological table (archive/climato-YYYY.json)
+            "livejson_climato_year": _Lazy(lambda: self._dump(self.climato_year_data(timespan, db_lookup))),
+            # template index.html.tmpl: parameters (strings already escaped for HTML),
+            # station name and configuration to embed in the page
             "livejson_params": self.template_params(),
             "livejson_station": html.escape(self.station_label()),
-            # logo (chaînes échappées) ou chaîne vide
+            # logo (escaped strings) or empty string
             "livejson_logo": ({k: html.escape(str(v)) for k, v in self.logo.items()} if self.logo else ""),
             "livejson_hardware": html.escape(self.hardware_label()),
-            # ordre des cadres du tableau de bord (index.html.tmpl)
+            # order of the dashboard frames (index.html.tmpl)
             "livejson_dash_order": self.dash_order,
-            # profils de disposition de la station (JSON échappé pour un attribut HTML)
+            # layout profiles of the station (JSON escaped for an HTML attribute)
             "livejson_dash_profiles": html.escape(json.dumps(self.dash_profiles, ensure_ascii=False, separators=(",", ":")), quote=True),
             "livejson_refresh": self.page_refresh,
-            # méthode des tableaux climatologiques (civil / omm), sous-titre des pages climato
+            # method of the climatological tables (civil / omm), subtitle of the climato pages
             "livejson_climato_method": self.arch["climato_method"],
-            # ligne « Sur 1 h · Sur 24 h » du panneau Température ([[mqtt]] temp_deltas)
+            # "Over 1 h · Over 24 h" line of the Temperature panel ([[mqtt]] temp_deltas)
             "livejson_temp_deltas": self.temp_deltas,
-            # fenêtre des graphiques du tableau de bord (heures, [LiveJSON] hours)
+            # window of the dashboard charts (hours, [LiveJSON] hours)
             "livejson_hours": self.hours,
-            # fuseau horaire de la station (wxtime.js.tmpl), chaîne JSON ou null
+            # station time zone (wxtime.js.tmpl), JSON string or null
             "livejson_tz": json.dumps(self.tz),
-            # empreinte du mot de passe admin (null : mode admin non configuré), wxtime.js
+            # hash of the admin password (null: admin mode not configured), wxtime.js
             "livejson_admin": json.dumps(self.admin_hash),
-            # unités d'affichage par défaut (wxtime.js.tmpl), objet JSON
+            # default display units (wxtime.js.tmpl), JSON object
             "livejson_units": json.dumps(self.display_units, ensure_ascii=True),
-            # apparence par défaut (theme.js.tmpl), objet JSON
+            # default appearance (theme.js.tmpl), JSON object
             "livejson_appearance": json.dumps(self.appearance, ensure_ascii=True),
             "livejson_fc_days": self._fc_days(),
             "livejson_config_inline": _Lazy(lambda: self._dump(self.config()).replace("</", "<\\/")),
             # $livejson_period.p7d, etc.
             "livejson_period": {"p" + name: period(name) for name in PERIODS},
-            # langue : script i18n.js, attribut lang des pages, noms des mois, textes échappés
-            # pour le HTML ($lt("Contexte", "clé", nom=valeur)), libellés de mesures
+            # language: i18n.js script, lang attribute of the pages, month names, texts escaped
+            # for HTML ($lt("Context", "key", name=value)), measurement labels
             "livejson_i18n": _Lazy(self.L.script),
             "livejson_lang": html.escape(self.L.lang),
             "livejson_months": [html.escape(m) for m in self.L.months],
@@ -1948,7 +1928,7 @@ class LiveJSON(SearchList):
 
     @staticmethod
     def _logo(opts):
-        """Logo de la station : chemin relatif (ex. img/logo.png) ou adresse http(s)."""
+        """Station logo: relative path (e.g. img/logo.png) or http(s) address."""
         src = str(opts.get("logo", "") or "").strip()
         if not src:
             return None
@@ -1969,7 +1949,7 @@ class LiveJSON(SearchList):
             return self.L("Common", "Weather station")
 
     def hardware_label(self):
-        """Sous-titre des pages : modèle de station (weewx.conf [Station]) · weewx."""
+        """Subtitle of the pages: station model (weewx.conf [Station]) · weewx."""
         hw = ""
         try:
             hw = self.generator.stn_info.hardware or ""
@@ -1987,8 +1967,8 @@ class LiveJSON(SearchList):
         return [esc(p) for p in self.params]
 
     def _coords(self, section=None):
-        """Coordonnées (latitude, longitude) : options de « section » ([[meteogram]],
-        [[ensembles]]), sinon de [[forecast]], sinon celles de la station (weewx.conf)."""
+        """Coordinates (latitude, longitude): options of "section" ([[meteogram]],
+        [[ensembles]]), otherwise of [[forecast]], otherwise those of the station (weewx.conf)."""
         stn = self.generator.stn_info
         lat = _to_float(self.forecast.get("latitude"), getattr(stn, "latitude_f", None))
         lon = _to_float(self.forecast.get("longitude"), getattr(stn, "longitude_f", None))
@@ -2006,55 +1986,57 @@ class LiveJSON(SearchList):
             "hardware": self.hardware_label(),
             "logo": self.logo,
             "timezone": self.tz,
-            # unités d'affichage par défaut ({grandeur : unité}, [[units]]), lues par nav.js (WXU)
+            # default display units ({quantity: unit}, [[units]]), read by nav.js (WXU)
             "units": self.display_units,
-            # fenêtre des graphiques et cumuls glissants du tableau de bord (heures)
+            # window of the dashboard charts and rolling totals (hours)
             "hours": self.hours,
             "latitude": lat,
             "longitude": lon,
-            # pages d'archives : archive/day-AAAA-MM-JJ.html, month-…, year-…, climato-…
-            "archives": {k: self.arch[k] for k in ("day", "days", "month", "year", "climato", "noaa")},
-            # « Soleil et Lune » : almanach weewx (data/astro.json)
+            # archives (page archive.html; data archive/day-YYYY-MM-DD.json, month-…, year-…,
+            # climato-…): types produced, compression and dates covered (first, today, dayFirst)
+            "archives": dict({k: self.arch[k] for k in ("day", "days", "month", "year", "climato", "noaa", "compress")},
+                             **self.arch_dates()),
+            # "Sun and Moon": weewx almanac (data/astro.json)
             "astro": {"enable": to_bool(self.astro.get("enable", True))},
-            # ordre des cadres du tableau de bord défini par l'administrateur (layout.js)
+            # order of the dashboard frames set by the administrator (layout.js)
             "dashboard": {"order": self.dash_order},
-            # prévisions d'ensemble (menu « Prévisions », page ensembles.html)
+            # ensemble forecasts ("Forecasts" menu, page ensembles.html)
             "ensembles": {"enable": to_bool(self.ensembles.get("enable", True))},
-            # analyse climatique (menu « Climatologie », page reanalysis.html)
+            # climate analysis ("Climatology" menu, page reanalysis.html)
             "reanalysis": {"enable": to_bool(self.reanalysis.get("enable", True))},
             "meteogram": {"enable": to_bool(self.meteogram.get("enable", True))},
-            # menu « Éclairs » : carte Blitzortung centrée sur la station (nouvel onglet)
+            # "Lightning" menu: Blitzortung map centred on the station (new tab)
             "lightning": {"enable": to_bool(self.lightning.get("enable", True)),
                           "zoom": _int(self.lightning.get("zoom"), 7, 2, 12)},
-            # page « Webcam » : images et vidéos ([[webcam]]), éléments admin compris
+            # "Webcam" page: images and videos ([[webcam]]), admin items included
             "webcam": self.webcam,
-            # menu « À propos » (désactivé par défaut) : page d'information du site
+            # "About" menu (disabled by default): site information page
             "about": self.about,
-            # pied de page commun à toutes les pages (nav.js) ; station vide : nom de la station
+            # footer common to all pages (nav.js); empty station: name of the station
             "footer": dict(self.footer, station=self.footer["station"] or self.station_label()),
-            # vigilance météo MeteoAlarm : bandeau du tableau de bord, page vigilance.html
+            # MeteoAlarm weather warnings: dashboard banner, page vigilance.html
             "meteoalarm": {"enable": self.meteoalarm["enable"], "cache": self.meteoalarm["cache"],
                            "locations": [{"id": l["id"], "title": l["title"]} for l in self.meteoalarm["locations"]]},
             "forecast": {
                 "enable": to_bool(f.get("enable", True)),
-                # modèle par défaut et modèles de la liste déroulante (identifiant, nom)
+                # default model and models of the drop-down list (identifier, name)
                 "model": fc_default,
                 "models": [{"id": m, "label": self._model_label(m)} for m in fc_models],
                 "days": self._fc_days(),
-                # durée de validité du cache (secondes), côté weewx et côté navigateur
+                # cache validity (seconds), on the weewx side and on the browser side
                 "cache": self._forecast_ttl(),
-                # pictogramme de chaque jour : calculé à partir des codes horaires (extras.js)
+                # symbol of each day: computed from the hourly codes (extras.js)
                 "symbol": self._fc_symbol(),
-                # seuils (mm) de pluie faible / pluie / pluie forte, par heure et par jour
-                # (pictogrammes à 1, 2 ou 3 gouttes : prévisions et météogramme)
+                # thresholds (mm) of light rain / rain / heavy rain, per hour and per day
+                # (symbols with 1, 2 or 3 drops: forecasts and meteogram)
                 "rainLevels": {"hour": self._rain_levels("rain_levels_hour", (0.1, 2.5, 7.5)),
                                "day": self._rain_levels("rain_levels_day", (0.1, 10.0, 30.0))},
             },
-            # fond des cartes RainViewer / EUMETSAT (osm, esri, opentopomap, carto + clé)
+            # background of the RainViewer / EUMETSAT maps (osm, esri, opentopomap, carto + key)
             "basemap": self.basemap_cfg,
             "radar": {
                 "enable": to_bool(r.get("enable", True)),
-                # windy (carte Windy.com intégrée) ou rainviewer (animation Leaflet)
+                # windy (embedded Windy.com map) or rainviewer (Leaflet animation)
                 "provider": str(r.get("provider", "windy")).lower(),
                 "overlay": r.get("windy_overlay", "radar"),
                 "product": r.get("windy_product", "radar"),
@@ -2065,7 +2047,7 @@ class LiveJSON(SearchList):
             },
             "satellite": {
                 "enable": to_bool(sat.get("enable", True)),
-                # windy (carte Windy.com intégrée) ou eumetsat (animation Leaflet)
+                # windy (embedded Windy.com map) or eumetsat (Leaflet animation)
                 "provider": str(sat.get("provider", "windy")).lower(),
                 "overlay": sat.get("windy_overlay", "satellite"),
                 "product": sat.get("windy_product", "satellite"),
@@ -2078,19 +2060,19 @@ class LiveJSON(SearchList):
                 "latency": _int(sat.get("latency_minutes"), 30, 0, 240),
                 "delay": _int(sat.get("frame_delay"), 400, 100, 5000),
             },
-            # paramètres affichés (tableau de bord, pages de détail, menu « Données »)
+            # displayed parameters (dashboard, detail pages, "Data" menu)
             "parameters": [self._public_param(p) for p in self.params],
             "mqtt": {
-                # false : pas de temps réel ; la page se met à jour à chaque archive weewx
-                # (relecture de data/history.json toutes les archivePoll secondes)
+                # false: no real time; the page is updated at each weewx archive
+                # (data/history.json read again every archivePoll seconds)
                 "enable": to_bool(self.mqtt.get("enable", True)),
                 "archivePoll": _int(self.mqtt.get("archive_poll"), 60, 15, 3600),
                 "url": self.mqtt.get("url", ""),
                 "topic": self.mqtt.get("topic", "weather/loop"),
                 "username": self.mqtt.get("username", ""),
                 "password": self.mqtt.get("password", ""),
-                # écarts « Sur 1 h / Sur 24 h » (false : ni affichés, ni clés lues) et clés
-                # du paquet MQTT portant la température d'il y a 1 h et 24 h
+                # "Over 1 h / Over 24 h" changes (false: neither shown nor keys read) and keys
+                # of the MQTT packet holding the temperature of 1 h and 24 h ago
                 "tempDeltas": self.temp_deltas,
                 "temp1hKey": self.mqtt.get("temp_1h_key", "OutTemp-1h_C"),
                 "temp24hKey": self.mqtt.get("temp_24h_key", "OutTemp-24h_C"),
@@ -2098,16 +2080,16 @@ class LiveJSON(SearchList):
         }
 
     def _model_label(self, m):
-        """Nom d'un modèle Open-Meteo affiché dans les listes : [LiveJSON] [[model_names]] du
-        propriétaire du site, sinon [Texts] [[Models]] (fichier de langue), sinon
-        METEOGRAM_MODELS, sinon le nom de la documentation d'Open-Meteo
-        (OPEN_METEO_MODEL_NAMES), sinon l'identifiant."""
+        """Name of an Open-Meteo model shown in the lists: [LiveJSON] [[model_names]] of the
+        site owner, otherwise [Texts] [[Models]] (language file), otherwise
+        METEOGRAM_MODELS, otherwise the name from the Open-Meteo documentation
+        (OPEN_METEO_MODEL_NAMES), otherwise the identifier."""
         if m in self.model_names:
             return self.model_names[m]
         return self.L("Models", m, METEOGRAM_MODELS.get(m) or OPEN_METEO_MODEL_NAMES.get(m, m))
 
     def _basemap(self):
-        """Fond des cartes RainViewer / EUMETSAT : fournisseur et clé (CARTO)."""
+        """Background of the RainViewer / EUMETSAT maps: provider and key (CARTO)."""
         prov = str(self.basemap.get("provider", "osm") or "osm").strip().lower()
         if prov not in BASEMAPS:
             log.error("livejson: [[basemap]] unknown provider '%s' (%s): using osm", prov, ", ".join(BASEMAPS))
@@ -2129,7 +2111,7 @@ class LiveJSON(SearchList):
         return q
 
     # ------------------------------------------------------------------
-    # Prévisions Open-Meteo mises en cache
+    # Cached Open-Meteo forecasts
     # ------------------------------------------------------------------
     def _fc_days(self):
         return _int(self.forecast.get("days"), 7, 1, 16)
@@ -2138,10 +2120,10 @@ class LiveJSON(SearchList):
         return _int(self.forecast.get("cache"), 3600, 60, 86400)
 
     def _fc_symbol(self):
-        """Réglages du pictogramme journalier des prévisions ([[forecast]]) : calculé dans le
-        navigateur à partir des codes horaires (symbol = hourly) ou code journalier
-        d'Open-Meteo (symbol = open-meteo) ; heures de la journée prises en compte et seuils
-        à partir desquels pluie, neige ou orage l'emportent sur la nébulosité."""
+        """Settings of the daily forecast symbol ([[forecast]]): computed in the browser
+        from the hourly codes (symbol = hourly) or Open-Meteo daily code
+        (symbol = open-meteo); hours of the day taken into account and thresholds from
+        which rain, snow or thunderstorm win over cloud cover."""
         f = self.forecast
         mode = str(f.get("symbol", "hourly") or "hourly").strip().lower()
         if mode not in ("hourly", "open-meteo"):
@@ -2159,7 +2141,7 @@ class LiveJSON(SearchList):
                 "heavy": num("heavy_mm", 4.0, 0.1, 100.0)}
 
     def _rain_levels(self, key, default):
-        """Trois seuils croissants (mm) de [[forecast]] key, sinon les valeurs par défaut."""
+        """Three increasing thresholds (mm) of [[forecast]] key, otherwise the default values."""
         raw = self.forecast.get(key)
         if raw in (None, ""):
             return list(default)
@@ -2171,8 +2153,8 @@ class LiveJSON(SearchList):
         return vals
 
     def _fc_models(self):
-        """Modèles des prévisions du tableau de bord ([[forecast]] models, 5 au plus) et
-        modèle affiché par défaut (option model, sinon le premier de la liste)."""
+        """Models of the dashboard forecasts ([[forecast]] models, 5 at most) and model
+        shown by default (model option, otherwise the first of the list)."""
         f = self.forecast
         models = []
         for m in _as_list(f.get("models", FORECAST_DEFAULT_MODELS)):
@@ -2188,7 +2170,7 @@ class LiveJSON(SearchList):
         return models, (default if default in models else models[0])
 
     def _fc_fetch(self, model, lat, lon, days, ttl, timeout):
-        """Prévisions d'un modèle (cache de « ttl » secondes) -> (données, horodatage, erreur)."""
+        """Forecasts of a model ("ttl" seconds cache) -> (data, timestamp, error)."""
         params = {
             "latitude": lat, "longitude": lon,
             "daily": ",".join(FORECAST_DAILY), "hourly": ",".join(FORECAST_HOURLY),
@@ -2209,7 +2191,7 @@ class LiveJSON(SearchList):
                 _FORECAST_FAIL.pop(url, None)
                 log.debug("livejson: Open-Meteo forecast (%s) downloaded", model)
                 return data, now, None
-            # échéance refusée (« … range 0 to 4 … ») : limite retenue, nouvel essai
+            # forecast length refused ("… range 0 to 4 …"): limit kept, new attempt
             if maxdays and model not in _FORECAST_MAXDAYS and maxdays < days:
                 _FORECAST_MAXDAYS[model] = maxdays
                 log.info("livejson: forecast %s: range limited to %s days", model, maxdays)
@@ -2217,14 +2199,14 @@ class LiveJSON(SearchList):
             _FORECAST_FAIL[url] = now
             log.error("livejson: Open-Meteo download failed (%s): %s", model, err)
         if cached is not None:
-            return cached[1], cached[0], err           # copie précédente conservée
+            return cached[1], cached[0], err           # previous copy kept
         return None, None, err
 
     def forecast_data(self):
-        """Prévisions Open-Meteo de chaque modèle de [[forecast]] models, téléchargées au plus
-        une fois par période de cache (1 h par défaut) et publiées dans data/forecast.json :
-        les visiteurs lisent ce fichier (et y choisissent le modèle) au lieu d'interroger
-        Open-Meteo chacun de leur côté."""
+        """Open-Meteo forecasts of each model of [[forecast]] models, downloaded at most
+        once per cache period (1 h by default) and published in data/forecast.json:
+        visitors read this file (and choose the model in it) instead of each querying
+        Open-Meteo on their own."""
         f = self.forecast
         if not to_bool(f.get("enable", True)):
             return {"error": self.L("Errors", "forecasts disabled")}
@@ -2235,7 +2217,7 @@ class LiveJSON(SearchList):
         ttl = self._forecast_ttl()
         days = self._fc_days()
         timeout = _int(f.get("timeout"), 15, 2, 60)
-        # entrées du cache des modèles retirés de la configuration : supprimées
+        # cache entries of models removed from the configuration: deleted
         for key in [k for k in _FORECAST_CACHE
                     if dict(urllib.parse.parse_qsl(k.split("?", 1)[-1])).get("models") not in models]:
             _FORECAST_CACHE.pop(key, None)
@@ -2249,11 +2231,11 @@ class LiveJSON(SearchList):
                 item.update(fetched=int(fetched), expires=int(fetched + ttl), daily=data.get("daily"),
                             hourly=data.get("hourly"), utc_offset_seconds=data.get("utc_offset_seconds"))
                 if err:
-                    item["stale"] = True          # données de la période précédente, conservées
+                    item["stale"] = True          # data of the previous period, kept
                     item["warning"] = err
             out.append(item)
         res = {"source": "open-meteo", "default": default, "cache": ttl, "models": out}
-        # compatibilité (pages plus anciennes) : modèle par défaut au premier niveau
+        # compatibility (older pages): default model at the top level
         first = next((x for x in out if x["id"] == default and "daily" in x), None) or \
             next((x for x in out if "daily" in x), None)
         if first:
@@ -2263,10 +2245,10 @@ class LiveJSON(SearchList):
         return res
 
     # ------------------------------------------------------------------
-    # Prévisions d'ensemble Open-Meteo (data/ensembles.json, page ensembles.html).
-    # weewx publie les membres bruts (échantillonnés) et les valeurs journalières de chaque
-    # membre ; le navigateur calcule moyennes, percentiles et probabilités selon
-    # les modèles cochés et l'horizon choisi.
+    # Open-Meteo ensemble forecasts (data/ensembles.json, page ensembles.html).
+    # weewx publishes the raw (sampled) members and the daily values of each
+    # member; the browser computes means, percentiles and probabilities according to
+    # the ticked models and the chosen horizon.
     # ------------------------------------------------------------------
     def _ens_options(self):
         e = self.ensembles
@@ -2284,25 +2266,25 @@ class LiveJSON(SearchList):
         step = _int(e.get("step"), 1, 1, 6)
         if 24 % step:
             step = 1
-        # valeurs invalides (texte, 0) écartées avant de borner à 1-35 jours
+        # invalid values (text, 0) discarded before bounding to 1-35 days
         horizons = sorted({min(35, h) for h in (_int(x, 0) for x in _as_list(e.get("horizons", "3, 7, 10, 16"))) if h > 0})
         return {
             "enable": to_bool(e.get("enable", True)),
             "models": models,
             "days": _int(e.get("days"), 16, 1, 35),
-            "step": step,                                   # heures entre deux points
+            "step": step,                                   # hours between two points
             "cache": _int(e.get("cache"), 10800, 1800, 86400),
             "timeout": _int(e.get("timeout"), 30, 5, 120),
             "horizons": horizons or [3, 7, 10, 16],
             "horizon": _int(e.get("default_horizon"), 10, 1, 35),
-            # mm : pluie « mesurable » (risque de pluie)
+            # mm: "measurable" rain (chance of rain)
             "threshold": max(0.0, _to_float(e.get("rain_threshold"), RAIN_DAY_MM)),
         }
 
     def _ens_fetch(self, model, lat, lon, days, o):
-        """Réponse Open-Meteo d'un modèle (cache de o['cache'] secondes). -> (données,
-        horodatage, erreur)."""
-        # forecast_days ne doit pas dépasser l'échéance du modèle (sinon : erreur 400)
+        """Open-Meteo response of a model (cache of o['cache'] seconds). -> (data,
+        timestamp, error)."""
+        # forecast_days must not exceed the model's forecast length (otherwise: error 400)
         mdays = ENSEMBLE_MODELS.get(model, (0, 0, 0, days))[3]
         fdays = max(1, min(days, int(math.ceil(mdays)), _ENS_MAXDAYS.get(model, 99)))
         params = {
@@ -2325,14 +2307,14 @@ class LiveJSON(SearchList):
                 _ENS_FAIL.pop(model, None)
                 log.debug("livejson: ensemble %s downloaded", model)
                 return data, now, None
-            # échéance refusée (« … allowed range 0 to 15 … ») : limite retenue et nouvel
-            # essai immédiat
+            # forecast length refused ("… allowed range 0 to 15 …"): limit kept and immediate
+            # new attempt
             if maxdays is not None and maxdays < fdays and model not in _ENS_MAXDAYS:
                 _ENS_MAXDAYS[model] = max(1, maxdays)
                 log.info("livejson: ensemble %s: range limited to %s days", model, _ENS_MAXDAYS[model])
                 return self._ens_fetch(model, lat, lon, days, o)
-            # variable refusée pour ce modèle (nommée dans la raison, erreur 400) : retirée,
-            # nouvel essai
+            # variable refused for this model (named in the reason, error 400): removed,
+            # new attempt
             skip = _ENS_SKIPVARS.setdefault(model, set())
             bad = [v for _k, v, _d in ENSEMBLE_VARS if v not in skip and re.search(r"\b%s\b" % v, reason)]
             if err.startswith("HTTP 400") and bad and len(skip) + len(bad) < len(ENSEMBLE_VARS):
@@ -2342,13 +2324,13 @@ class LiveJSON(SearchList):
             _ENS_FAIL[model] = now
             log.error("livejson: ensemble %s download failed: %s", model, err)
         if cached and cached[0] == key:
-            return cached[2], cached[1], err            # données précédentes conservées
+            return cached[2], cached[1], err            # previous data kept
         return None, None, err
 
     @staticmethod
     def _ens_members(hourly, var, model):
-        """Membres d'une variable : [contrôle, membre 1, …] (listes horaires)."""
-        # suffixe de modèle éventuel (nom du domaine Open-Meteo, pas forcément l'identifiant demandé)
+        """Members of a variable: [control, member 1, …] (hourly lists)."""
+        # possible model suffix (Open-Meteo domain name, not necessarily the requested identifier)
         rx = re.compile(r"^%s(?:_member(\d+))?(?:_[a-z][a-z0-9_]*)?$" % re.escape(var))
         found = []
         for k, v in hourly.items():
@@ -2356,7 +2338,7 @@ class LiveJSON(SearchList):
             if m and isinstance(v, list):
                 found.append((int(m.group(1) or 0), v))
         found.sort(key=lambda x: x[0])
-        # membres entièrement vides (variable non fournie par ce modèle) : ignorés
+        # completely empty members (variable not provided by this model): ignored
         return [v for _, v in found if any(x is not None for x in v)]
 
     def _ens_process(self, data, model, o):
@@ -2375,8 +2357,8 @@ class LiveJSON(SearchList):
         def rnd(v, d):
             return None if v is None else round(v, d)
 
-        # séries échantillonnées (température à 2 m, 850 et 500 hPa, vent, pression) à partir
-        # de l'heure en cours ; série absente si le modèle ne fournit pas la variable
+        # sampled series (temperature at 2 m, 850 and 500 hPa, wind, pressure) from the
+        # current hour; series missing if the model does not provide the variable
         series, nmax = {}, 0
         for k in ("temp", "t850", "t500", "wind", "press"):
             rows = []
@@ -2384,7 +2366,7 @@ class LiveJSON(SearchList):
                 row = []
                 for a in range(i0, len(times), st):
                     v = arr[a] if a < len(arr) else None
-                    if v is None:            # pas du modèle > 1 h : valeur voisine
+                    if v is None:            # model step > 1 h: neighbouring value
                         v = next((arr[j] for j in range(a, min(a + st, len(arr))) if arr[j] is not None), None)
                     row.append(rnd(v, dec[k]))
                 while row and row[-1] is None:
@@ -2395,7 +2377,7 @@ class LiveJSON(SearchList):
                 series[k] = rows
                 nmax = max(nmax, n)
 
-        # valeurs journalières de chaque membre (jour local de la station, dès aujourd'hui)
+        # daily values of each member (local day of the station, from today)
         days, order = {}, []
         today = datetime.date.today()
         for i, t in enumerate(times):
@@ -2408,8 +2390,8 @@ class LiveJSON(SearchList):
             days[d].append(i)
 
         def covered(arr, idx):
-            """Indices utiles si la journée est couverte : au moins 4 valeurs, dont une avant
-            6 h et une après 18 h (modèles au pas de 6 h compris)."""
+            """Useful indices if the day is covered: at least 4 values, one before
+            6:00 and one after 18:00 (6-hourly models included)."""
             ok = [i for i in idx if i < len(arr) and arr[i] is not None]
             if len(ok) < 4:
                 return None
@@ -2433,7 +2415,7 @@ class LiveJSON(SearchList):
                     ok = covered(arr, days[d])
                     row.append(rnd(fn([arr[i] for i in ok]), 1) if ok else None)
                 daily[key].append(row)
-        # jours sans aucune valeur en fin de prévision : retirés
+        # days without any value at the end of the forecast: removed
         nd = len(order)
         while nd and not any(r[nd - 1] is not None for rows in daily.values() for r in rows if len(r) >= nd):
             nd -= 1
@@ -2446,11 +2428,11 @@ class LiveJSON(SearchList):
         }
 
     # ------------------------------------------------------------------
-    # Météogramme (data/meteogram.json, page meteogram.html)
+    # Meteogram (data/meteogram.json, page meteogram.html)
     # ------------------------------------------------------------------
     def _mg_models(self):
-        """Modèles du météogramme ([[meteogram]] models, 5 au plus) et modèle affiché par
-        défaut (option model, sinon le premier de la liste)."""
+        """Models of the meteogram ([[meteogram]] models, 5 at most) and model shown by
+        default (model option, otherwise the first of the list)."""
         g = self.meteogram
         models = []
         for m in _as_list(g.get("models", METEOGRAM_DEFAULT_MODELS)):
@@ -2466,9 +2448,9 @@ class LiveJSON(SearchList):
         return models, (default if default in models else models[0])
 
     def meteogram_data(self):
-        """Prévision horaire de chaque modèle du météogramme depuis l'heure en cours : valeurs
-        au sol et, pour chaque niveau de pression, altitude, température, nébulosité et
-        vent ; le navigateur dessine les coupes en altitude et propose le choix du modèle."""
+        """Hourly forecast of each meteogram model from the current hour: ground values
+        and, for each pressure level, altitude, temperature, cloud cover and wind; the
+        browser draws the cross-sections and offers the choice of model."""
         g = self.meteogram
         if not to_bool(g.get("enable", True)):
             return {"error": self.L("Errors", "meteogram disabled")}
@@ -2479,7 +2461,7 @@ class LiveJSON(SearchList):
         days = _int(g.get("days"), 4, 1, 16)
         ttl = _int(g.get("cache"), 3600, 600, 86400)
         timeout = _int(g.get("timeout"), 30, 5, 120)
-        # entrées du cache des modèles retirés de la configuration : supprimées
+        # cache entries of models removed from the configuration: deleted
         for key in [k for k in _MG_CACHE if dict(urllib.parse.parse_qsl(k)).get("models") not in models]:
             _MG_CACHE.pop(key, None)
         out = [dict(self._mg_model(m, lat, lon, days, ttl, timeout), id=m, label=self._model_label(m))
@@ -2488,14 +2470,14 @@ class LiveJSON(SearchList):
             "version": VERSION, "generated": int(time.time()), "source": "open-meteo",
             "latitude": lat, "longitude": lon, "cache": ttl, "default": default,
             "units": {"temp": "°C", "rain": "mm", "snow": "cm", "wind": "km/h", "z": "m"},
-            # sommets des panneaux (m) ; top_humidity : ancien nom de top_clouds (avant 1.68)
+            # panel tops (m); top_humidity: old name of top_clouds (before 1.68)
             "top": {"clouds": _int(g.get("top_clouds", g.get("top_humidity")), 12000, 3000, 16000),
                     "temperature": _int(g.get("top_temperature"), 4500, 1500, 12000)},
             "models": out,
         }
 
     def _mg_model(self, model, lat, lon, days, ttl, timeout):
-        """Prévision d'un modèle (cache de « ttl » secondes) ; {"error": …} si indisponible."""
+        """Forecast of a model ("ttl" seconds cache); {"error": …} if unavailable."""
         hourly = list(METEOGRAM_SURFACE) + ["%s_%dhPa" % (v, p) for p in METEOGRAM_LEVELS for _k, v, _d in METEOGRAM_LVARS]
         params = {"latitude": lat, "longitude": lon, "models": model, "hourly": ",".join(hourly),
                   "timezone": self.om_tz, "timeformat": "unixtime",
@@ -2513,7 +2495,7 @@ class LiveJSON(SearchList):
                     cached = (now, data)
                     _MG_CACHE[key] = cached
                     _MG_FAIL.pop(key, None)
-                # échéance refusée (« … range 0 to 4 … ») : limite retenue, nouvel essai
+                # forecast length refused ("… range 0 to 4 …"): limit kept, new attempt
                 elif maxdays and model not in _MG_MAXDAYS and maxdays < days:
                     _MG_MAXDAYS[model] = maxdays
                     log.info("livejson: meteogram %s: range limited to %s days", model, maxdays)
@@ -2556,12 +2538,12 @@ class LiveJSON(SearchList):
         return out
 
     # ------------------------------------------------------------------
-    # Vigilance météo (data/warnings.json, bandeau du tableau de bord et page
-    # vigilance.html) : MeteoAlarm (Europe), NWS (États-Unis), ECCC (Canada)
+    # Weather warnings (data/warnings.json, dashboard banner and page
+    # vigilance.html): MeteoAlarm (Europe), NWS (United States), ECCC (Canada)
     # ------------------------------------------------------------------
     def _alert_feed(self, url, fetch, label):
-        """Téléchargement d'une source d'alertes, cache de [[meteoalarm]] cache secondes
-        (clé = URL) -> (données, horodatage, erreur ; copie précédente conservée en cas d'échec)."""
+        """Download of a warning source, cache of [[meteoalarm]] cache seconds
+        (key = URL) -> (data, timestamp, error; previous copy kept on failure)."""
         o = self.meteoalarm
         now = time.time()
         cached = _MA_CACHE.get(url)
@@ -2583,7 +2565,7 @@ class LiveJSON(SearchList):
         return None, None, err
 
     def _ma_info(self, infos):
-        """Bloc d'informations dans la langue des pages, sinon en anglais, sinon le premier."""
+        """Information block in the language of the pages, otherwise in English, otherwise the first."""
         lang = (self.L.lang or "en").lower()
         for pref in (lang, "en"):
             for i in infos:
@@ -2603,7 +2585,7 @@ class LiveJSON(SearchList):
     def _meteoalarm_warnings(self, data, loc, now):
         o = self.meteoalarm
         alerts = [w.get("alert") for w in data["warnings"] if isinstance(w, dict) and isinstance(w.get("alert"), dict)]
-        # alertes remplacées (mise à jour ou annulation) : identifiants cités dans « references »
+        # replaced warnings (update or cancellation): identifiers quoted in "references"
         replaced = set()
         for a in alerts:
             for ref in str(a.get("references", "") or "").split():
@@ -2648,7 +2630,7 @@ class LiveJSON(SearchList):
         return found
 
     def _nws_warnings(self, data, now):
-        """Alertes NWS (déjà limitées au point ou aux zones demandés par la requête)."""
+        """NWS warnings (already limited to the point or zones requested by the query)."""
         o = self.meteoalarm
         props = [f.get("properties") for f in data["features"] if isinstance(f, dict) and isinstance(f.get("properties"), dict)]
         replaced = set()
@@ -2684,8 +2666,8 @@ class LiveJSON(SearchList):
         return found
 
     def _eccc_warnings(self, data, point, now):
-        """Alertes ECCC : une entité par région d'alerte ; régions contenant le point du lieu,
-        regroupées par alerte (texte le plus récent)."""
+        """ECCC warnings: one feature per warning region; regions containing the location's
+        point, grouped by warning (most recent text)."""
         o = self.meteoalarm
         fr = (self.L.lang or "en").lower() == "fr"
         sfx = "fr" if fr else "en"
@@ -2731,9 +2713,9 @@ class LiveJSON(SearchList):
         return list(best.values())
 
     def warnings_data(self):
-        """Avertissements en cours ou à venir (niveau ≥ min_level, non expirés, ni annulés, ni
-        remplacés par une mise à jour) pour chaque lieu de [[meteoalarm]] (sources MeteoAlarm,
-        NWS, ECCC)."""
+        """Current or upcoming warnings (level ≥ min_level, not expired, cancelled or
+        replaced by an update) for each location of [[meteoalarm]] (MeteoAlarm, NWS, ECCC
+        sources)."""
         o = self.meteoalarm
         if not o["enable"]:
             return {"enable": False}
@@ -2746,7 +2728,7 @@ class LiveJSON(SearchList):
             item = {"id": loc["id"], "title": loc["title"], "country": loc["country"], "source": src}
             if src == "meteoalarm":
                 if not (loc["regions"] or loc["areas"] or loc["point"]) and point:
-                    loc = dict(loc, point=point)     # coordonnées de la station
+                    loc = dict(loc, point=point)     # station coordinates
                 url = METEOALARM_URL % urllib.parse.quote(loc["country"])
                 data, fetched, err = self._alert_feed(url, _ma_fetch, "MeteoAlarm (%s)" % loc["country"])
                 conv = (lambda d: self._meteoalarm_warnings(d, loc, now))
@@ -2801,8 +2783,8 @@ class LiveJSON(SearchList):
                 "cache": o["cache"], "min_level": o["min_level"], "locations": out}
 
     def _ra_cache_file(self, lat, lon, model, start):
-        """Fichier de cache de la réanalyse : option cache_dir, sinon dossier de la base
-        SQLite de weewx (SQLITE_ROOT), sinon dossier temporaire."""
+        """Cache file of the reanalysis: cache_dir option, otherwise folder of the weewx
+        SQLite database (SQLITE_ROOT), otherwise temporary folder."""
         d = self.reanalysis.get("cache_dir")
         if not d:
             cd = getattr(self.generator, "config_dict", {}) or {}
@@ -2832,9 +2814,9 @@ class LiveJSON(SearchList):
         return {"elevation": data.get("elevation"), "days": out}, None
 
     def reanalysis_data(self):
-        """Analyse climatique (réanalyse ERA5 par défaut) : statistiques calculées sur les valeurs
-        journalières depuis « start_year », comparées aux normales (normal_start à
-        normal_end) ; historique gardé sur disque, fin de série relue toutes les « cache » s."""
+        """Climate analysis (ERA5 reanalysis by default): statistics computed on the daily
+        values since "start_year", compared with the normals (normal_start to
+        normal_end); history kept on disk, end of the series read again every "cache" s."""
         g = self.reanalysis
         if not to_bool(g.get("enable", True)):
             return {"error": self.L("Errors", "climate analysis disabled")}
@@ -2873,7 +2855,7 @@ class LiveJSON(SearchList):
                 else:
                     _RA_FAIL.pop(path, None)
                     days = dict(c["days"]) if c else {}
-                    # valeurs absentes (fin de série pas encore publiée) : anciennes valeurs gardées
+                    # missing values (end of series not yet published): old values kept
                     for k, v in res["days"].items():
                         if v[0] is not None or v[1] is not None or k not in days:
                             days[k] = v
@@ -2908,7 +2890,7 @@ class LiveJSON(SearchList):
         return out
 
     def ensembles_data(self):
-        """Prévisions d'ensemble de chaque modèle configuré ([LiveJSON] [[ensembles]])."""
+        """Ensemble forecasts of each configured model ([LiveJSON] [[ensembles]])."""
         t1 = time.time()
         o = self._ens_options()
         if not o["enable"]:
@@ -2921,10 +2903,10 @@ class LiveJSON(SearchList):
         models = []
         for m in o["models"]:
             name = OPEN_METEO_MODEL_NAMES.get(m, m)
-            # modèle inconnu de l'extension : nom de la documentation d'Open-Meteo, bouton court
+            # model unknown to the extension: name from the Open-Meteo documentation, short button
             short, label, origin, _d = ENSEMBLE_MODELS.get(
                 m, (name if len(name) <= 12 else m.upper()[:8], name, "", o["days"]))
-            # pays d'origine et suffixe « (AI) » des modèles d'IA traduits ([[Models]])
+            # country of origin and "(AI)" suffix of the AI models, translated ([[Models]])
             label = self.model_names.get(m) or label.replace("(AI)", self.L("Models", "(AI)"))
             info = {"id": m, "short": short, "label": label, "origin": self.L("Models", origin) if origin else ""}
             data, fetched, err = self._ens_fetch(m, lat, lon, o["days"], o)
@@ -2952,8 +2934,8 @@ class LiveJSON(SearchList):
         }
 
     def history(self, stop, db_lookup):
-        """data/history.json : séries brutes des « hours » dernières heures, extrêmes et cumuls
-        du jour de la station."""
+        """data/history.json: raw series of the last "hours" hours, extremes and totals of
+        the station's day."""
         t1 = time.time()
         dbm = db_lookup(self.binding)
         start = stop - self.hours * 3600
@@ -2962,7 +2944,7 @@ class LiveJSON(SearchList):
         series = self._raw_series(span, dbm)
         day_span = archiveDaySpan(stop)
         day = self._day_aggregates(day_span, dbm)
-        # température moyenne du jour (panneau Température du tableau de bord)
+        # mean temperature of the day (Temperature panel of the dashboard)
         try:
             vt = self._conv(weewx.xtypes.get_aggregate(self.col("outTemp"), day_span, "avg", dbm), "outTemp")
             if vt is not None and vt.value is not None:
@@ -2975,26 +2957,26 @@ class LiveJSON(SearchList):
             "generated": int(time.time()),
             "stop": int(stop),
             "midnight": int(day_span.start),
-            # fin du jour de la station (minuit suivant, heure d'été comprise) : le navigateur
-            # change de jour à cette heure-là, quel que soit son propre fuseau horaire
+            # end of the station's day (next midnight, daylight saving included): the browser
+            # changes day at that time, whatever its own time zone
             "nextMidnight": int(day_span.stop),
             "hours": self.hours,
             "units": self.units,
             "series": series,
             "day": day,
-            # gel en cours (température < 0 °C) : début, même au-delà de « hours » heures
+            # ongoing frost (temperature < 0 °C): start, even beyond "hours" hours
             "frost": self._frost(stop, dbm),
-            # dernière pluie (ligne « Sans pluie depuis … » du panneau Pluie)
+            # last rain ("No rain since …" line of the Rain panel)
             "lastRain": self._last_rain(stop, dbm),
         }
         log.debug("livejson: history generated in %.2f s", time.time() - t1)
         return out
 
     def _frost(self, stop, dbm):
-        """Gel en cours : {"since": dernier enregistrement à 0 °C ou plus} si la dernière
-        température de l'archive est négative, sinon None ; « partial » : aucune température
-        positive dans la base (le gel dure au moins depuis le premier enregistrement).
-        Seuil dans l'unité de chaque enregistrement (usUnits 1 = US, °F)."""
+        """Ongoing frost: {"since": last record at 0 °C or more} if the last temperature of
+        the archive is negative, otherwise None; "partial": no positive temperature in the
+        database (the frost has lasted at least since the first record).
+        Threshold in the unit of each record (usUnits 1 = US, °F)."""
         col, table = self.col("outTemp"), dbm.table_name
         above = "((usUnits = 1 AND %s >= 32) OR (usUnits <> 1 AND %s >= 0))" % (col, col)
         try:
@@ -3002,7 +2984,7 @@ class LiveJSON(SearchList):
                               "ORDER BY dateTime DESC LIMIT 1" % (col, table, col), (stop,))
             if not last or last[0] >= (32 if last[1] == 1 else 0):
                 return None
-            # parcours de l'index dateTime à rebours : rapide tant que le gel est récent
+            # backwards walk of the dateTime index: fast as long as the frost is recent
             row = dbm.getSql("SELECT dateTime FROM %s WHERE dateTime <= ? AND %s "
                              "ORDER BY dateTime DESC LIMIT 1" % (table, above), (stop,))
             if row:
@@ -3014,16 +2996,16 @@ class LiveJSON(SearchList):
             return None
 
     def _last_rain(self, stop, dbm):
-        """Dernière pluie : {"t": dernier enregistrement d'archive avec de la pluie} ;
-        « partial » : aucune pluie dans la base (sec au moins depuis le premier
-        enregistrement). Le jour est trouvé par le résumé journalier (rapide même après des
-        semaines sans pluie), puis l'enregistrement dans ce jour."""
+        """Last rain: {"t": last archive record with rain}; "partial": no rain in the
+        database (dry at least since the first record). The day is found through the
+        daily summary (fast even after weeks without rain), then the record within that
+        day."""
         col, table = self.col("rain"), dbm.table_name
         try:
             day = dbm.getSql("SELECT MAX(dateTime) FROM %s_day_%s WHERE dateTime <= ? AND sum > 0"
                              % (table, col), (stop,))
             if day and day[0] is not None:
-                # 90 000 s : journée de 25 h (changement d'heure)
+                # 90,000 s: 25-hour day (clock change)
                 row = dbm.getSql("SELECT MAX(dateTime) FROM %s WHERE dateTime > ? AND dateTime <= ? "
                                  "AND %s > 0" % (table, col), (int(day[0]), min(int(stop), int(day[0]) + 90000)))
                 if row and row[0] is not None:
@@ -3035,7 +3017,7 @@ class LiveJSON(SearchList):
             return None
 
     def _day_aggregates(self, day_span, dbm):
-        """Extrêmes (avec l'heure) et cumuls d'une journée, d'après les résumés journaliers."""
+        """Extremes (with time) and totals of a day, from the daily summaries."""
         day = {}
         for obs, aggs in self.day_aggs.items():
             d = {}
@@ -3063,24 +3045,24 @@ class LiveJSON(SearchList):
         return day
 
     # ------------------------------------------------------------------
-    # Pages « jour » (SummaryByDay) : tous les panneaux pour une journée
+    # "Day" archives (SummaryByDay): all panels for one day
     # ------------------------------------------------------------------
     @staticmethod
     def _day_span_of(timespan):
         return archiveDaySpan(timespan.start + 1)
 
     def day_data(self, timespan, db_lookup):
-        """Même structure que history.json, pour la journée de « timespan » (minuit à minuit,
-        ou jusqu'à la dernière archive pour le jour en cours)."""
+        """Same structure as history.json, for the day of "timespan" (midnight to midnight,
+        or up to the last archive for the current day)."""
         t1 = time.time()
         dbm = db_lookup(self.binding)
         day_span = self._day_span_of(timespan)
         stop = min(int(day_span.stop), int(timespan.stop), int(dbm.lastGoodStamp() or day_span.stop))
         series = self._raw_series(TimeSpan(day_span.start, stop), dbm)
         day = self._day_aggregates(day_span, dbm)
-        # valeurs de la journée affichées en grand : moyennes du jour (température, vent,
-        # humidité, pression et paramètres ajoutés hors cumuls ; la direction dominante est
-        # calculée par la page, d'après la rose des vents)
+        # values of the day shown large: daily means (temperature, wind, humidity,
+        # pressure and added parameters other than totals; the prevailing direction is
+        # computed by the page, from the wind rose)
         avg_keys = ["outTemp", "windSpeed", "outHumidity", "barometer"]
         avg_keys += [m["key"] for m in self.measures if not m["builtin"] and m["aggregate"] != "sum"]
         for obs in avg_keys:
@@ -3099,8 +3081,8 @@ class LiveJSON(SearchList):
         return out
 
     def span_data(self, timespan, db_lookup):
-        """Pages « mois » / « année » : même structure que les pages de détail (résolution
-        journalière), du début de la période à sa fin (ou à la dernière archive)."""
+        """"Month" / "year" archives: same structure as the detail pages (daily
+        resolution), from the start of the period to its end (or to the last archive)."""
         t1 = time.time()
         dbm = db_lookup(self.binding)
         last = dbm.lastGoodStamp() or timespan.stop
@@ -3110,61 +3092,30 @@ class LiveJSON(SearchList):
         log.debug("livejson: archive page generated in %.2f s", time.time() - t1)
         return out
 
-    def arch_info(self, timespan, db_lookup):
-        """Titre, liens précédent / suivant et bornes du sélecteur de date des pages
-        d'archives (le type de page se déduit de la durée de « timespan »)."""
-        dbm = db_lookup(self.binding)
-        if self._first_ts is None:                    # une requête pour toutes les pages
-            self._first_ts = dbm.firstGoodStamp() or 0
-        first_ts = self._first_ts or timespan.start
-        gen = getattr(self.generator, "gen_ts", None) or dbm.lastGoodStamp() or time.time()
-        first = datetime.date.fromtimestamp(first_ts)
-        today = datetime.date.fromtimestamp(gen - 1)
-        a = self.arch
-        day_first = max(first, today - datetime.timedelta(days=a["days"] - 1)) if a["days"] else first
-        d = datetime.date.fromtimestamp(timespan.start + 43200)
-        length = timespan.stop - timespan.start
-
-        def fname(kind, x):
-            return {"day": "day-%04d-%02d-%02d.html" % (x.year, x.month, x.day),
-                    "month": "month-%04d-%02d.html" % (x.year, x.month),
-                    "year": "year-%04d.html" % x.year}[kind]
-
-        info = {"first": first.isoformat(), "today": today.isoformat(), "dayFirst": day_first.isoformat(),
-                "day": a["day"], "month": a["month"], "year": a["year"], "climato": a["climato"],
-                "iso": d.isoformat(), "ym": "%04d-%02d" % (d.year, d.month), "y": d.year, "m": d.month,
-                "years": list(range(first.year, today.year + 1))}
-        if length <= 90000:                                  # journée
-            prev_d, next_d = d - datetime.timedelta(days=1), d + datetime.timedelta(days=1)
-            info.update(kind="day", label=self.L.date_long(d),
-                        prev=fname("day", prev_d) if prev_d >= day_first else "",
-                        next=fname("day", next_d) if next_d <= today else "")
-        elif length <= 32 * 86400:                           # mois
-            pm = datetime.date(d.year - (d.month == 1), (d.month - 2) % 12 + 1, 1)
-            nm = datetime.date(d.year + (d.month == 12), d.month % 12 + 1, 1)
-            has_p, has_n = pm >= first.replace(day=1), nm <= today
-            info.update(kind="month", label=self.L.month_year(d),
-                        prev=fname("month", pm) if has_p else "",
-                        next=fname("month", nm) if has_n else "",
-                        # tableau climatologique : mois précédent / suivant (AAAA-MM)
-                        prevYm="%04d-%02d" % (pm.year, pm.month) if has_p else "",
-                        nextYm="%04d-%02d" % (nm.year, nm.month) if has_n else "")
-        else:                                                # année
-            info.update(kind="year", label=self.L("Locale", "year", "Year {year}", year=d.year),
-                        prevY=d.year - 1 if d.year > first.year else "",
-                        nextY=d.year + 1 if d.year < today.year else "",
-                        prev=fname("year", datetime.date(d.year - 1, 1, 1)) if d.year > first.year else "",
-                        next=fname("year", datetime.date(d.year + 1, 1, 1)) if d.year < today.year else "")
-        return info
+    def arch_dates(self):
+        """Dates covered by the archives (YYYY-MM-DD): first day of the database, day of the
+        report and first "day" archive produced (days option), for archive.html."""
+        try:
+            if self._first_ts is None:                # one query per instance
+                self._first_ts = self.generator.db_binder.get_manager(self.binding).firstGoodStamp() or 0
+            gen = getattr(self.generator, "gen_ts", None) or time.time()
+        except Exception as e:
+            log.debug("livejson: archive dates unavailable: %s", e)
+            return {}
+        today = datetime.date.fromtimestamp(gen - 1)     # a report at 00:00 belongs to the previous day
+        first = datetime.date.fromtimestamp(self._first_ts) if self._first_ts else today
+        days = self.arch["days"]
+        day_first = max(first, today - datetime.timedelta(days=days - 1)) if days else first
+        return {"first": first.isoformat(), "today": today.isoformat(), "dayFirst": day_first.isoformat()}
 
     # ------------------------------------------------------------------
-    # Tableau climatologique mensuel (archive/climato-AAAA-MM.html) : une ligne par jour
-    # (températures min. / moy. / max., vent moyen et rafale max., secteur dominant, pluie,
-    # humidité et pression moyennes) et une ligne de synthèse du mois.
+    # Monthly climatological table (archive/climato-YYYY-MM.json, archive.html?climato=): one row per day
+    # (min. / mean / max. temperatures, mean wind and max. gust, prevailing sector, rain,
+    # mean humidity and pressure) and a summary row for the month.
     # ------------------------------------------------------------------
     CLIMATO_COLS = (
-        # clé de sortie, mesure (unités), résumé journalier (colonne de [[parameters]] le cas
-        # échéant), valeur
+        # output key, measurement (units), daily summary ([[parameters]] column where
+        # applicable), value
         ("tmin", "outTemp", "outTemp", "min"), ("tavg", "outTemp", "outTemp", "avg"),
         ("tmax", "outTemp", "outTemp", "max"), ("wind", "windSpeed", "windSpeed", "avg"),
         ("gust", "windGust", "windGust", "max"), ("rain", "rain", "rain", "sum"),
@@ -3173,27 +3124,27 @@ class LiveJSON(SearchList):
 
     @staticmethod
     def _vecdir(x, y):
-        """Direction (° compas) du vecteur vent moyen (xsum : est, ysum : nord, comme weewx)."""
+        """Direction (compass °) of the mean wind vector (xsum: east, ysum: north, as weewx)."""
         if x is None or y is None or (x == 0 and y == 0):
             return None
         return round((90.0 - math.degrees(math.atan2(y, x))) % 360.0)
 
     # ------------------------------------------------------------------
-    # Journées climatologiques selon les règles horaires de l'OMM (Météo-France) :
-    #   Tn du jour J : minimum de J-1 18 h UTC à J 18 h UTC ;
-    #   Tx et RR du jour J : maximum et cumul de J 6 h UTC à J+1 6 h UTC ;
-    #   Tm : moyenne des 8 relevés trihoraires de J (0, 3, 6 … 21 h UTC).
-    # Calcul sur les enregistrements d'archive (horodatage = fin de l'intervalle) ; Tn et Tx
-    # viennent des colonnes lowOutTemp / highOutTemp si la base les contient, sinon de outTemp
-    # (moyenne de l'intervalle d'archive : extrêmes un peu atténués).
+    # Climatological days according to the WMO hourly rules (Météo-France):
+    #   Tn of day D: minimum from D-1 18:00 UTC to D 18:00 UTC;
+    #   Tx and RR of day D: maximum and total from D 06:00 UTC to D+1 06:00 UTC;
+    #   Tm: mean of the 8 three-hourly readings of D (00, 03, 06 … 21:00 UTC).
+    # Computed on the archive records (timestamp = end of the interval); Tn and Tx
+    # come from the lowOutTemp / highOutTemp columns if the database has them, otherwise from outTemp
+    # (mean of the archive interval: extremes slightly smoothed).
     # ------------------------------------------------------------------
-    OMM_SYNOP_MIN = 6          # relevés trihoraires requis pour la Tm d'un jour (sur 8)
-    OMM_SYNOP_TOL = 600        # s : écart toléré entre un relevé et l'heure synoptique (au
-                               # moins la moitié de l'intervalle d'archive)
+    OMM_SYNOP_MIN = 6          # three-hourly readings required for the Tm of a day (out of 8)
+    OMM_SYNOP_TOL = 600        # s: tolerated gap between a reading and the synoptic hour (at
+                               # least half the archive interval)
 
     def _omm_days(self, first, last, dbm):
-        """{date: {"tn", "tx", "rr", "obs": [températures trihoraires]}} du jour first au jour
-        last (dates civiles, inclus), en °C et mm."""
+        """{date: {"tn", "tx", "rr", "obs": [three-hourly temperatures]}} from day first to
+        day last (calendar dates, included), in °C and mm."""
         col_t, col_r, table = self.col("outTemp"), self.col("rain"), dbm.table_name
         keys = set(getattr(dbm, "sqlkeys", ()) or ())
         lo = "lowOutTemp" if col_t == "outTemp" and "lowOutTemp" in keys else col_t
@@ -3211,7 +3162,7 @@ class LiveJSON(SearchList):
             log.error("livejson: WMO climatology: cannot read archive: %s", e)
             return {}
 
-        # conversions (affines) vers °C et mm, par système d'unités des enregistrements
+        # (affine) conversions to °C and mm, per unit system of the records
         lin = {}
 
         def to(us, obs, target):
@@ -3232,7 +3183,7 @@ class LiveJSON(SearchList):
         for ts, us, iv, t, tl, th, r in rows:
             ct, cr = to(us, "outTemp", "degree_C"), to(us, "rain", "mm")
             t, tl, th, r = ct(t), ct(tl if tl is not None else t), ct(th if th is not None else t), cr(r)
-            # Tn : (J-1 18 h, J 18 h] UTC ; Tx et RR : (J 6 h, J+1 6 h] UTC
+            # Tn: (D-1 18:00, D 18:00] UTC; Tx and RR: (D 06:00, D+1 06:00] UTC
             dn = datetime.datetime.fromtimestamp(ts - 1 + 21600, datetime.timezone.utc).date()
             dx = datetime.datetime.fromtimestamp(ts - 1 - 21600, datetime.timezone.utc).date()
             if tl is not None and first <= dn <= last:
@@ -3247,8 +3198,8 @@ class LiveJSON(SearchList):
             if t is not None:
                 ts_list.append(ts)
                 temps.append(t)
-                tols.append(max(self.OMM_SYNOP_TOL, (iv or 0) * 30))   # interval en minutes
-        # relevés trihoraires : enregistrement à l'heure synoptique, sinon le plus proche
+                tols.append(max(self.OMM_SYNOP_TOL, (iv or 0) * 30))   # interval in minutes
+        # three-hourly readings: record at the synoptic hour, otherwise the closest
         d = first
         while d <= last:
             for h in range(0, 24, 3):
@@ -3265,13 +3216,13 @@ class LiveJSON(SearchList):
         return days
 
     def _omm_tm(self, o):
-        """Tm d'un jour : moyenne des relevés trihoraires (au moins OMM_SYNOP_MIN sur 8)."""
+        """Tm of a day: mean of the three-hourly readings (at least OMM_SYNOP_MIN out of 8)."""
         obs = o.get("obs") or []
         return sum(obs) / len(obs) if len(obs) >= self.OMM_SYNOP_MIN else None
 
     def _final_times(self, d):
-        """Instants où les valeurs du jour d deviennent définitives : (Tn, Tx et pluie).
-        omm : J 18 h UTC et J+1 6 h UTC ; civil : fin de la journée (minuit local)."""
+        """Times when the values of day d become final: (Tn, Tx and rain).
+        omm: D 18:00 UTC and D+1 06:00 UTC; civil: end of the day (local midnight)."""
         if self.arch["climato_method"] == "omm":
             nxt = d + datetime.timedelta(days=1)
             return (calendar.timegm((d.year, d.month, d.day, 18, 0, 0)),
@@ -3280,7 +3231,7 @@ class LiveJSON(SearchList):
         return end, end
 
     def _disp(self, v, obs):
-        """Valeur en °C (outTemp) ou mm (rain) -> unité affichée."""
+        """Value in °C (outTemp) or mm (rain) -> displayed unit."""
         if v is None:
             return None
         unit, grp = ("degree_C", "group_temperature") if obs == "outTemp" else ("mm", "group_rain")
@@ -3292,10 +3243,10 @@ class LiveJSON(SearchList):
         start, end = int(timespan.start), int(timespan.stop)
         last = int(dbm.lastGoodStamp() or end)
         stop = max(start, min(end, last))
-        rows = {}                                   # date -> {clé: valeur}
+        rows = {}                                   # date -> {key: value}
 
         def read(obs, col, sql_cols, pick):
-            """Lit le résumé journalier « col » du mois ; pick(ligne, conv) -> {clé: valeur}."""
+            """Reads the daily summary "col" of the month; pick(row, conv) -> {key: value}."""
             sql = ("SELECT dateTime, %s FROM %s_day_%s WHERE dateTime >= ? AND dateTime < ? ORDER BY dateTime"
                    % (sql_cols, dbm.table_name, col))
             try:
@@ -3328,9 +3279,9 @@ class LiveJSON(SearchList):
                 return {k: conv(v[how]) for k, how in wanted}
             ok = read(obs, col, "min, max, wsum, sumtime, sum", pick)
             if not ok and obs == "windGust":
-                # pas de résumé windGust : maximum du vecteur vent (rafale)
+                # no windGust summary: maximum of the wind vector (gust)
                 read("windGust", "wind", "min, max, wsum, sumtime, sum", pick)
-        # secteur dominant du jour (vent vectoriel moyen)
+        # prevailing sector of the day (mean vector wind)
         read("windSpeed", "wind", "xsum, ysum",
              lambda r, conv: {"dir": self._vecdir(r[0], r[1])})
 
@@ -3344,7 +3295,7 @@ class LiveJSON(SearchList):
             days.append(r)
             d += datetime.timedelta(days=1)
 
-        # synthèse du mois (agrégats weewx sur la période)
+        # summary of the month (weewx aggregates over the period)
         span = TimeSpan(start, stop)
         total = {}
         for key, obs, col, how in self.CLIMATO_COLS:
@@ -3370,7 +3321,7 @@ class LiveJSON(SearchList):
 
         method = self.arch["climato_method"]
         if method == "omm" and days:
-            # températures et pluie selon les fenêtres UTC de l'OMM (le reste : journée civile)
+            # temperatures and rain according to the WMO UTC windows (the rest: calendar day)
             od = self._omm_days(first, datetime.date.fromisoformat(days[-1]["iso"]), dbm)
             obs_all, tns, txs, rrs = [], [], [], []
             for r in days:
@@ -3391,7 +3342,7 @@ class LiveJSON(SearchList):
                     rrs.append(o["rr"])
             for k in ("tmin", "tavg", "tmax", "rain"):
                 total.pop(k, None)
-            # mois : Tn la plus basse, Tx la plus haute, moyenne de tous les relevés trihoraires
+            # month: lowest Tn, highest Tx, mean of all the three-hourly readings
             for k, v, obs in (("tmin", min(tns) if tns else None, "outTemp"),
                               ("tavg", sum(obs_all) / len(obs_all) if obs_all else None, "outTemp"),
                               ("tmax", max(txs) if txs else None, "outTemp"),
@@ -3399,9 +3350,9 @@ class LiveJSON(SearchList):
                 if v is not None:
                     total[k] = _round(self._disp(v, obs), 1)
 
-        # valeurs provisoires : fenêtre du jour pas encore close à la dernière archive (Tn ;
-        # Tx et pluie) -> {clé: instant où la valeur devient définitive} ; ligne « Mois » :
-        # colonnes dont au moins un jour est provisoire
+        # provisional values: window of the day not yet closed at the last archive (Tn;
+        # Tx and rain) -> {key: time when the value becomes final}; "Month" row:
+        # columns where at least one day is provisional
         prov_cols = set()
         for r in days:
             ftn, ftx = self._final_times(datetime.date.fromisoformat(r["iso"]))
@@ -3417,13 +3368,13 @@ class LiveJSON(SearchList):
         return {"version": VERSION, "generated": int(time.time()), "start": start, "end": end,
                 "stop": stop, "units": units, "days": days, "total": total, "method": method}
 
-    # Tableau climatologique annuel (archive/climato-AAAA.html) : une ligne par mois, en
-    # trois tableaux (températures et nombres de jours, pluie, vent) et une ligne « Année ».
-    # Seuils des nombres de jours (valeurs en °C et mm, quelles que soient les unités
-    # affichées) :
-    CLIMATO_ICE_C = 0.0        # jour sans dégel : max. <= 0 °C
-    CLIMATO_HEAT_C = 30.0      # jour de forte chaleur : max. > 30 °C
-    CLIMATO_HEAVY_MM = 10.0    # jour de forte pluie : cumul >= 10 mm
+    # Yearly climatological table (archive/climato-YYYY.json, archive.html?climato=): one row per month, in
+    # three tables (temperatures and day counts, rain, wind) and a "Year" row.
+    # Thresholds of the day counts (values in °C and mm, whatever the displayed
+    # units):
+    CLIMATO_ICE_C = 0.0        # ice day: max. <= 0 °C
+    CLIMATO_HEAT_C = 30.0      # hot day: max. > 30 °C
+    CLIMATO_HEAVY_MM = 10.0    # heavy rain day: total >= 10 mm
 
     def climato_year_data(self, timespan, db_lookup):
         t1 = time.time()
@@ -3431,8 +3382,8 @@ class LiveJSON(SearchList):
         start, end = int(timespan.start), int(timespan.stop)
 
         def table(obs, col, cols):
-            """Lignes [date, valeurs…] du résumé journalier de l'année + conversions
-            (unités affichées, et unité de référence pour les seuils)."""
+            """Rows [date, values…] of the daily summary of the year + conversions
+            (displayed units, and reference unit for the thresholds)."""
             sql = ("SELECT dateTime, %s FROM %s_day_%s WHERE dateTime >= ? AND dateTime < ? ORDER BY dateTime"
                    % (cols, dbm.table_name, col))
             try:
@@ -3453,7 +3404,7 @@ class LiveJSON(SearchList):
         year = {}
 
         def acc(m, key, v, how):
-            """Accumule v dans le mois m et dans l'année : min, max, somme, moyenne, compte."""
+            """Accumulates v in month m and in the year: min, max, sum, mean, count."""
             for d in (months[m], year):
                 if how == "min":
                     d[key] = v if d.get(key) is None else min(d[key], v)
@@ -3461,16 +3412,16 @@ class LiveJSON(SearchList):
                     d[key] = v if d.get(key) is None else max(d[key], v)
                 elif how in ("sum", "count"):
                     d[key] = d.get(key, 0) + v
-                elif how == "mean":                          # moyenne simple (liste)
+                elif how == "mean":                          # simple mean (list)
                     d.setdefault(key, []).append(v)
-                elif how == "wavg":                          # moyenne pondérée (wsum, sumtime)
+                elif how == "wavg":                          # weighted mean (wsum, sumtime)
                     w, t = d.get(key, (0.0, 0.0))
                     d[key] = (w + v[0], t + v[1])
 
         method = self.arch["climato_method"]
         if method == "omm":
-            # températures et pluie selon les fenêtres UTC de l'OMM (_omm_days) ; valeurs déjà
-            # dans les unités affichées (conv, conv_r : identité)
+            # temperatures and rain according to the WMO UTC windows (_omm_days); values already
+            # in the displayed units (conv, conv_r: identity)
             conv = conv_r = (lambda v: v)
             jan1 = datetime.date.fromtimestamp(start + 43200).replace(month=1, day=1)
             last_d = datetime.date.fromtimestamp(min(end, int(dbm.lastGoodStamp() or end)) - 1)
@@ -3489,7 +3440,7 @@ class LiveJSON(SearchList):
                     acc(m, "ice", 1 if tx <= self.CLIMATO_ICE_C else 0, "count")
                     acc(m, "heat", 1 if tx > self.CLIMATO_HEAT_C else 0, "count")
                 if obs:
-                    # moyenne de tous les relevés trihoraires du mois (et de l'année)
+                    # mean of all the three-hourly readings of the month (and of the year)
                     acc(m, "tavg", (sum(self._disp(v, "outTemp") for v in obs), len(obs)), "wavg")
                 if rr is not None:
                     acc(m, "rain", self._disp(rr, "rain"), "sum")
@@ -3510,7 +3461,7 @@ class LiveJSON(SearchList):
                     acc(m, "heat", 1 if ref(mx, "degree_C") > self.CLIMATO_HEAT_C else 0, "count")
                 if ws is not None and st:
                     acc(m, "tavg", (ws, st), "wavg")
-                    # moyenne affichée : convertie à la fin (température : conversion affine)
+                    # displayed mean: converted at the end (temperature: affine conversion)
             rows, conv_r, ref_r = table("rain", self.col("rain"), "sum")
             for day, (sm,) in rows or ():
                 if sm is None:
@@ -3528,7 +3479,7 @@ class LiveJSON(SearchList):
             if ws is not None and st:
                 acc(m, "wind", (ws, st), "wavg")
         rows, conv_g, _ = table("windGust", self.col("windGust"), "max")
-        if rows is None:                                    # pas de résumé windGust
+        if rows is None:                                    # no windGust summary
             rows, conv_g, _ = table("windGust", "wind", "max")
         for day, (mx,) in rows or ():
             if mx is not None:
@@ -3550,8 +3501,8 @@ class LiveJSON(SearchList):
             return out
 
         y = datetime.date.fromtimestamp(start + 43200).year
-        # mois provisoire : son dernier jour n'est pas encore définitif à la dernière archive
-        # (Tx et pluie : lendemain 6 h UTC en méthode omm, minuit sinon)
+        # provisional month: its last day is not yet final at the last archive
+        # (Tx and rain: next day 06:00 UTC with the omm method, midnight otherwise)
         last_ts = int(dbm.lastGoodStamp() or 0)
         out_months = []
         for i, d in enumerate(months):
@@ -3572,18 +3523,18 @@ class LiveJSON(SearchList):
         return res
 
     # ------------------------------------------------------------------
-    # Pages de détail
+    # Detail pages
     # ------------------------------------------------------------------
     def period(self, name, stop, db_lookup):
-        """Pages de détail (data/pNNN.json) : 24 h glissantes ou N jours civils (PERIODS)."""
+        """Detail pages (data/pNNN.json): rolling 24 h or N calendar days (PERIODS)."""
         t1 = time.time()
         dbm = db_lookup(self.binding)
         ndays, resolution = PERIODS[name]
         if resolution == "raw":
             start = stop - 86400
         else:
-            # début du jour civil, (ndays - 1) jours avant le jour de « stop »
-            # (un enregistrement de 00:00 appartient à la veille, d'où stop - 1)
+            # start of the calendar day, (ndays - 1) days before the day of "stop"
+            # (a record at 00:00 belongs to the previous day, hence stop - 1)
             d = datetime.date.fromtimestamp(stop - 1) - datetime.timedelta(days=ndays - 1)
             start = int(time.mktime(d.timetuple()))
         out = self._period_payload(name, start, stop, resolution, dbm)
@@ -3591,8 +3542,8 @@ class LiveJSON(SearchList):
         return out
 
     def _period_payload(self, name, start, stop, resolution, dbm):
-        """Statistiques et séries d'une période [start, stop] (pages de détail, pages
-        « mois » et « année »)."""
+        """Statistics and series of a period [start, stop] (detail pages, "month" and
+        "year" archives)."""
         span = TimeSpan(start, stop)
         out = {
             "version": VERSION,
@@ -3613,7 +3564,7 @@ class LiveJSON(SearchList):
             if resolution == "day":
                 out["series"] = daily
                 if self._has_wind:
-                    # vent : direction dominante de chaque jour et rose des vents des relevés
+                    # wind: prevailing direction of each day and wind rose of the readings
                     vd = self._daily_vecdir(start, stop, dbm)
                     if vd:
                         daily["windDir"] = {"vecdir": vd}
@@ -3629,7 +3580,7 @@ class LiveJSON(SearchList):
         return any(p["builtin"] and p["id"] in ("wind", "windDir") for p in self.measures)
 
     def _daily_vecdir(self, start, stop, dbm):
-        """Direction dominante (vent vectoriel moyen) de chaque jour : [[début du jour, °], …]."""
+        """Prevailing direction (mean vector wind) of each day: [[start of the day, °], …]."""
         sql = ("SELECT dateTime, xsum, ysum FROM %s_day_wind "
                "WHERE dateTime >= ? AND dateTime < ? ORDER BY dateTime" % dbm.table_name)
         try:
@@ -3640,14 +3591,14 @@ class LiveJSON(SearchList):
             log.debug("livejson: daily directions unavailable: %s", e)
             return []
 
-    # classes de vitesse de la rose des vents (km/h) et seuil du calme (comme app.js, detail.js)
+    # speed classes of the wind rose (km/h) and calm threshold (as app.js, detail.js)
     ROSE_CLASSES = (10.0, 20.0, 30.0)
     ROSE_CALM = 1.0
 
     def _rose(self, span, dbm):
-        """Rose des vents d'après les relevés d'archive de la période : counts[secteur][classe]
-        (16 secteurs, 4 classes de vitesse), sums[secteur] (somme des vitesses, km/h),
-        n (relevés), calm (relevés de vent calme)."""
+        """Wind rose from the archive readings of the period: counts[sector][class]
+        (16 sectors, 4 speed classes), sums[sector] (sum of the speeds, km/h),
+        n (readings), calm (calm wind readings)."""
         sc, dc = self.col("windSpeed"), self.col("windDir")
         sql = "SELECT %s, %s FROM %s WHERE dateTime > ? AND dateTime <= ?" % (sc, dc, dbm.table_name)
         try:
@@ -3681,14 +3632,14 @@ class LiveJSON(SearchList):
     def _raw_series(self, span, dbm):
         series = {}
         ck = (int(span.start), int(span.stop))
-        if ck in self._raw_cache:            # history.json et p24h.json (même fenêtre si hours = 24)
+        if ck in self._raw_cache:            # history.json and p24h.json (same window if hours = 24)
             return self._raw_cache[ck]
         for obs in self.raw_keys:
             try:
                 _start_vt, stop_vt, data_vt = weewx.xtypes.get_series(self.col(obs), span, dbm)
             except (weewx.UnknownType, weewx.UnknownAggregation):
                 continue
-            except Exception as e:  # colonne absente, etc.
+            except Exception as e:  # missing column, etc.
                 log.debug("livejson: series %s unavailable: %s", obs, e)
                 continue
             data_vt = self._conv(data_vt, obs)
@@ -3698,8 +3649,8 @@ class LiveJSON(SearchList):
         return series
 
     def _agg_series(self, span, dbm, interval, which=None):
-        """Séries agrégées par intervalle (horodatage = début de l'intervalle) ;
-        which : {mesure: agrégats} (par défaut toutes les séries utiles)."""
+        """Series aggregated per interval (timestamp = start of the interval);
+        which: {measurement: aggregates} (all useful series by default)."""
         series = {}
         for obs, aggs in (which or self.series_aggs).items():
             d = {}
@@ -3718,15 +3669,15 @@ class LiveJSON(SearchList):
         return series
 
     # ------------------------------------------------------------------
-    # « Ce jour et ce mois au fil des ans » : une ligne par année pour la date du
-    # jour (même jour/mois) et pour le mois en cours, lues dans les résumés journaliers.
+    # "This day and this month over the years": one row per year for today's
+    # date (same day/month) and for the current month, read from the daily summaries.
     # ------------------------------------------------------------------
     def climate(self, stop, db_lookup):
         t1 = time.time()
         dbm = db_lookup(self.binding)
         today = datetime.date.fromtimestamp(stop - 1)
         cols = {
-            # observation : colonnes lues -> clés
+            # observation: columns read -> keys
             "outTemp": ("min", "mintime", "max", "maxtime", "wsum", "sumtime"),
             "barometer": ("min", "mintime", "max", "maxtime"),
             "rain": ("sum",),
@@ -3734,9 +3685,9 @@ class LiveJSON(SearchList):
             "windGust": ("max", "maxtime"),
         }
         days = {}       # date -> {obs: {col: val}}
-        convs = {}      # obs -> conversion vers l'unité affichée
+        convs = {}      # obs -> conversion to the displayed unit
         for obs, cl in cols.items():
-            # colonne configurée dans [[parameters]] (ex. rain -> autre pluviomètre)
+            # column configured in [[parameters]] (e.g. rain -> another rain gauge)
             rows, conv = self._day_table(dbm, obs, cl)
             if conv is None:
                 continue
@@ -3756,7 +3707,7 @@ class LiveJSON(SearchList):
         def g(rec, obs, k):
             return (rec.get(obs) or {}).get(k)
 
-        # --- même jour, chaque année ---
+        # --- same day, each year ---
         day_rows = []
         for d in sorted(days):
             if (d.month, d.day) != (today.month, today.day):
@@ -3774,7 +3725,7 @@ class LiveJSON(SearchList):
                 "gust": _round(g(r, "windGust", "max")), "gustTime": g(r, "windGust", "maxtime"),
             })
 
-        # --- mois en cours, chaque année ---
+        # --- current month, each year ---
         by_year = {}
         for d in sorted(days):
             if d.month == today.month:
@@ -3823,10 +3774,10 @@ class LiveJSON(SearchList):
         }
 
     # ------------------------------------------------------------------
-    # Page « Climatologie globale » (climatology.html) : séries journalières de toute la
-    # base (journées civiles, résumés journaliers weewx), en colonnes alignées sur le
-    # premier jour : tn, tx, tm (°C), rr (mm), fr (heures sous 0 °C, somme des intervalles
-    # d'archive). La page agrège elle-même par jour, mois, saison ou année.
+    # "Global climatology" page (climatology.html): daily series of the whole
+    # database (calendar days, weewx daily summaries), in columns aligned on the
+    # first day: tn, tx, tm (°C), rr (mm), fr (hours below 0 °C, sum of the archive
+    # intervals). The page itself aggregates by day, month, season or year.
     # ------------------------------------------------------------------
     def climatology_all(self, stop, db_lookup):
         t1 = time.time()
@@ -3844,7 +3795,7 @@ class LiveJSON(SearchList):
                 days.setdefault(datetime.date.fromtimestamp(ts), {})["rr"] = rconv(sm)
         if not days:
             return {"error": self.L("Errors", "no daily summaries")}
-        # durée de gel : enregistrements d'archive sous 0 °C (seuil dans l'unité de la base)
+        # frost duration: archive records below 0 °C (threshold in the database unit)
         col = self.col("outTemp")
         unit, _g = weewx.units.getStandardUnitType(dbm.std_unit_system, col)
         zero = weewx.units.convert(weewx.units.ValueTuple(0.0, "degree_C", "group_temperature"), unit).value \
@@ -3877,10 +3828,10 @@ class LiveJSON(SearchList):
                 "days": cols}
 
     # ------------------------------------------------------------------
-    # « Soleil et Lune » : almanach weewx (weewx.almanac, calculs PyEphem — dépendance de
-    # weewx 5). Lever / coucher / passage au méridien, durée du jour et écart avec la veille,
-    # phase de la lune, hauteurs et azimuts toutes les 10 min pour le graphique. Sans
-    # PyEphem : seulement lever / coucher du soleil et phase de la lune.
+    # "Sun and Moon": weewx almanac (weewx.almanac, PyEphem computations — a dependency of
+    # weewx 5). Rise / set / transit, day length and change from the previous day,
+    # moon phase, altitudes and azimuths every 10 min for the chart. Without
+    # PyEphem: only sunrise / sunset and moon phase.
     # ------------------------------------------------------------------
     def astro_data(self, stop, db_lookup):
         t1 = time.time()
@@ -3894,7 +3845,7 @@ class LiveJSON(SearchList):
             alt_m = weewx.units.convert(stn.altitude_vt, "meter")[0]
         except Exception:
             alt_m = 0.0
-        # température et pression actuelles : réfraction (comme $almanac des gabarits weewx)
+        # current temperature and pressure: refraction (as $almanac of the weewx templates)
         temp_c, press = 15.0, 1010.0
         try:
             rec = db_lookup(self.binding).getRecord(stop, max_delta=3600)
@@ -3906,7 +3857,7 @@ class LiveJSON(SearchList):
         except Exception as e:
             log.debug("livejson: almanac, measurements unavailable: %s", e)
 
-        day = archiveDaySpan(stop)                    # jour de la station (minuit à minuit)
+        day = archiveDaySpan(stop)                    # station's day (midnight to midnight)
         noon = day.start + (day.stop - day.start) // 2
         alm = weewx.almanac.Almanac(noon, lat, lon, altitude=alt_m, temperature=temp_c,
                                     pressure=press, moon_phases=self.L.moon)
@@ -3935,7 +3886,7 @@ class LiveJSON(SearchList):
                 }
                 moon = alm.moon
                 out["moon"] = {"rise": raw(moon.rise), "set": raw(moon.set), "transit": raw(moon.transit)}
-                # hauteurs et azimuts toutes les 10 min (réfraction comprise)
+                # altitudes and azimuths every 10 min (refraction included)
                 step = 600
                 times = list(range(int(day.start), int(day.stop) + 1, step))
                 curve = {"step": step, "t0": times[0], "sun": [], "sunAz": [], "moon": [], "moonAz": []}
@@ -3945,12 +3896,12 @@ class LiveJSON(SearchList):
                     curve["sun"].append(_round(s_.alt, 2)); curve["sunAz"].append(_round(s_.az, 1))
                     curve["moon"].append(_round(m_.alt, 2)); curve["moonAz"].append(_round(m_.az, 1))
                 out["curve"] = curve
-                # course du soleil au 21 juin, à l'équinoxe de mars et au 21 décembre de l'année
-                # (diagramme azimut / hauteur) : [azimut, hauteur] toutes les 10 min, soleil
-                # au-dessus de l'horizon
+                # sun path on 21 June, at the March equinox and on 21 December of the year
+                # (azimuth / altitude diagram): [azimuth, altitude] every 10 min, sun
+                # above the horizon
                 year = datetime.date.fromtimestamp(stop).year
-                # calculées une fois par an et par lieu (cache du module : les extensions sont
-                # recréées à chaque rapport)
+                # computed once per year and per location (module cache: the extensions are
+                # recreated at each report)
                 ckey = (year, round(lat, 3), round(lon, 3))
                 paths = dict(_SUN_PATHS.get(ckey) or {})
                 for key, (mo, dd) in (() if paths else (("june", (6, 21)), ("equinox", (3, 20)), ("december", (12, 21)))):
@@ -3964,8 +3915,8 @@ class LiveJSON(SearchList):
                 _SUN_PATHS.clear()
                 _SUN_PATHS[ckey] = paths
                 out["paths"] = paths
-                # passage de la lune du lever au coucher : en cours à l'heure du rapport, sinon
-                # le prochain (sinon le dernier), recherché sur ± 30 h (pas de 10 min)
+                # moon passage from rise to set: ongoing at the report time, otherwise
+                # the next one (otherwise the last one), searched over ± 30 h (10-min step)
                 samples = []
                 for t in range(int(stop) - 30 * 3600, int(stop) + 30 * 3600 + 1, step):
                     m_ = alm(almanac_time=t).moon
@@ -3991,7 +3942,7 @@ class LiveJSON(SearchList):
                               "daylight": daylight, "daylightPrev": prev_daylight,
                               "diff": daylight - prev_daylight if daylight is not None and prev_daylight is not None else None}
                 out["moon"] = {"rise": None, "set": None, "transit": None}
-            # phase de la lune à l'heure du rapport
+            # moon phase at the report time
             now_alm = alm(almanac_time=stop)
             out["moon"].update({"index": int(now_alm.moon_index), "phase": self.L.moon[int(now_alm.moon_index) % 8],
                                 "fullness": _round(now_alm.moon_fullness, 0)})
@@ -4002,12 +3953,12 @@ class LiveJSON(SearchList):
         return out
 
     # ------------------------------------------------------------------
-    # Rapports NOAA (texte) : NOAA/NOAA-AAAA-MM.txt (un par mois) et NOAA/NOAA-AAAA.txt (un
-    # par année), au format des rapports climatologiques NOAA (en-têtes en anglais), dans les
-    # unités par défaut du site ([[units]] : température, pluie, vent). Calculés à partir des
-    # résumés journaliers de weewx (journées de 0 h à 24 h).
+    # NOAA reports (text): NOAA/NOAA-YYYY-MM.txt (one per month) and NOAA/NOAA-YYYY.txt (one
+    # per year), in the format of the NOAA climatological reports (English headings), in the
+    # default units of the site ([[units]]: temperature, rain, wind). Computed from the
+    # weewx daily summaries (days from 0:00 to 24:00).
     # ------------------------------------------------------------------
-    # unité affichée ([[units]]) -> (unité weewx, libellé ASCII, décimales)
+    # displayed unit ([[units]]) -> (weewx unit, ASCII label, decimals)
     NOAA_UNITS = {
         "temp": {"°C": ("degree_C", "C", 1), "°F": ("degree_F", "F", 1)},
         "rain": {"mm": ("mm", "mm", 1), "in": ("inch", "in", 2)},
@@ -4023,8 +3974,8 @@ class LiveJSON(SearchList):
         return out
 
     def _noaa_days(self, dbm, start, end, U):
-        """Valeurs journalières de start à end (résumés journaliers) : {date: {clé: valeur}},
-        dans les unités U ; heures en secondes Unix."""
+        """Daily values from start to end (daily summaries): {date: {key: value}},
+        in the units U; times in Unix seconds."""
         rows = {}
 
         def read(table, cols, obs, pick):
@@ -4052,7 +4003,7 @@ class LiveJSON(SearchList):
         read(self.col("outTemp"), "min, mintime, max, maxtime, wsum, sumtime", "outTemp",
              lambda r, c: {"tmin": c(r[0]), "tmint": r[1], "tmax": c(r[2]), "tmaxt": r[3], "tavg": c(avg(r[4], r[5]))})
         read(self.col("rain"), "sum", "rain", lambda r, c: {"rain": c(r[0]) if r[0] is not None else None})
-        # vent : vitesse moyenne, rafale maximale et son heure, vecteur moyen (direction)
+        # wind: mean speed, maximum gust and its time, mean vector (direction)
         read("wind", "max, maxtime, wsum, sumtime, xsum, ysum", "windSpeed",
              lambda r, c: {"gust": c(r[0]), "gustt": r[1], "wind": c(avg(r[2], r[3])),
                            "xsum": r[4], "ysum": r[5]})
@@ -4067,8 +4018,8 @@ class LiveJSON(SearchList):
                 return "--"
             a = abs(v)
             return "%d-%05.2f %s" % (int(a), (a - int(a)) * 60, pos if v >= 0 else neg)
-        # altitude de la station (weewx : [Station] altitude, sinon console), convertie dans
-        # l'unité d'altitude du site ([[units]] altitude : m par défaut, ou ft)
+        # station altitude (weewx: [Station] altitude, otherwise console), converted to
+        # the altitude unit of the site ([[units]] altitude: m by default, or ft)
         ft = (self.display_units or {}).get("alt") == "ft"
         try:
             v = weewx.units.convert(stn.altitude_vt, "foot" if ft else "meter")[0]
@@ -4081,7 +4032,7 @@ class LiveJSON(SearchList):
 
     @staticmethod
     def _noaa_table(widths, heads, rows):
-        """Tableau à colonnes fixes (alignées à droite) : lignes d'en-tête, tirets, lignes."""
+        """Fixed-column table (right-aligned): heading lines, dashes, rows."""
         def line(cells):
             return " ".join(str(c if c is not None else "").rjust(w) for c, w in zip(cells, widths)).rstrip()
         out = [line(h) for h in heads]
@@ -4090,12 +4041,12 @@ class LiveJSON(SearchList):
         return out
 
     def noaa_month(self, timespan, db_lookup):
-        """Rapport NOAA mensuel (texte)."""
+        """Monthly NOAA report (text)."""
         dbm = db_lookup(self.binding)
         start, end = int(timespan.start), int(timespan.stop)
         U = self._noaa_units()
         dt, dr, dw = U["temp"][2], U["rain"][2], U["wind"][2]
-        base = 18.3 if U["temp"][0] == "degree_C" else 65.0      # base des degrés-jours
+        base = 18.3 if U["temp"][0] == "degree_C" else 65.0      # base of the degree days
         rows = self._noaa_days(dbm, start, end, U)
         first = datetime.date.fromtimestamp(start + 43200)
         f = lambda v, d: None if v is None else "%.*f" % (d, v)
@@ -4145,7 +4096,7 @@ class LiveJSON(SearchList):
         return "\n".join(out)
 
     def noaa_year(self, timespan, db_lookup):
-        """Rapport NOAA annuel (texte) : une ligne par mois (température, pluie, vent)."""
+        """Yearly NOAA report (text): one row per month (temperature, rain, wind)."""
         dbm = db_lookup(self.binding)
         start, end = int(timespan.start), int(timespan.stop)
         U = self._noaa_units()
@@ -4237,7 +4188,7 @@ class LiveJSON(SearchList):
         return "\n".join(out)
 
     def noaa_index(self, stop, db_lookup):
-        """Période couverte par les rapports NOAA (page noaa.html) : premier et dernier mois."""
+        """Period covered by the NOAA reports (page noaa.html): first and last month."""
         try:
             first = self._first_ts
             if first is None:
@@ -4249,11 +4200,11 @@ class LiveJSON(SearchList):
         return {"first": "%04d-%02d" % (f.year, f.month), "last": "%04d-%02d" % (last.year, last.month)}
 
     # ------------------------------------------------------------------
-    # Page « Extrêmes » : records absolus, classements (jours, mois, averses) et plus
-    # longues périodes de gel, de sécheresse et de pluie, depuis le début des données.
+    # "Extremes" page: absolute records, rankings (days, months, showers) and longest
+    # frost, dry and wet spells, since the start of the data.
     # ------------------------------------------------------------------
     def _day_table(self, dbm, obs, cols):
-        """Lignes du résumé journalier de « obs » (colonnes demandées) + fonction de conversion."""
+        """Rows of the daily summary of "obs" (requested columns) + conversion function."""
         col = self.col(obs)
         sql = "SELECT dateTime, %s FROM %s_day_%s ORDER BY dateTime" % (", ".join(cols), dbm.table_name, col)
         try:
@@ -4279,25 +4230,25 @@ class LiveJSON(SearchList):
         out = {"version": VERSION, "generated": int(time.time()), "top": top,
                "thresholds": {"rainDay": self.ext_wet, "coverage": self.ext_cover}}
 
-        # --- température : résumés journaliers ---
+        # --- temperature: daily summaries ---
         trows, tconv = self._day_table(dbm, "outTemp", ("min", "mintime", "max", "maxtime", "wsum", "sumtime"))
-        tdays = []          # (début du jour, min, mintime, max, maxtime, moyenne, couverture)
+        tdays = []          # (start of the day, min, mintime, max, maxtime, mean, coverage)
         for ts, mn, mnt, mx, mxt, ws, st in trows:
             if mn is None:
                 continue
             avg = tconv(ws / st) if ws is not None and st else None
             tdays.append((int(ts), tconv(mn), mnt, tconv(mx), mxt, avg, (st or 0) / 86400.0))
-        # --- pluie ---
+        # --- rain ---
         rrows, rconv = self._day_table(dbm, "rain", ("sum", "count", "sumtime"))
         rdays = [(int(ts), rconv(sm) or 0.0) for ts, sm, n, st in rrows if n]
-        # jours suffisamment mesurés (aujourd'hui toujours admis) : seuls comptés dans les
-        # mois et les périodes, pour qu'une panne ne passe pas pour un jour sec
+        # sufficiently measured days (today always accepted): the only ones counted in the
+        # months and spells, so that an outage is not taken for a dry day
         rok = {int(ts) for ts, sm, n, st in rrows
                if n and ((st or 0) / 86400.0 >= self.ext_cover or int(ts) >= midnight)}
         firsts = [d[0] for d in tdays[:1]] + [d[0] for d in rdays[:1]]
         out["since"] = min(firsts) if firsts else None
 
-        # --- records absolus ---
+        # --- absolute records ---
         rec = {}
         if tdays:
             lo = min(tdays, key=lambda d: d[1])
@@ -4324,16 +4275,16 @@ class LiveJSON(SearchList):
             rec["rainDay"] = {"v": r1(v), "t": ts}
         out["records"] = rec
 
-        # --- jours : moyenne journalière (jours complets, hors aujourd'hui) ---
+        # --- days: daily mean (complete days, today excluded) ---
         full = [d for d in tdays if d[5] is not None and d[6] >= self.ext_cover and d[0] < midnight]
         out["coldDays"] = [{"v": r1(d[5]), "t": d[0]} for d in sorted(full, key=lambda d: (d[5], -d[0]))[:top]]
         out["hotDays"] = [{"v": r1(d[5]), "t": d[0]} for d in sorted(full, key=lambda d: (-d[5], -d[0]))[:top]]
         out["wetDays"] = [{"v": r1(v), "t": ts} for ts, v in sorted(rdays, key=lambda d: (-d[1], -d[0]))[:top] if v > 0]
 
-        # --- averses : plus forte pluie en une heure (heure d'horloge), une par jour ---
+        # --- showers: heaviest rain in one hour (clock hour), one per day ---
         out["showers"] = self._showers(dbm, top)
 
-        # --- mois complets (hors mois en cours) ---
+        # --- complete months (current month excluded) ---
         months = {}
         for ts, ws, st in ((int(r[0]), r[5], r[6]) for r in trows):
             d = datetime.date.fromtimestamp(ts)
@@ -4350,7 +4301,7 @@ class LiveJSON(SearchList):
             if (y, mo) >= (today.year, today.month):
                 continue
             ndays = (datetime.date(y + (mo == 12), mo % 12 + 1, 1) - datetime.date(y, mo, 1)).days
-            # mois complet : au plus un jour manquant, couverture globale ≥ min_day_coverage
+            # complete month: at most one missing day, overall coverage ≥ min_day_coverage
             if m["tdays"] >= ndays - 1 and m["st"] >= ndays * 86400 * self.ext_cover:
                 tm.append((tconv(m["ws"] / m["st"]), y, mo))
             if m["rdays"] >= ndays - 1:
@@ -4361,21 +4312,21 @@ class LiveJSON(SearchList):
         out["wetMonths"] = [mk(*x) for x in sorted(rm, key=lambda x: (-x[0], -x[1], -x[2]))[:top]]
         out["dryMonths"] = [mk(*x) for x in sorted(rm, key=lambda x: (x[0], -x[1], -x[2]))[:top]]
 
-        # --- périodes : gel (enregistrements < 0 °C), sécheresse, pluie ---
+        # --- spells: frost (records < 0 °C), dry, wet ---
         out["frost"] = self._frost_periods(dbm, tdays, top)
         out["dry"], out["wet"] = self._rain_periods(rdays, rok, top)
         log.debug("livejson: extremes generated in %.2f s", time.time() - t1)
         return out
 
     def _showers(self, dbm, top):
-        """Plus fortes pluies sur une heure d'horloge locale (une par jour). Regroupement fait
-        en Python : portable (SQLite, MySQL/MariaDB) et indépendant du fuseau horaire."""
+        """Heaviest rain over one local clock hour (one per day). Grouping done in
+        Python: portable (SQLite, MySQL/MariaDB) and independent of the time zone."""
         col = self.col("rain")
         sql = "SELECT dateTime, %s FROM %s WHERE %s > 0" % (col, dbm.table_name, col)
-        hours = {}      # début de l'heure locale -> cumul (unités de la base)
+        hours = {}      # start of the local hour -> total (database units)
         try:
             for ts, v in dbm.genSql(sql):
-                t = int(ts) - 1                  # horodatage weewx = fin d'intervalle
+                t = int(ts) - 1                  # weewx timestamp = end of the interval
                 lt = time.localtime(t)
                 h = t - lt.tm_min * 60 - lt.tm_sec
                 hours[h] = hours.get(h, 0.0) + v
@@ -4383,7 +4334,7 @@ class LiveJSON(SearchList):
             log.debug("livejson: showers unavailable: %s", e)
             return []
         unit, group = weewx.units.getStandardUnitType(dbm.std_unit_system, col)
-        best = {}       # jour -> (mm, début de l'heure)
+        best = {}       # day -> (mm, start of the hour)
         for t, v in hours.items():
             mm = self._conv(weewx.units.ValueTuple(v, unit, group), "rain").value
             day = datetime.date.fromtimestamp(t)
@@ -4393,22 +4344,22 @@ class LiveJSON(SearchList):
         return [{"v": round(v, 1), "t": t} for v, t in lst]
 
     def _frost_periods(self, dbm, tdays, top):
-        """Plus longues périodes continues sous 0 °C, d'après les enregistrements d'archive
-        des seuls jours dont le minimum est négatif (jours consécutifs regroupés)."""
+        """Longest continuous spells below 0 °C, from the archive records of only the days
+        whose minimum is negative (consecutive days grouped)."""
         cand = [d[0] for d in tdays if d[1] is not None and d[1] < 0.0]
         if not cand:
             return []
         ranges, cur = [], [cand[0], cand[0]]
         for ts in cand[1:]:
-            if ts - cur[1] <= 90000:            # jour suivant (marge pour l'heure d'été)
+            if ts - cur[1] <= 90000:            # next day (margin for daylight saving)
                 cur[1] = ts
             else:
                 ranges.append(cur); cur = [ts, ts]
         ranges.append(cur)
         col = self.col("outTemp")
         unit, group = weewx.units.getStandardUnitType(dbm.std_unit_system, col)
-        # 0 °C dans l'unité de la base : comparaison sans conversion, seules les valeurs
-        # négatives sont converties
+        # 0 °C in the database unit: comparison without conversion, only the negative
+        # values are converted
         zero = weewx.units.convert(weewx.units.ValueTuple(0.0, "degree_C", "group_temperature"), unit).value \
             if unit else 0.0
         conv = lambda v: self._conv(weewx.units.ValueTuple(v, unit, group), "outTemp").value
@@ -4435,7 +4386,7 @@ class LiveJSON(SearchList):
                     if run:
                         periods.append(run)
                     run = None
-                    if t is not None:                 # trou de données : nouvelle période
+                    if t is not None:                 # data gap: new spell
                         run = {"start": ts - ivs, "end": ts, "w": t * ivs, "n": ivs, "min": t}
                 prev = ts
             if run:
@@ -4446,8 +4397,8 @@ class LiveJSON(SearchList):
                 for r in periods[:top]]
 
     def _rain_periods(self, rdays, rok, top):
-        """Jours consécutifs sans pluie (sécheresse) et avec pluie ≥ seuil (périodes de pluie).
-        Un jour sans données ou insuffisamment mesuré (absent de « rok ») interrompt la série."""
+        """Consecutive days without rain (dry spells) and with rain ≥ threshold (wet spells).
+        A day without data or insufficiently measured (missing from "rok") breaks the series."""
         rdays = [d for d in rdays if d[0] in rok]
         dry, wet = [], []
         cur_d = cur_w = None
@@ -4476,9 +4427,9 @@ class LiveJSON(SearchList):
                 [{"start": a, "end": b, "days": n, "total": round(t, 1)} for a, b, n, t in wet[:top]])
 
     def _daily(self, start, stop, dbm):
-        """Valeurs journalières lues directement dans les résumés journaliers
-        (une requête par observation : rapide même sur 365 jours). Mesure sans résumé
-        journalier (type dérivé xtypes…) : agrégats journaliers calculés par weewx."""
+        """Daily values read directly from the daily summaries
+        (one query per observation: fast even over 365 days). Measurement without a daily
+        summary (derived type xtypes…): daily aggregates computed by weewx."""
         series = {}
         for obs, aggs in self.series_aggs.items():
             table = "%s_day_%s" % (dbm.table_name, self.col(obs))
@@ -4529,7 +4480,7 @@ class LiveJSON(SearchList):
         return out
 
     def _period_stats(self, span, dbm):
-        """Extrêmes (avec l'heure), moyennes et cumuls de la période, direction dominante."""
+        """Extremes (with time), means and totals of the period, prevailing direction."""
         stats = {}
         for obs, aggs in self.period_aggs.items():
             d = {}
@@ -4562,22 +4513,97 @@ class LiveJSON(SearchList):
 
 
 # ----------------------------------------------------------------------
-# Générateur Cheetah du skin : celui de weewx, avec l'option [LiveJSON] [[archives]] pour
-# les pages d'archives (sections [[SummaryByDay]], [[SummaryByMonth]], [[SummaryByYear]]) :
-# désactivation par type de page (day / month / year / climato = false, d'après le nom du
-# gabarit) et limite des pages « jour » aux N derniers jours (days = N ; 0 = toutes).
+# Cheetah generator of the skin: the weewx one, with the [LiveJSON] [[archives]] option for
+# the archives (sections [[SummaryByDay]], [[SummaryByMonth]], [[SummaryByYear]]):
+# disabling per type (day / month / year / climato / noaa = false, from the template
+# name), "day" archives limited to the last N days (days = N; 0 = all) and
+# compression of the produced data (compress = true). With the filling service
+# (LiveArchiveService, below), only the current period.
 # ----------------------------------------------------------------------
 ARCH_TEMPLATE_RE = re.compile(r"^(day|month|year|climato|NOAA)-%")
+# archive data (archive/*.json), read by archive.html: can be compressed
+ARCH_DATA = ("day", "month", "year", "climato")
+
+
+def _pack_archives(folder, prefix, compress):
+    """Option [[archives]] compress: compressed archive data.
+    compress: each non-empty "prefix…json" file (period just produced by weewx) is
+    compressed into "….json.gz", then emptied. The empty .json stays as a marker: weewx only
+    produces a past period if its file does not exist, so it does not redo it at each
+    report. Its modification time is kept (_refresh_closed uses it).
+    Without compress: going back, each empty marker that has its .json.gz gets its content
+    back and the .json.gz is deleted (as is that of a .json already produced again in plain
+    form). Returns the number of converted files."""
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return 0
+    return sum(1 for name in names if name.startswith(prefix) and name.endswith(".json")
+               and _pack_file(os.path.join(folder, name), compress))
+
+
+def _pack_file(path, compress):
+    """Compression (or decompression) of an archive data file, see _pack_archives;
+    True if the file was converted."""
+    gz = path + ".gz"
+    tmp = ".tmp%d" % threading.get_ident()      # report and service: separate temporary files
+    try:
+        st = os.stat(path)
+        if compress and st.st_size:
+            with open(path, "rb") as f:
+                data = f.read()
+            if not data:                # emptied in the meantime (compressed by the other thread)
+                return False
+            with open(gz + tmp, "wb") as raw:
+                # mtime=0: same content, same file (FTP: no useless upload)
+                with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=9, mtime=0) as z:
+                    z.write(data)
+            os.replace(gz + tmp, gz)
+            open(path, "wb").close()
+        elif not compress and not st.st_size and os.path.exists(gz):
+            with gzip.open(gz, "rb") as z:
+                data = z.read()
+            with open(path + tmp, "wb") as f:
+                f.write(data)
+            os.replace(path + tmp, path)
+            os.remove(gz)
+        elif not compress and st.st_size and os.path.exists(gz):
+            os.remove(gz)               # current period already produced again in plain form: stale .gz
+        else:
+            return False
+        os.utime(path, (st.st_atime, st.st_mtime))
+        return True
+    except Exception as e:
+        log.error("livejson: %s of %s failed: %s", "compression" if compress else "decompression",
+                  os.path.basename(path), e)
+        return False
+
+
+# Archive filling service (see LiveArchiveService)
+ARCH_SERVICE = "LiveArchiveService"
+
+
+def _fill_service_on(config_dict):
+    """Is the archive filling service declared in [Engine] [[Services]]?
+    The generator then only produces the current period (the service does the rest)."""
+    try:
+        for v in ((config_dict or {}).get("Engine") or {}).get("Services", {}).values():
+            items = v if isinstance(v, (list, tuple)) else str(v).split(",")
+            if any(str(i).strip().split(".")[-1] == ARCH_SERVICE for i in items):
+                return True
+    except Exception:
+        pass
+    return False
 
 
 class LiveCheetahGenerator(CheetahGenerator):
 
     def _refresh_closed(self, section, gen_ts):
-        """Méthode omm : le tableau climatologique du mois (ou de l'année) précédent a été
-        produit pour la dernière fois avant que les valeurs de son dernier jour soient
-        définitives (Tx et pluie : le 1er à 6 h UTC). weewx ne refait jamais la page d'une
-        période passée : elle est supprimée, une seule fois après cette heure, pour être
-        régénérée aussitôt avec les valeurs définitives."""
+        """omm method: the climatological table of the previous month (or year) was
+        produced for the last time before the values of its last day were final (Tx and
+        rain: the 1st at 06:00 UTC). weewx never redoes a past period: its file is
+        deleted, only once after that time, to be produced again at once with the final
+        values (by the report, or by the filling service if it is declared)."""
         try:
             rd = accumulateLeaves(section)
             by = rd.get("summarize_by")
@@ -4593,29 +4619,278 @@ class LiveCheetahGenerator(CheetahGenerator):
             path = os.path.join(dest_dir, getFileName(template, time.mktime(prev.timetuple())))
             if ref >= final and os.path.exists(path) and os.path.getmtime(path) < final:
                 os.remove(path)
+                if os.path.exists(path + ".gz"):
+                    os.remove(path + ".gz")
                 log.info("livejson: %s regenerated (values now final)", os.path.basename(path))
         except Exception as e:
             log.debug("livejson: refreshing previous climatological table: %s", e)
 
     def generate(self, section, section_name, gen_ts):
         a = _archive_options(self.skin_dict.get("LiveJSON", {}))
+        m = ARCH_TEMPLATE_RE.match(os.path.basename(str(section["template"]))) if "template" in section else None
+        n = self._generate(section, section_name, gen_ts, a)
+        if m and m.group(1) in ARCH_DATA and a[m.group(1)]:
+            # archive data: compression (or back to raw JSON), compress option
+            try:
+                _t, dest_dir, _e, _b = self._prepGen(accumulateLeaves(section))
+                k = _pack_archives(dest_dir, m.group(1) + "-", a["compress"])
+                if k:
+                    log.info("livejson: %d %s-*.json file(s) %s", k, m.group(1),
+                             "compressed" if a["compress"] else "decompressed")
+            except Exception as e:
+                log.error("livejson: compressing %s archives: %s", m.group(1), e)
+        return n
+
+    def _generate(self, section, section_name, gen_ts, a):
         if "template" in section:
             m = ARCH_TEMPLATE_RE.match(os.path.basename(str(section["template"])))
             if m and not a[m.group(1).lower()]:
                 return 0
             if m and m.group(1) == "climato" and a["climato_method"] == "omm":
                 self._refresh_closed(section, gen_ts)
+        gd = CheetahGenerator.generator_dict
+        if section_name in gd and _fill_service_on(self.config_dict):
+            # filling service declared: only the current period (the one containing the
+            # last archive) is produced here, the past periods by the service
+            orig = gd[section_name]
+            gd[section_name] = lambda start_ts, stop_ts: [
+                sp for sp in orig(max(start_ts, stop_ts - 400 * 86400), stop_ts) if sp.includesArchiveTime(stop_ts)]
+            try:
+                return CheetahGenerator.generate(self, section, section_name, gen_ts)
+            finally:
+                gd[section_name] = orig
         if section_name != "SummaryByDay" or not a["day"] or not a["days"]:
             return CheetahGenerator.generate(self, section, section_name, gen_ts)
         ref = gen_ts or time.time()
-        # jour du rapport (un rapport de 00:00 appartient à la veille, comme dans arch_info)
+        # day of the report (a report at 00:00 belongs to the previous day, as in arch_dates)
         first = datetime.date.fromtimestamp(ref - 1) - datetime.timedelta(days=a["days"] - 1)
         first_ts = int(time.mktime(first.timetuple()))
-        gd = CheetahGenerator.generator_dict
         orig = gd["SummaryByDay"]
-        # seules les journées récentes sont produites (la fonction est rétablie ensuite)
+        # only the recent days are produced (the function is restored afterwards)
         gd["SummaryByDay"] = lambda start_ts, stop_ts: orig(max(start_ts, first_ts), stop_ts)
         try:
             return CheetahGenerator.generate(self, section, section_name, gen_ts)
         finally:
             gd["SummaryByDay"] = orig
+
+
+# ----------------------------------------------------------------------
+# Archive filling service: user.livejson.LiveArchiveService, in
+# [Engine] [[Services]] report_services of weewx.conf (added by the installer).
+# The first generation of the archives (one day, one month, one year, one climatological
+# table, one NOAA report per period since the start of the database) can last much
+# longer than an archive interval: meanwhile, weewx skips the following reports
+# (frozen dashboard). With this service, the report only produces the current
+# period; the missing past periods are produced here, in a weewxd thread, most
+# recent first, while the report is not running, with a pause between two
+# files ([[archives]] fill_pause). The skin templates are evaluated as by the
+# report (same files; data compressed if compress = true). Then, at each new
+# archive, check for missing files (period just closed whose report was
+# skipped, climatological table deleted by _refresh_closed, erased files…).
+# ----------------------------------------------------------------------
+import weewx.engine
+try:
+    import Cheetah.Template
+    import weewx.reportengine
+    from weeutil.weeutil import genDaySpans, genMonthSpans, genYearSpans
+
+    _SPANS = {"SummaryByDay": genDaySpans, "SummaryByMonth": genMonthSpans, "SummaryByYear": genYearSpans}
+    # weewx 5: build_skin_dict; weewx 4: _build_skin_dict
+    _build_skin = getattr(weewx.reportengine, "build_skin_dict", None) or getattr(weewx.reportengine, "_build_skin_dict")
+except (ImportError, AttributeError) as _e:      # weewx too old: service unavailable
+    _build_skin = None
+    log.debug("livejson: archive filling service unavailable: %s", _e)
+
+
+class LiveArchiveService(weewx.engine.StdService):
+    """Filling of the archives in the background (see above)."""
+
+    def __init__(self, engine, config_dict):
+        super(LiveArchiveService, self).__init__(engine, config_dict)
+        self.thread = None
+        if _build_skin is None:
+            log.error("livejson: weewx version not supported, archives produced by the report")
+            return
+        self.thread = ArchiveFillThread(config_dict, engine.stn_info)
+        # end of each archive period, after the report has been started (StdReport, placed
+        # before this service): the thread finds it running and waits for it to finish
+        self.bind(weewx.POST_LOOP, self.post_loop)
+        self.thread.start()
+
+    def post_loop(self, event):
+        if self.thread:
+            self.thread.wake.set()
+
+    def shutDown(self):
+        if self.thread:
+            self.thread.stop()
+            self.thread = None
+
+
+class ArchiveFillThread(threading.Thread):
+
+    START_DELAY = 120               # s after weewx starts (catching up, first report)
+    RETRY = 86400                   # s before a new attempt for a file in error
+
+    def __init__(self, config_dict, stn_info):
+        super(ArchiveFillThread, self).__init__(name="weewx-live-archives")
+        self.daemon = True
+        self.config_dict, self.stn_info = config_dict, stn_info
+        self.stopping = threading.Event()
+        self.wake = threading.Event()
+        self.report = None              # name of the skin's report in [StdReport]
+        self.failed = {}                # path -> time of the failure
+
+    def stop(self):
+        self.stopping.set()
+        self.wake.set()
+        self.join(20)
+
+    def run(self):
+        log.info("livejson: archive filling service started")
+        self.stopping.wait(self.START_DELAY)
+        while not self.stopping.is_set():
+            self.wake.clear()
+            try:
+                self.fill()
+            except Exception as e:      # unexpected error: new attempt at the next archive
+                log.error("livejson: archive filling: %s", e)
+            self.wake.wait(3600)
+
+    # -- skin configuration ---------------------------------------------------------------
+    def _skin(self):
+        """(report name, skin_dict) of the weewx-live skin: enabled report whose
+        generator is LiveCheetahGenerator; (None, None) otherwise."""
+        reports = self.config_dict.get("StdReport", {})
+        names = [self.report] if self.report in reports.sections else []
+        names += [n for n in reports.sections if n not in names]
+        for name in names:
+            if not to_bool(reports[name].get("enable", True)):
+                continue
+            try:
+                sd = _build_skin(self.config_dict, name)
+            except Exception as e:
+                log.debug("livejson: report %s unreadable: %s", name, e)
+                continue
+            gens = (sd.get("Generators") or {}).get("generator_list", [])
+            gens = gens if isinstance(gens, (list, tuple)) else str(gens).split(",")
+            if any(str(g).strip().endswith("LiveCheetahGenerator") for g in gens):
+                self.report = name
+                return name, sd
+        return None, None
+
+    # -- filling --------------------------------------------------------------------------
+    def fill(self):
+        report, sd = self._skin()
+        if sd is None:
+            log.debug("livejson: no enabled weewx-live report, nothing to fill")
+            return
+        a = _archive_options(sd.get("LiveJSON", {}))
+        gen = LiveCheetahGenerator(self.config_dict, sd, None, False, self.stn_info)
+        try:
+            self._fill(gen, sd, a)
+        finally:
+            try:
+                gen.teardown()
+            except Exception:
+                pass
+            try:
+                gen.db_binder.close()
+            except Exception:
+                pass
+
+    def _jobs(self, gen, sd, a):
+        """Missing files: [(start, path, section, TimeSpan)], most recent first;
+        None if the database is empty."""
+        cg = sd.get("CheetahGenerator") or {}
+        jobs = []
+        for by, spans in _SPANS.items():
+            sec = cg.get(by)
+            if not hasattr(sec, "sections"):
+                continue
+            for name in sec.sections:
+                s = sec[name]
+                if "template" not in s:
+                    continue
+                m = ARCH_TEMPLATE_RE.match(os.path.basename(str(s["template"])))
+                if not m or not a[m.group(1).lower()]:
+                    continue
+                rd = accumulateLeaves(s)
+                rd["summarize_by"] = by
+                template, dest_dir, _e, binding = gen._prepGen(rd)
+                dbm = gen.db_binder.get_manager(binding)
+                start, stop = dbm.firstGoodStamp(), dbm.lastGoodStamp()
+                if not start or not stop:
+                    return None
+                if by == "SummaryByDay" and a["days"]:
+                    # same limit as the generator (day of the report and the days - 1 before it)
+                    first = datetime.date.fromtimestamp(stop - 1) - datetime.timedelta(days=a["days"] - 1)
+                    start = max(start, int(time.mktime(first.timetuple())))
+                for sp in spans(start, stop):
+                    if sp.includesArchiveTime(stop):
+                        continue            # current period: produced by the report
+                    path = os.path.join(dest_dir, getFileName(template, sp.start))
+                    if os.path.exists(path) or time.time() - self.failed.get(path, 0) < self.RETRY:
+                        continue
+                    jobs.append((sp.start, path, rd, sp, m.group(1) in ARCH_DATA))
+        jobs.sort(key=lambda j: -j[0])
+        return jobs
+
+    @staticmethod
+    def _report_running():
+        return any(isinstance(t, weewx.reportengine.StdReportEngine) and t.is_alive()
+                   for t in threading.enumerate())
+
+    def _render(self, gen, rd, span, path):
+        """Evaluates the section's template for the period, like CheetahGenerator.generate
+        (same search list, same encoding), and writes the file."""
+        template, _dest, encoding, binding = gen._prepGen(rd)
+        sl = gen._getSearchList(encoding, span, binding, rd["summarize_by"],
+                                os.path.join(os.path.dirname(rd["template"]), os.path.basename(path)))
+        text = Cheetah.Template.Template(file=template, searchList=sl, filter="AssureUnicode",
+                                         filtersLib=weewx.cheetahgenerator).respond()
+        if encoding == "html_entities":
+            data = text.encode("ascii", "xmlcharrefreplace")
+        elif encoding == "strict_ascii":
+            data = text.encode("ascii", "ignore")
+        elif encoding == "normalized_ascii":
+            import unicodedata
+            data = unicodedata.normalize("NFD", text).encode("ascii", "ignore")
+        else:
+            data = text.encode(encoding)
+        with open(path + ".part", "wb") as f:
+            f.write(data)
+        os.replace(path + ".part", path)
+
+    def _fill(self, gen, sd, a):
+        jobs = self._jobs(gen, sd, a)
+        if not jobs:
+            return
+        log.info("livejson: %d archive file(s) to produce in the background", len(jobs))
+        gen.gen_ts = gen.db_binder.get_manager(jobs[0][2]["data_binding"]).lastGoodStamp()
+        gen.init_extensions(sd.get("CheetahGenerator") or {})
+        t0, t_log, done = time.time(), time.time(), 0
+        for _start, path, rd, span, data in jobs:
+            # the report has priority: wait for it to finish
+            while self._report_running() and not self.stopping.is_set():
+                self.stopping.wait(2)
+            if self.stopping.is_set():
+                break
+            if os.path.exists(path):
+                continue
+            t1 = time.time()
+            try:
+                self._render(gen, rd, span, path)
+                if data and a["compress"]:
+                    _pack_file(path, True)
+                done += 1
+            except Exception as e:
+                self.failed[path] = time.time()
+                log.error("livejson: archive %s not produced: %s", os.path.basename(path), e)
+            log.debug("livejson: %s produced in %.2f s", os.path.basename(path), time.time() - t1)
+            if time.time() - t_log >= 600:
+                t_log = time.time()
+                log.info("livejson: background archives: %d / %d", done, len(jobs))
+            self.stopping.wait(a["fill_pause"])
+        log.info("livejson: %d archive file(s) produced in the background in %.0f s",
+                 done, time.time() - t0)

@@ -1,8 +1,7 @@
 # weewx-live
 
 Site météo en temps réel pour une station pilotée par **weewx**, publié sur un **simple
-hébergement web statique** (un accès FTP suffit) : l'ordinateur de weewx reste sur votre
-réseau local et n'a pas besoin d'être joignable depuis internet.
+hébergement web statique** (un accès FTP suffit).
 
 *English version: [README.md](README.md).* ·
 **Référence complète : [manuel d'utilisation](docs/manual.fr.md).**
@@ -190,7 +189,7 @@ Ne copiez que les options que vous modifiez. Exemple avec les réglages les plus
                 theme = classic        # classic, navy, alpage, slate, forest
 
             [[[[archives]]]]
-                day = true             # une page d'archive par jour (désactivé par défaut)
+                day = false            # pas d'archives « jour » (activées par défaut)
 ```
 
 Redémarrez weewx après chaque modification de `weewx.conf`.

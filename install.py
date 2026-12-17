@@ -1,11 +1,11 @@
-# Installeur weewx-live :  weectl extension install weewx-live.zip
+# weewx-live installer:  weectl extension install weewx-live.zip
 import filecmp
 import os
 import shutil
 import time
 
 from weecfg.extension import ExtensionInstaller
-# dossier de l'extension décompressée (contient skins/WeewxLive/skin.conf)
+# folder of the unpacked extension (contains skins/WeewxLive/skin.conf)
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -16,28 +16,31 @@ def loader():
 class WeewxLiveInstaller(ExtensionInstaller):
     def __init__(self):
         super(WeewxLiveInstaller, self).__init__(
-            version="1.42",
+            version="1.43",
             name="weewx-live",
-            description="Tableau de bord météo temps réel (MQTT ou archive), pages de détail, archives, "
-                        "records et prévisions Open-Meteo, en JSON statique",
+            description="Real-time weather dashboard (MQTT or archive), detail pages, archives, "
+                        "records and Open-Meteo forecasts, as static JSON",
             author="Jacques",
+            # archives of past periods produced in the background, without delaying the report
+            report_services="user.livejson.LiveArchiveService",
             config={
                 "StdReport": {
                     "WeewxLive": {
                         "skin": "WeewxLive",
                         "enable": "true",
-                        # langue des pages (lang/fr.conf, en.conf, de.conf, it.conf) : prioritaire sur
-                        # [StdReport] [[Defaults]] lang (= en dans le weewx.conf de weewx 5)
+                        # language of the pages (lang/fr.conf, en.conf, de.conf, it.conf): takes precedence over
+                        # [StdReport] [[Defaults]] lang (= en in the weewx.conf of weewx 5)
                         "lang": "fr",
                     }
                 }
             },
             files=[
                 ("bin/user", ["bin/user/livejson.py"]),
-                # un tuple par dossier : compatible weewx 4 et 5
+                # one tuple per folder: compatible with weewx 4 and 5
                 ("skins/WeewxLive", [
                     "skins/WeewxLive/skin.fr.conf",
                     "skins/WeewxLive/index.html.tmpl",
+                    "skins/WeewxLive/archive.html.tmpl",
                     "skins/WeewxLive/panels.inc",
                     "skins/WeewxLive/astro.inc",
                     "skins/WeewxLive/forecast.inc",
@@ -51,6 +54,7 @@ class WeewxLiveInstaller(ExtensionInstaller):
                     "skins/WeewxLive/climate.js",
                     "skins/WeewxLive/astro.js",
                     "skins/WeewxLive/archive.js",
+                    "skins/WeewxLive/archview.js",
                     "skins/WeewxLive/climato.js",
                     "skins/WeewxLive/climatology.html.tmpl",
                     "skins/WeewxLive/climatology.js",
@@ -85,7 +89,7 @@ class WeewxLiveInstaller(ExtensionInstaller):
                     "skins/WeewxLive/wxtime.js.tmpl",
                     "skins/WeewxLive/i18n.js.tmpl",
                 ]),
-                # fichiers de langue (option « lang » du rapport, skin.conf : lang = fr)
+                # language files ("lang" option of the report, skin.conf: lang = fr)
                 ("skins/WeewxLive/lang", [
                     "skins/WeewxLive/lang/fr.conf",
                     "skins/WeewxLive/lang/en.conf",
@@ -99,13 +103,11 @@ class WeewxLiveInstaller(ExtensionInstaller):
                     "skins/WeewxLive/NOAA/NOAA-%Y.txt.tmpl",
                 ]),
                 ("skins/WeewxLive/archive", [
-                    "skins/WeewxLive/archive/header.inc",
-                    "skins/WeewxLive/archive/brand.inc",
-                    "skins/WeewxLive/archive/day-%Y-%m-%d.html.tmpl",
-                    "skins/WeewxLive/archive/month-%Y-%m.html.tmpl",
-                    "skins/WeewxLive/archive/climato-%Y-%m.html.tmpl",
-                    "skins/WeewxLive/archive/climato-%Y.html.tmpl",
-                    "skins/WeewxLive/archive/year-%Y.html.tmpl",
+                    "skins/WeewxLive/archive/day-%Y-%m-%d.json.tmpl",
+                    "skins/WeewxLive/archive/month-%Y-%m.json.tmpl",
+                    "skins/WeewxLive/archive/climato-%Y-%m.json.tmpl",
+                    "skins/WeewxLive/archive/climato-%Y.json.tmpl",
+                    "skins/WeewxLive/archive/year-%Y.json.tmpl",
                 ]),
                 ("skins/WeewxLive/vendor/leaflet", [
                     "skins/WeewxLive/vendor/leaflet/leaflet.js",
@@ -131,9 +133,9 @@ class WeewxLiveInstaller(ExtensionInstaller):
             ],
         )
     def configure(self, engine):
-        """skin.conf : l'ancien fichier, s'il existe et diffère du nouveau, est renommé en
-        skin.conf.AAAAMMJJHHMM, puis le nouveau est copié (weewx 4 et 5 copient les fichiers
-        de la liste « files » avant d'appeler configure(), d'où la copie faite ici)."""
+        """skin.conf: the old file, if it exists and differs from the new one, is renamed to
+        skin.conf.YYYYMMDDHHMM, then the new one is copied (weewx 4 and 5 copy the files of
+        the "files" list before calling configure(), hence the copy made here)."""
         def say(msg, level=2):
             out = getattr(engine, "printer", None)
             if out is not None:
@@ -143,14 +145,14 @@ class WeewxLiveInstaller(ExtensionInstaller):
         roots = getattr(engine, "root_dict", {}) or {}
         skin_root = roots.get("SKIN_DIR") or roots.get("SKIN_ROOT")
         if not skin_root:
-            say("weewx-live : dossier des skins introuvable, skin.conf non copié", level=0)
+            say("weewx-live: skins folder not found, skin.conf not copied", level=0)
             return False
         src = os.path.join(_HERE, "skins", "WeewxLive", "skin.conf")
         dst = os.path.join(skin_root, "WeewxLive", "skin.conf")
         dry = getattr(engine, "dry_run", False)
         if os.path.exists(dst) and not filecmp.cmp(src, dst, shallow=False):
             backup = dst + "." + time.strftime("%Y%m%d%H%M")
-            if os.path.exists(backup):                    # deux installations dans la même minute
+            if os.path.exists(backup):                    # two installations within the same minute
                 backup = dst + "." + time.strftime("%Y%m%d%H%M%S")
             say("%s the previous skin.conf as %s" % ("Fake saving" if dry else "Saving", backup), level=0)
             if not dry:
@@ -159,4 +161,13 @@ class WeewxLiveInstaller(ExtensionInstaller):
         if not dry:
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copy(src, dst)
+        # templates of the old HTML archive pages (before 1.43; now JSON data and the
+        # archive.html page): no longer used, removed from the skin (pages already produced stay)
+        for name in ("header.inc", "brand.inc", "day-%Y-%m-%d.html.tmpl", "month-%Y-%m.html.tmpl",
+                     "year-%Y.html.tmpl", "climato-%Y-%m.html.tmpl", "climato-%Y.html.tmpl"):
+            old = os.path.join(skin_root, "WeewxLive", "archive", name)
+            if os.path.exists(old):
+                say("%s obsolete %s" % ("Fake removing" if dry else "Removing", old), level=2)
+                if not dry:
+                    os.remove(old)
         return False

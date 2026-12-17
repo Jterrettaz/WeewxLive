@@ -378,17 +378,20 @@ if (!window.WXS && document.readyState === "loading") {
       { id: "period:365d", label: "Last 365 days", page: "detail.html?period=365d" },
       "---",
       { id: "archives", label: "Archives", page: () => site.archives, show: () => !!site.archives,
-        isCurrent: () => /\/archive\/(day|month|year)-[\d-]+\.html$/.test(location.pathname) },
+        isCurrent: () => /\/archive\.html$/.test(location.pathname) && !/[?&]climato=/.test(location.search)
+          || /\/archive\/(day|month|year)-[\d-]+\.html$/.test(location.pathname) },
       { id: "extremes", label: "Extremes", page: "extremes.html" },
     ] },
 
     { menu: "Climatology", id: "dd-climato", items: [
       { id: "climatology", label: "Global climatology", page: "climatology.html" },
       "---",
-      { id: "climato:month", label: "Monthly climatology", page: () => `archive/climato-${today("ym")}.html`,
-        show: () => site.climato, isCurrent: () => /\/archive\/climato-\d{4}-\d\d\.html$/.test(location.pathname) },
-      { id: "climato:year", label: "Yearly climatology", page: () => `archive/climato-${today("y")}.html`,
-        show: () => site.climato, isCurrent: () => /\/archive\/climato-\d{4}\.html$/.test(location.pathname) },
+      { id: "climato:month", label: "Monthly climatology", page: () => `archive.html?climato=${today("ym")}`,
+        show: () => site.climato, isCurrent: () => /[?&]climato=\d{4}-\d\d(&|$)/.test(location.search)
+          || /\/archive\/climato-\d{4}-\d\d\.html$/.test(location.pathname) },
+      { id: "climato:year", label: "Yearly climatology", page: () => `archive.html?climato=${today("y")}`,
+        show: () => site.climato, isCurrent: () => /[?&]climato=\d{4}(&|$)/.test(location.search)
+          || /\/archive\/climato-\d{4}\.html$/.test(location.pathname) },
       "---",
       { id: "noaa", label: "NOAA reports", page: "noaa.html", show: () => site.noaa },
       "---",
@@ -481,7 +484,7 @@ if (!window.WXS && document.readyState === "loading") {
     if (a.noaa) site.noaa = true;
     if (a.climato) site.climato = true;
     const [y, m, d] = WXT.ymd(WXT.now()).split("-");
-    if (!site.archives) site.archives = a.day ? `archive/day-${y}-${m}-${d}.html` : a.month ? `archive/month-${y}-${m}.html` : a.year ? `archive/year-${y}.html` : "";
+    if (!site.archives) site.archives = a.day ? `archive.html?day=${y}-${m}-${d}` : a.month ? `archive.html?month=${y}-${m}` : a.year ? `archive.html?year=${y}` : "";
   }
   // Configured parameters (skin.conf [[parameters]]): "Data" menu rebuilt (wind direction
   // has no detail page; a group has a single page)

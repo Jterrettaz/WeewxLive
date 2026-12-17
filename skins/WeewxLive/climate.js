@@ -1,40 +1,40 @@
-/* weewx-live — cadre « Ce jour et ce mois au fil des ans » du tableau de bord : records
- * des mêmes jour et mois des années passées, comparés aux valeurs actuelles ; graphiques
- * par année. Données : data/climate.json (weewx, résumés journaliers) ; valeurs du jour
- * complétées par les mesures du tableau de bord (app.js, window.weewxLiveState). */
+/* weewx-live — "This day and this month over the years" frame of the dashboard: records
+ * of the same day and month of past years, compared with the current values; charts per
+ * year. Data: data/climate.json (weewx, daily summaries); values of the day completed
+ * by the measurements of the dashboard (app.js, window.weewxLiveState). */
 (function () {
   "use strict";
 
   const DEMO = new URLSearchParams(location.search).has("demo");
   const $ = (id) => document.getElementById(id);
   const isNum = (v) => v !== null && v !== undefined && !isNaN(v);
-  // textes de la langue choisie (i18n.js) ; HTML permis dans certains textes (<b>)
+  // texts of the chosen language (i18n.js); HTML allowed in some texts (<b>)
   const tl = WXL.ctx("Climate");
   const fmt = (v, d = 1) => (isNum(v) ? Number(v).toLocaleString(WXL.locale, { minimumFractionDigits: d, maximumFractionDigits: d }) : "--");
-  // valeur en gras ; unité métrique convertie dans l'unité d'affichage choisie (WXU, nav.js)
+  // value in bold; metric unit converted to the chosen display unit (WXU, nav.js)
   const B = (v, u, d = 1) => {
     const g = WXU.groupOf(u);
     return `<b>${g ? WXU.fmt(g, v, d) : fmt(v, d)}${u ? " " + (g ? WXU.get(g) : u) : ""}</b>`;
   };
-  // dates et heures : fuseau de la station (WXT, nav.js)
+  // dates and times: station time zone (WXT, nav.js)
   const hm = (t) => (isNum(t) ? WXT.hm(t) : "--");
   const dmy = (t) => (isNum(t) ? WXT.fmt(t, { day: "2-digit", month: "long", year: "numeric" }) : "--");
   const dmyShort = (t) => WXT.fmt(t, { day: "2-digit", month: "2-digit", year: "numeric" });
   const monthName = (m) => WXL.months[m - 1];
-  const de = WXL.ofMonth;   // « d'octobre », « de mars » (français)
+  const de = WXL.ofMonth;   // "d'octobre", "de mars" (French)
 
   let data = null;
   const charts = {};
 
   // ------------------------------------------------------------------
-  // Valeurs du jour : fichier weewx + mesures temps réel du tableau de bord
+  // Values of the day: weewx file + real-time measurements of the dashboard
   // ------------------------------------------------------------------
   function withLive(d) {
     const S = window.weewxLiveState;
     const out = JSON.parse(JSON.stringify(d));
     if (!S || !S.day) return out;
-    // le jour de climate.json doit être celui des mesures en cours (fichier régénéré au plus
-    // toutes les 15 min : juste après minuit, il décrit encore la veille)
+    // the day of climate.json must be that of the current measurements (file regenerated at most
+    // every 15 min: just after midnight, it still describes the previous day)
     const midnightOfToday = WXT.mk(out.today.year, out.today.month, out.today.day);
     if (S.midnight && Math.abs(midnightOfToday - S.midnight) > 7200) return out;
     const y = out.today.year;
@@ -59,13 +59,13 @@
   }
 
   // ------------------------------------------------------------------
-  // Textes
+  // Texts
   // ------------------------------------------------------------------
   const best = (rows, k, cmp) => rows.filter((r) => isNum(r[k])).reduce((a, r) => (!a || cmp(r[k], a[k]) ? r : a), null);
   const hi = (a, b) => a > b, lo = (a, b) => a < b;
 
-  // ligne « actuelle » mise en évidence si elle dépasse le record
-  // (provisional : moyenne d'un jour / d'un mois encore en cours)
+  // "current" row highlighted if it beats the record
+  // (provisional: mean of a day / month still in progress)
   const now = (html, record, provisional) => `<p class="cl-now${record ? " cl-record" : ""}">${html}${record
     ? ` <span class="cl-badge">${tl(provisional ? "provisional record" : "record")}</span>` : ""}</p>`;
 
@@ -127,7 +127,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Graphiques (années en abscisse)
+  // Charts (years on the x axis)
   // ------------------------------------------------------------------
   function yearChart(id, rows, kind, tip) {
     if (!window.MiniChart) return;
@@ -163,7 +163,7 @@
     const { day, month } = d.today;
     const mn = monthName(month);
     const since = WXT.fmt(d.since, { month: "long", year: "numeric" });
-    const dm = WXL.dayMonth(day, mn);   // « 1er octobre », « 12 octobre »
+    const dm = WXL.dayMonth(day, mn);   // "1 October", "12 October"
     $("cl-day-title").textContent = tl("{date}: extremes", { date: dm });
     $("cl-month-title").textContent = tl("For {month}", { month: mn });
     document.querySelectorAll(".cl-since").forEach((e) => (e.textContent = tl("(statistics since {since})", { since })));
@@ -196,20 +196,20 @@
       $("climate").hidden = false;
       render();
     } catch (e) {
-      // pas de données : section masquée (les données déjà affichées sont conservées)
+      // no data: section hidden (data already shown are kept)
       if (!data) $("climate").hidden = true;
       console.warn("climate.json :", e.message);
     }
   }
 
-  // Données simulées (?demo) : 20 ans
+  // Simulated data (?demo): 20 years
   function demo() {
     const t = WXT.parts(WXT.now()), y = t.y, m = t.m, dd = t.d;
     const rnd = (s) => { const x = Math.sin(s * 9301 + 49297) * 233280; return x - Math.floor(x); };
     const day = [], month = [];
     for (let yr = y - 19; yr <= y; yr++) {
       const k = yr * 7, base = 12 + (rnd(k) - 0.5) * 8;
-      // dates du mois : jamais dans le futur pour l'année en cours
+      // dates of the month: never in the future for the current year
       const ts = (h, dd2 = dd) => WXT.mk(yr, m, yr === y ? Math.min(dd2, dd) : dd2, h, 10);
       day.push({ year: yr, tavg: +base.toFixed(1), tmin: +(base - 3 - rnd(k + 1) * 4).toFixed(1), tminTime: ts(6), tmax: +(base + 3 + rnd(k + 2) * 6).toFixed(1), tmaxTime: ts(15),
         pmin: +(1008 + rnd(k + 3) * 12).toFixed(1), pminTime: ts(4), pmax: +(1015 + rnd(k + 4) * 12).toFixed(1), pmaxTime: ts(22),
@@ -225,8 +225,8 @@
   }
 
   load();
-  setInterval(load, 15 * 60 * 1000);   // relecture du fichier (mis à jour par weewx)
-  setInterval(() => data && render(), 60 * 1000);      // valeurs du jour en temps réel
-  // thème clair / sombre : légendes reconstruites
+  setInterval(load, 15 * 60 * 1000);   // reloading of the file (updated by weewx)
+  setInterval(() => data && render(), 60 * 1000);      // values of the day in real time
+  // light / dark theme: legends rebuilt
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => data && render());
 })();

@@ -1,56 +1,56 @@
-/* MiniChart — petit moteur de graphiques canvas (ligne, aire, bande min–max, barres,
- * points, barres « Hi-Low ») avec réticule et infobulle (#tip), commun à toutes les pages ;
- * échelles de couleur des températures (window.TempScale). Aucune dépendance.
+/* MiniChart — small canvas chart engine (line, area, min–max band, bars,
+ * dots, "Hi-Low" bars) with crosshair and tooltip (#tip), shared by all pages;
+ * temperature colour scales (window.TempScale). No dependency.
  *
- * Séries (communs : label, color = variable CSS ex. "--temp") :
- *   { type: "line", data: [[t, v], …], fill, width, endDot, tempScale, dash }  // dash : motif du trait ([7, 4]…)
- *   { type: "band", data: [[t, lo, hi], …], alpha, tempScale }   // aire entre deux courbes
- *   { type: "bar",  data: [[t, v] | [t, v, tFin], …], bucket, month } // tFin facultatif
- *   { type: "dots", data: [[t, v], …], r, alpha }           // nuage de points (direction du vent)
- *   { type: "range", data: [[t, lo, hi, moy], …], bucket, pointColor(p), midTick, valueLabels }
- *                                                            // barres « Hi-Low » flottantes
- *   axis: "right" : série sur une seconde échelle, graduée à droite (ex. cumul de pluie à côté
- *   des barres horaires) ; options y2 { floor, minRange, unit, decimals } ; ses graduations
- *   tombent sur les lignes de la grille de l'échelle de gauche
- *   maxGap (line, band) : écart maximal entre deux points d'un même tronçon (s), propre à
- *   la série (ex. cumul : jamais interrompu) ; sinon option maxGap du graphique
- *   noTip: true : série décorative, ignorée par le réticule et l'infobulle
- *   ghost: true : série non dessinée, présente seulement dans l'infobulle
- *   alpha (line) : opacité de la courbe ; tipRank : ordre dans l'infobulle (croissant)
- *   tempScale: true colore la courbe selon la valeur, par paliers de 3 °C (TempScale,
- *   TEMP_STEPS) — dégradé vertical sur l'axe Y. Une valeur null interrompt la courbe.
- * Unités : les données sont en unités métriques ; si « unit » (ou y2.unit) est une unité
- * convertible (°C, km/h, mm, mm/h, hPa, m, cm : WXU.groupOf, nav.js), le graphique affiche
- * l'unité choisie par le visiteur (copie convertie des séries, données intactes) ; floor,
- * ceil et minRange restent exprimés en unités métriques. ugroup : grandeur imposée (null : aucune).
- * Options : unit, decimals, floor, ceil, minRange, maxGap, padLeft, yTicks,
- *   span (fenêtre glissante, s) ou range [t0, t1] (fenêtre fixe),
- *   xTicks : "h1" | "h2" | "h6" (heures) | "day" | "week" | "month" | "list" (+ xTickList [{t, label}]),
- *   zoom : true (avec range) : zoom sur le temps — glisser à la souris sur le graphique pour
- *   choisir une période, double-clic ou bouton « ⟲ » pour revenir à la vue complète ;
- *   boutons « − + » (zoom arrière / avant) et « ◀ ▶ » (période précédente / suivante),
- *   utilisables au doigt et au clavier ; graduations X adaptées à la durée affichée,
- *   onZoom(zoom) : rappel après chaque zoom ([t0, t1] ou null) ; graphique.syncZoom(zoom) :
- *   même zoom sur un autre graphique (ex. vitesse et direction du vent),
- *   tipHead(t, série, point) -> en-tête de l'infobulle,
- *   sync : nom d'un groupe de graphiques (ex. "dash") : le survol de l'un affiche le réticule
- *   des autres graphiques visibles du groupe, à la même date, et une seule infobulle qui
- *   regroupe leurs valeurs (une section par graphique, dans l'ordre de la page),
- *   title : titre de la section du graphique dans cette infobulle (ex. titre du panneau),
- *   yFixed [lo, hi, pas] (axe Y fixe), yFormat(v) (étiquettes Y), valueFormat(v) (valeur de l'infobulle)
- * Courbes masquées (temporairement, jusqu'au rechargement de la page) par un clic sur leur
- * légende : MiniChart.linkLegend(ul, graphique ou [graphiques]) ; chaque <li data-s="0,2">
- * masque / réaffiche les séries d'indices 0 et 2 (data-sc="1" : du 2e graphique de la liste).
- * Sans data-s, si la légende a autant d'éléments que le graphique de séries, l'élément i
- * correspond à la série i. Les séries masquées sont exclues de l'échelle et de l'infobulle.
+ * Series (common: label, color = CSS variable e.g. "--temp"):
+ *   { type: "line", data: [[t, v], …], fill, width, endDot, tempScale, dash }  // dash: line pattern ([7, 4]…)
+ *   { type: "band", data: [[t, lo, hi], …], alpha, tempScale }   // area between two curves
+ *   { type: "bar",  data: [[t, v] | [t, v, tEnd], …], bucket, month } // tEnd optional
+ *   { type: "dots", data: [[t, v], …], r, alpha }           // scatter plot (wind direction)
+ *   { type: "range", data: [[t, lo, hi, mean], …], bucket, pointColor(p), midTick, valueLabels }
+ *                                                            // floating "Hi-Low" bars
+ *   axis: "right": series on a second scale, graduated on the right (e.g. rain total next to
+ *   the hourly bars); options y2 { floor, minRange, unit, decimals }; its gridlines
+ *   fall on the grid lines of the left scale
+ *   maxGap (line, band): maximum gap between two points of the same segment (s), specific to
+ *   the series (e.g. total: never broken); otherwise maxGap option of the chart
+ *   noTip: true: decorative series, ignored by the crosshair and the tooltip
+ *   ghost: true: series not drawn, present only in the tooltip
+ *   alpha (line): opacity of the curve; tipRank: order in the tooltip (ascending)
+ *   tempScale: true colours the curve according to the value, in 3 °C steps (TempScale,
+ *   TEMP_STEPS) — vertical gradient on the Y axis. A null value breaks the curve.
+ * Units: the data are in metric units; if "unit" (or y2.unit) is a convertible unit
+ * (°C, km/h, mm, mm/h, hPa, m, cm: WXU.groupOf, nav.js), the chart shows the unit chosen by
+ * the visitor (converted copy of the series, data untouched); floor, ceil and minRange
+ * remain expressed in metric units. ugroup: forced quantity (null: none).
+ * Options: unit, decimals, floor, ceil, minRange, maxGap, padLeft, yTicks,
+ *   span (sliding window, s) or range [t0, t1] (fixed window),
+ *   xTicks: "h1" | "h2" | "h6" (hours) | "day" | "week" | "month" | "list" (+ xTickList [{t, label}]),
+ *   zoom: true (with range): time zoom — drag with the mouse on the chart to choose a
+ *   period, double click or "⟲" button to go back to the full view;
+ *   "− +" buttons (zoom out / in) and "◀ ▶" (previous / next period),
+ *   usable with a finger and the keyboard; X gridlines adapted to the displayed duration,
+ *   onZoom(zoom): callback after each zoom ([t0, t1] or null); chart.syncZoom(zoom):
+ *   same zoom on another chart (e.g. wind speed and direction),
+ *   tipHead(t, series, point) -> tooltip heading,
+ *   sync: name of a group of charts (e.g. "dash"): hovering one shows the crosshair of
+ *   the other visible charts of the group, at the same date, and a single tooltip that
+ *   groups their values (one section per chart, in page order),
+ *   title: title of the chart's section in that tooltip (e.g. panel title),
+ *   yFixed [lo, hi, step] (fixed Y axis), yFormat(v) (Y labels), valueFormat(v) (tooltip value)
+ * Curves hidden (temporarily, until the page is reloaded) by a click on their
+ * legend: MiniChart.linkLegend(ul, chart or [charts]); each <li data-s="0,2">
+ * hides / shows again the series with indices 0 and 2 (data-sc="1": of the 2nd chart in the list).
+ * Without data-s, if the legend has as many items as the chart has series, item i
+ * matches series i. Hidden series are excluded from the scale and the tooltip.
  */
 (function () {
   "use strict";
 
-  // styles calculés de la racine (objet « vivant » : suit le thème clair / sombre)
+  // computed styles of the root ("live" object: follows the light / dark theme)
   let rootStyle = null;
   const css = (name) => (rootStyle || (rootStyle = getComputedStyle(document.documentElement))).getPropertyValue(name).trim();
-  // couleur utilisable par le canvas : « var(--x) » ou « --x » -> valeur de la variable CSS
+  // colour usable by the canvas: "var(--x)" or "--x" -> value of the CSS variable
   const canvasColor = (c) => {
     const m = /^(?:var\()?(--[\w-]+)\)?$/.exec(c || "");
     return m ? css(m[1]) : c;
@@ -74,20 +74,20 @@
   }
 
   const fmtNum = (v, d) => (isNum(v) ? Number(v).toLocaleString(WXL.locale, { minimumFractionDigits: d, maximumFractionDigits: d }) : "--");
-  // dates et heures : fuseau de la station (WXT, nav.js)
+  // dates and times: station time zone (WXT, nav.js)
   const fr = (t, o) => WXT.fmt(t, o);
 
-  // Graduations X : [{t, label, align}]
+  // X gridlines: [{t, label, align}]
   function xTicks(mode, t0, t1, list) {
     const out = [];
     if (mode === "list") return (list || []).filter((k) => k.t >= t0 && k.t <= t1).map((k) => Object.assign({ align: "center" }, k));
-    const hm = /^h(\d+)$/.exec(mode);        // graduations toutes les N heures (h1, h2, h6)
+    const hm = /^h(\d+)$/.exec(mode);        // gridlines every N hours (h1, h2, h6)
     if (hm) {
       const n = +hm[1];
       for (let t = Math.ceil(t0 / 3600) * 3600; t <= t1; t += 3600) {
         const h = WXT.parts(t).h;
         if (h % n) continue;
-        // minuit : nom du jour (vue zoomée sur quelques heures)
+        // midnight: day name (view zoomed on a few hours)
         const label = h === 0 && n < 6 ? fr(t, { weekday: "short", day: "numeric" }) : WXL.hour(String(h).padStart(2, "0"));
         out.push({ t, label, align: "center" });
       }
@@ -100,7 +100,7 @@
         if (mode === "day") out.push({ t, label: fr(t, { weekday: "short", day: "numeric" }), align: "left" });
         else if (mode === "week") { if (p.wd === 1) out.push({ t, label: fr(t, { day: "numeric", month: "short" }), align: "left" }); }
         else if (mode === "month") {
-          // janvier : on affiche l'année (utile sur 2 ans)
+          // January: the year is shown (useful over 2 years)
           const label = p.m === 1 ? String(p.y) : fr(t, { month: "short" }).replace(".", "");
           out.push({ t, label, align: "left", strong: p.m === 1 });
         }
@@ -112,7 +112,7 @@
 
   const tip = () => document.getElementById("tip");
   const hideTip = () => { const el = tip(); if (el) el.hidden = true; };
-  // groupes de graphiques synchronisés (option sync) : nom -> graphiques
+  // groups of synchronised charts (sync option): name -> charts
   const GROUPS = new Map();
 
   class MiniChart {
@@ -120,7 +120,7 @@
       this.el = el;
       this.o = Object.assign({ span: 86400, decimals: 1, maxGap: 1200, minRange: 1, xTicks: "h6" }, o);
       this.series = o.series;
-      this.off = new Set();      // indices des séries masquées par le visiteur (légende)
+      this.off = new Set();      // indices of the series hidden by the visitor (legend)
       this.now = Date.now() / 1000;
       this.hover = null;
       this.canvas = document.createElement("canvas");
@@ -132,7 +132,7 @@
       this._onTheme = () => this.draw();
       DARK_MQ.addEventListener("change", this._onTheme);
 
-      // survol : un seul dessin par image (requestAnimationFrame)
+      // hover: a single drawing per frame (requestAnimationFrame)
       const move = (e) => {
         const r = this.canvas.getBoundingClientRect();
         const pt = e.touches ? e.touches[0] : e;
@@ -160,19 +160,19 @@
     }
 
     // ------------------------------------------------------------------
-    // Survol synchronisé (option sync) : this._syncT = date montrée par un autre graphique
+    // Synchronised hover (sync option): this._syncT = date shown by another chart
     // ------------------------------------------------------------------
     _peers() {
       const g = this.o.sync && GROUPS.get(this.o.sync);
       return g ? [...g].filter((c) => c !== this) : [];
     }
-    // graphique affiché (panneau développé) et au moins en partie à l'écran
+    // chart displayed (expanded panel) and at least partly on screen
     _visible() {
       if (!this.el.isConnected || !this.el.clientWidth || !this.el.clientHeight) return null;
       const r = this.canvas.getBoundingClientRect();
       return r.bottom > 0 && r.top < innerHeight && r.width ? r : null;
     }
-    // date sous le curseur, transmise aux autres graphiques du groupe
+    // date under the cursor, passed to the other charts of the group
     _syncHover() {
       const peers = this._peers();
       if (!peers.length) return;
@@ -188,15 +188,15 @@
       this._syncT = null;
       this.draw();
     }
-    // graphiques de l'infobulle commune : celui-ci et les graphiques synchronisés qui ont une
-    // valeur à cette date, dans l'ordre de la page
+    // charts of the shared tooltip: this one and the synchronised charts that have a
+    // value at that date, in page order
     _tipCharts() {
       const cs = [this, ...this._peers().filter((c) => c._syncT !== null && c._syncT !== undefined && c._hits && c._hits.length)];
       return cs.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
     }
 
     // ------------------------------------------------------------------
-    // Zoom sur le temps (option zoom, avec range) : this._zoom = [t0, t1] ou null
+    // Time zoom (zoom option, with range): this._zoom = [t0, t1] or null
     // ------------------------------------------------------------------
     _initZoom() {
       const tz = (k) => (window.WXL ? WXL.t("Charts", k) : k);
@@ -221,7 +221,7 @@
         else if (z === "next") this.zoomTo((t0 + t1) / 2 + (t1 - t0) / 2, t1 - t0);
         else this.resetZoom();
       });
-      // souris : glisser pour sélectionner une période
+      // mouse: drag to select a period
       const xOf = (e) => e.clientX - this.canvas.getBoundingClientRect().left;
       this.canvas.addEventListener("mousedown", (e) => {
         if (e.button !== 0 || !this._g) return;
@@ -244,9 +244,9 @@
       this.canvas.addEventListener("dblclick", () => this.resetZoom());
       this._zoomUi();
     }
-    // fenêtre complète (option range)
+    // full window (range option)
     _full() { return this.o.range ? { t0: this.o.range[0], t1: this.o.range[1] } : null; }
-    // centre c et durée d (s) : bornée à la fenêtre complète, au moins 30 min
+    // centre c and duration d (s): bounded to the full window, at least 30 min
     zoomTo(c, d) {
       const f = this._full();
       if (!f) return;
@@ -263,8 +263,8 @@
       if (this.hover !== null) { this.hover = null; hideTip(); }
       this._zoomUi(); this.draw(); this._zoomed();
     }
-    // option onZoom(zoom) : appelée après chaque changement de zoom ([t0, t1] ou null) ;
-    // syncZoom(zoom) applique le zoom d'un autre graphique sans rappeler onZoom
+    // option onZoom(zoom): called after each zoom change ([t0, t1] or null);
+    // syncZoom(zoom) applies the zoom of another chart without calling onZoom
     _zoomed() { if (this.o.onZoom && !this._syncing) this.o.onZoom(this._zoom ? this._zoom.slice() : null); }
     syncZoom(z) {
       this._syncing = true;
@@ -286,13 +286,13 @@
     setNow(t) { this.now = t; }
     setRange(t0, t1) { this.o.range = [t0, t1]; if (this._zbar) this._zoomUi(); }
     setSeries(series, opts) {
-      // autre composition (nombre de séries) : courbes masquées réaffichées
+      // different composition (number of series): hidden curves shown again
       if (!series || !this.series || series.length !== this.series.length) this.off.clear();
       this.series = series; if (opts) Object.assign(this.o, opts);
       if (this._zbar) this._zoomUi();
       if (this.hover !== null) { this.hover = null; hideTip(); }
     }
-    // libère les observateurs (graphique recréé ou retiré de la page)
+    // releases the observers (chart recreated or removed from the page)
     destroy() {
       this._ro.disconnect();
       DARK_MQ.removeEventListener("change", this._onTheme);
@@ -309,7 +309,7 @@
 
     window() {
       if (this.o.range && this._zoom) {
-        // zoom borné à la fenêtre complète (qui peut avancer à chaque actualisation)
+        // zoom bounded to the full window (which can move forward at each refresh)
         const [f0, f1] = this.o.range, d = Math.min(this._zoom[1] - this._zoom[0], f1 - f0);
         const a = Math.max(f0, Math.min(this._zoom[0], f1 - d));
         return { t0: a, t1: a + d };
@@ -321,7 +321,7 @@
 
     static barEnd(s, p) { return p.length > 2 ? p[2] : p[0] + (s.bucket || 3600); }
 
-    // échelle d'un ensemble de séries (par défaut : celles de l'échelle de gauche), options o
+    // scale of a set of series (default: those of the left scale), options o
     yRange(list = this.series.filter((s) => s.axis !== "right"), o = this.o) {
       if (o.yFixed) { const [lo, hi, step] = o.yFixed; return { lo, hi, step }; }
       const { t0, t1 } = this.window();
@@ -339,9 +339,9 @@
         }
       }
       if (!isFinite(lo)) { lo = 0; hi = 1; }
-      // place pour les étiquettes de valeurs (barres Hi-Low)
+      // room for the value labels (Hi-Low bars)
       if (list.some((s) => s.valueLabels)) { const pad = (hi - lo) * 0.1; lo -= pad; hi += pad; }
-      if (o.floor !== undefined) lo = o.floor;   // ex. 0 pour pluie, vent, rayonnement
+      if (o.floor !== undefined) lo = o.floor;   // e.g. 0 for rain, wind, radiation
       const minRange = o.minRange || 0;
       if (hi - lo < minRange) {
         const mid = (hi + lo) / 2;
@@ -355,8 +355,8 @@
       return { lo, hi, step };
     }
 
-    // seconde échelle (séries axis: "right") : autant d'intervalles que l'échelle de gauche,
-    // pas « rond » (1, 1,5, 2, 2,5, 3, 4, 5, 6, 8 × 10^n) juste suffisant pour le maximum
+    // second scale (series axis: "right"): as many intervals as the left scale,
+    // "round" step (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8 × 10^n) just enough for the maximum
     yRange2(left) {
       const list = this.series.filter((s) => s.axis === "right");
       if (!list.length) return null;
@@ -370,10 +370,10 @@
       return { lo, hi: lo + step * n, step, o };
     }
 
-    // Vue des séries dans les unités affichées (WXU) : copies converties, mises en cache tant
-    // que les données d'origine ne changent pas ; chaque point converti garde l'original
-    // (q._src : couleurs calculées en métrique, ex. pointColor) ; s._g : grandeur de la série.
-    // Prépare aussi les options d'échelle converties (this._oL, this._o2) et les libellés.
+    // View of the series in the displayed units (WXU): converted copies, cached as long
+    // as the original data do not change; each converted point keeps the original
+    // (q._src: colours computed in metric, e.g. pointColor); s._g: quantity of the series.
+    // Also prepares the converted scale options (this._oL, this._o2) and the labels.
     _view() {
       const W = window.WXU, o = this.o;
       const grp = (unit, forced) => (forced !== undefined ? forced : W ? W.groupOf(unit) : null);
@@ -418,11 +418,11 @@
       });
     }
 
-    // tronçons continus d'une courbe ; écart maximal : maxGap de la série, sinon du graphique
+    // continuous segments of a curve; maximum gap: maxGap of the series, otherwise of the chart
     segments(pts, maxGap = this.o.maxGap) {
       const segs = []; let cur = [];
       for (let i = 0; i < pts.length; i++) {
-        // valeur manquante : interruption de la courbe
+        // missing value: the curve is broken
         if (!isNum(pts[i][1]) || (pts[i].length > 2 && !isNum(pts[i][2]))) { if (cur.length) segs.push(cur); cur = []; continue; }
         if (cur.length && pts[i][0] - cur[cur.length - 1][0] > maxGap) { segs.push(cur); cur = []; }
         cur.push(pts[i]);
@@ -431,7 +431,7 @@
       return segs;
     }
 
-    // masque des séries (indices), ou les réaffiche si elles sont toutes masquées
+    // hides series (indices), or shows them again if they are all hidden
     toggleSeries(idx) {
       const hide = !idx.every((i) => this.off.has(i));
       idx.forEach((i) => (hide ? this.off.add(i) : this.off.delete(i)));
@@ -439,14 +439,14 @@
       this.draw();
     }
 
-    // dessin dans les unités affichées : séries converties le temps du dessin (sans les
-    // séries masquées)
+    // drawing in the displayed units: series converted for the time of the drawing (without
+    // the hidden series)
     draw() {
       const src = this.series;
       if (this.off.size) this.series = src.filter((_s, i) => !this.off.has(i));
       this.series = this._view();
       try { this._draw(); } finally { this.series = src; }
-      // zoom : période en cours de sélection (glisser à la souris)
+      // zoom: period being selected (drag with the mouse)
       if (this._sel && this._g) {
         const g = this._g, ctx = this.ctx, a = Math.min(this._sel.x0, this._sel.x1), w = Math.abs(this._sel.x1 - this._sel.x0);
         const h = g.g.h - g.g.t - g.g.b;
@@ -479,7 +479,7 @@
       const scale = (a, b) => (v) => g.t + (1 - (v - a) / (b - a || 1)) * ph;
       const YL = scale(lo, hi);
       let Y = YL;
-      // seconde échelle (à droite) et échelle d'une série
+      // second scale (on the right) and scale of a series
       const r2 = this.yRange2(left), Y2 = r2 ? scale(r2.lo, r2.hi) : null;
       const axisOf = (s) => (r2 && s.axis === "right" ? { Y: Y2, lo: r2.lo, hi: r2.hi } : { Y: YL, lo: left.lo, hi: left.hi });
       this._g = { X, Y: YL, t0, t1, g, pw };
@@ -488,9 +488,9 @@
       ctx.font = "11px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
       ctx.lineWidth = 1;
 
-      // Grille horizontale + étiquettes Y
+      // Horizontal grid + Y labels
       ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillStyle = muted;
-      // décimales des étiquettes Y selon le pas (2,5 -> 1 décimale, 0,25 -> 2…)
+      // decimals of the Y labels according to the step (2.5 -> 1 decimal, 0.25 -> 2…)
       const yDec = Math.max(0, -Math.floor(Math.log10(step) + 1e-9) + (Math.abs(step / Math.pow(10, Math.floor(Math.log10(step) + 1e-9)) - 2.5) < 1e-6 ? 1 : 0));
       for (let v = lo; v <= hi + step * 1e-6; v += step) {
         const y = Math.round(Y(v)) + 0.5;
@@ -498,18 +498,18 @@
         ctx.beginPath(); ctx.moveTo(g.l, y); ctx.lineTo(g.w - g.r, y); ctx.stroke();
         ctx.fillText(this.o.yFormat ? this.o.yFormat(v) : fmtNum(v, yDec), g.l - 6, y);
       }
-      // étiquettes de la seconde échelle (à droite, couleur de sa première série)
+      // labels of the second scale (on the right, colour of its first series)
       if (r2) {
-        // décimales : juste ce qu'il faut pour écrire le pas (1,5 -> 1 ; 0,25 -> 2)
+        // decimals: just what is needed to write the step (1.5 -> 1; 0.25 -> 2)
         const d2 = [0, 1, 2, 3].find((k) => Math.abs(r2.step * 10 ** k - Math.round(r2.step * 10 ** k)) < 1e-6) ?? 3;
         ctx.textAlign = "left"; ctx.fillStyle = css(this.series.find((s) => s.axis === "right").color) || muted;
         for (let v = r2.lo; v <= r2.hi + r2.step * 1e-6; v += r2.step) ctx.fillText(fmtNum(v, d2), g.w - g.r + 5, Math.round(Y2(v)) + 0.5);
         ctx.fillStyle = muted;
       }
 
-      // Graduations X (étiquettes éclaircies si elles se chevauchent)
+      // X gridlines (labels thinned out if they overlap)
       ctx.textBaseline = "top";
-      // zoom : graduations adaptées à la durée affichée
+      // zoom: gridlines adapted to the displayed duration
       const span = t1 - t0;
       const mode = this._zoom && this.o.xTicks !== "list"
         ? (span <= 4 * 3600 ? "h1" : span <= 12 * 3600 ? "h2" : span <= 2 * 86400 ? "h6" : this.o.xTicks)
@@ -538,27 +538,27 @@
       ctx.beginPath(); ctx.rect(g.l, 0, pw + 1, g.h); ctx.clip();
 
       for (const s of this.series) {
-        if (s.ghost) continue;          // infobulle seulement
+        if (s.ghost) continue;          // tooltip only
         const col = css(s.color);
-        ({ Y, lo, hi } = axisOf(s));    // échelle de la série (gauche ou droite)
+        ({ Y, lo, hi } = axisOf(s));    // scale of the series (left or right)
 
         if (s.type === "bar") {
           ctx.fillStyle = col;
-          ctx.globalAlpha = isNum(s.alpha) ? s.alpha : 1;     // ex. barre provisoire plus pâle
+          ctx.globalAlpha = isNum(s.alpha) ? s.alpha : 1;     // e.g. paler provisional bar
           for (const p of s.data) {
             const v = p[1], end = MiniChart.barEnd(s, p);
-            // base (ex. 0 pour une anomalie) : barre de la base à la valeur, vers le haut ou le
-            // bas ; sans base : barres positives seulement, depuis le bas de l'échelle
+            // base (e.g. 0 for an anomaly): bar from the base to the value, upwards or
+            // downwards; without a base: positive bars only, from the bottom of the scale
             const hasBase = isNum(s.base);
             if ((hasBase ? !isNum(v) || v === s.base : !(v > 0)) || end < t0 || p[0] > t1) continue;
             const slot = X(end) - X(p[0]);
             const bw = Math.max(1, Math.min(24, slot - 2));
             const x = X((p[0] + end) / 2) - bw / 2;
             const yv = Y(v), yb = Y(hasBase ? Math.max(lo, Math.min(hi, s.base)) : lo);
-            const down = yv > yb;                     // valeur sous la base : barre vers le bas
+            const down = yv > yb;                     // value below the base: bar pointing down
             const y = down ? yb + Math.max(1, yv - yb) : yb - Math.max(1, yb - yv), y0 = yb;
             const h = Math.abs(y0 - y), r = Math.min(4, bw / 2, h);
-            const k = down ? -1 : 1;                  // coins arrondis du côté de la valeur
+            const k = down ? -1 : 1;                  // rounded corners on the value side
             ctx.beginPath();
             ctx.moveTo(x, y0); ctx.lineTo(x, y + k * r);
             ctx.quadraticCurveTo(x, y, x + r, y);
@@ -574,7 +574,7 @@
         if (!pts.length) continue;
 
         if (s.type === "range") {
-          // largeur : un créneau par point (bucket), 2 px d'écart, 24 px max.
+          // width: one slot per point (bucket), 2 px gap, 24 px max.
           const slot = ((s.bucket || 86400) / (t1 - t0)) * pw;
           const gap = slot > 6 ? 2 : slot * 0.3;
           const bw = Math.max(1, Math.min(24, slot - gap));
@@ -586,13 +586,13 @@
             ctx.beginPath();
             if (r >= 1 && ctx.roundRect) ctx.roundRect(x, yTop, bw, h, r); else ctx.rect(x, yTop, bw, h);
             ctx.fill();
-            // repère de la moyenne (p[3]) : petit trait cerclé de la couleur du fond
+            // marker of the mean (p[3]): small tick circled with the background colour
             if (s.midTick && p[3] !== null && p[3] !== undefined && bw >= 6) {
               const ym = Math.round(Y(p[3])) + 0.5, w = Math.max(4, bw - 6);
               ctx.fillStyle = surface; ctx.fillRect(X(p[0]) - w / 2 - 1, ym - 2.5, w + 2, 5);
               ctx.fillStyle = textC; ctx.fillRect(X(p[0]) - w / 2, ym - 1, w, 2);
             }
-            // étiquettes max. (au-dessus) et min. (en dessous) si la place le permet
+            // max. (above) and min. (below) labels if there is room
             if (s.valueLabels && bw >= 14) {
               ctx.save();
               ctx.font = "10px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
@@ -614,8 +614,8 @@
           continue;
         }
 
-        // dégradé vertical des températures (couleur selon la valeur, axe Y)
-        // (paliers en °C : échelle Y et bornes ramenées en °C si la série est convertie)
+        // vertical temperature gradient (colour according to the value, Y axis)
+        // (steps in °C: Y scale and bounds brought back to °C if the series is converted)
         const toC = s._g === "temp" ? (v) => WXU.back("temp", v) : (v) => v;
         const Yc = s._g === "temp" ? (v) => Y(WXU.conv("temp", v)) : Y;
         const tg = s.tempScale && window.TempScale ? TempScale.gradient(ctx, Yc, toC(lo), toC(hi)) : null;
@@ -665,14 +665,14 @@
       ctx.restore();
       ({ Y, lo, hi } = axisOf({}));
 
-      // Réticule
+      // Crosshair
       this._hits = []; this._hx = null;
       const synced = this.hover === null && this._syncT !== null && this._syncT !== undefined && this._syncT >= t0 && this._syncT <= t1;
       if (this.hover !== null || synced) {
         const hx = synced ? X(this._syncT) : Math.max(g.l, Math.min(g.l + pw, this.hover));
         const ht = synced ? this._syncT : t0 + ((hx - g.l) / pw) * (t1 - t0);
         for (const s of this.series) {
-          if (s.noTip) continue;     // série décorative (fond, repère) : ni réticule ni infobulle
+          if (s.noTip) continue;     // decorative series (background, marker): neither crosshair nor tooltip
           const p = nearest(s, ht, Math.max(this.o.maxGap || 0, s.bucket || 0));
           if (p) this._hits.push({ s, p });
         }
@@ -705,8 +705,8 @@
       const cs = this._tipCharts();
       if (cs.length < 2) el.innerHTML = `<div class="t">${this.tipHead()}</div>${this.tipRows().join("")}`;
       else {
-        // une section par graphique (titre, valeurs), séparées par un filet ; titre omis
-        // pour une seule valeur de même libellé (ex. Rayonnement solaire)
+        // one section per chart (title, values), separated by a rule; title omitted
+        // for a single value with the same label (e.g. Solar radiation)
         el.innerHTML = `<div class="t">${this.tipHead()}</div>` + cs.map((c) => {
           const rows = c.tipRows(), title = typeof c.o.title === "function" ? c.o.title() : c.o.title;
           const one = c._hits.length === 1 && c._hits[0].s.label === title;
@@ -720,7 +720,7 @@
       if (y < 8) y = e.clientY + 16;
       el.style.left = x + "px"; el.style.top = y + "px";
     }
-    // en-tête de l'infobulle (date du premier point du réticule : this._hits)
+    // tooltip heading (date of the first crosshair point: this._hits)
     tipHead() {
       const { s, p } = this._hits[0];
       const tc = center(s, p);
@@ -728,10 +728,10 @@
       if (s.type === "bar") return `${fr(p[0], { hour: "2-digit", minute: "2-digit" })} – ${fr(MiniChart.barEnd(s, p), { hour: "2-digit", minute: "2-digit" })}`;
       return fr(p[0], { weekday: "short", hour: "2-digit", minute: "2-digit" });
     }
-    // lignes de l'infobulle : une par point du réticule
+    // tooltip lines: one per crosshair point
     tipRows() {
       return this._hits.map(({ s, p }) => {
-        // unité et décimales affichées (WXU) ; seconde échelle : options y2
+        // displayed unit and decimals (WXU); second scale: y2 options
         const U = (this._u || {})[s.axis === "right" ? "R" : "L"] || { d: this.o.decimals, u: this.o.unit || "" };
         const d = U.d, u = esc(U.u);
         const toC = s._g === "temp" ? (v) => WXU.back("temp", v) : (v) => v;
@@ -748,14 +748,14 @@
   }
 
   // ------------------------------------------------------------------
-  // Légendes cliquables : masquer / réafficher une courbe
+  // Clickable legends: hide / show a curve again
   // ------------------------------------------------------------------
   const chartsOf = (ul) => (ul && ul._mc ? ul._mc : []);
   function syncLegend(ul) {
     const cs = chartsOf(ul);
     ul.querySelectorAll(":scope > li[data-s]").forEach((li) => {
       const c = cs[+(li.dataset.sc || 0)];
-      // un graphique d'une seule série : rien à masquer
+      // a chart with a single series: nothing to hide
       if (!c || !c.series || c.series.length < 2) { li.classList.remove("lg-tg", "lg-off"); li.removeAttribute("role"); li.removeAttribute("tabindex"); return; }
       const idx = li.dataset.s.split(",").map(Number);
       const off = idx.every((i) => c.off.has(i));
@@ -768,8 +768,8 @@
       li.title = WXL.t("Common", off ? "Show “{name}” on the chart" : "Hide “{name}” on the chart", { name });
     });
   }
-  // relie une légende (ul) à un ou plusieurs graphiques ; à rappeler après chaque
-  // reconstruction de la légende (état des éléments réappliqué)
+  // links a legend (ul) to one or more charts; to be called again after each
+  // rebuild of the legend (state of the items applied again)
   MiniChart.linkLegend = (ul, charts) => {
     if (!ul) return;
     const cs = (Array.isArray(charts) ? charts : [charts]).filter(Boolean);
@@ -805,7 +805,7 @@
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
   }
 
-  // point le plus proche de t (null si trop éloigné : pas de réticule au-dessus d'un trou)
+  // closest point to t (null if too far: no crosshair over a gap)
   function nearest(s, t, maxGap) {
     const a = s.data;
     if (!a.length) return null;
@@ -825,18 +825,18 @@
   window.MiniChart = MiniChart;
 
   // ------------------------------------------------------------------
-  // Échelles de couleur des températures (window.TempScale)
-  //   TEMP_STOPS : échelle continue — barres Hi-Low (pages de détail 30 / 365 / 730 j,
-  //                « au fil des ans »), légende legend(), pastille hiloSwatch()
-  //   TEMP_STEPS : paliers de 3 °C — courbes (tempScale), chiffres (textColor),
-  //                légende stepLegend(), pastille swatch()
+  // Temperature colour scales (window.TempScale)
+  //   TEMP_STOPS: continuous scale — Hi-Low bars (detail pages 30 / 365 / 730 d,
+  //                "over the years"), legend legend(), swatch hiloSwatch()
+  //   TEMP_STEPS: 3 °C steps — curves (tempScale), figures (textColor),
+  //                legend stepLegend(), swatch swatch()
   // ------------------------------------------------------------------
   window.TempScale = (function () {
-  // Couleur d'une température, interpolée entre les paliers. Trois familles séparées par
-  // des ruptures nettes (deux paliers à la même valeur) :
-  //   ≤ 0 °C : bleus (du plus foncé au plus clair) ; 0 – 10 °C : verts ;
-  //   > 10 °C : du jaune (10 °C) à l'orange puis au rouge (40 °C).
-  // Deux jeux : thème clair / sombre (teintes éclaircies sur fond sombre).
+  // Colour of a temperature, interpolated between the stops. Three families separated by
+  // sharp breaks (two stops at the same value):
+  //   ≤ 0 °C: blues (from darkest to lightest); 0 – 10 °C: greens;
+  //   > 10 °C: from yellow (10 °C) to orange then red (40 °C).
+  // Two sets: light / dark theme (lightened shades on a dark background).
   const TEMP_STOPS = {
     light: [[-10, "#0b2a7a"], [-5, "#1a4fc4"], [0, "#5b9be8"],
             [0, "#2e8b57"], [10, "#7cb342"],
@@ -859,11 +859,11 @@
     const ch = (sh) => Math.round(((a >> sh) & 255) * (1 - f) + ((b >> sh) & 255) * f);
     return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
   }
-  // graduations et libellés des légendes dans l'unité choisie (WXU, nav.js) ; positions en °C
+  // gridlines and labels of the legends in the chosen unit (WXU, nav.js); positions in °C
   const tU = () => (window.WXU ? WXU.get("temp") : "°C");
   const tLab = (v) => (window.WXU ? WXU.fmt("temp", v, 0) : String(v)).replace("-", "−");
   function legend() {
-    // dégradé et graduations proportionnels aux valeurs (paliers non équidistants)
+    // gradient and gridlines proportional to the values (stops not evenly spaced)
     const st = TEMP_STOPS[darkMode() ? "dark" : "light"];
     const v0 = st[0][0], v1 = st[st.length - 1][0], pos = (v) => ((v - v0) / (v1 - v0)) * 100;
     const grad = st.map(([v, c]) => `${c} ${pos(v).toFixed(1)}%`).join(", ");
@@ -873,12 +873,12 @@
       `<span class="tscale-lab">${ticks}</span></span> ` + WXL.t("Charts", "colour: daily mean ({unit})", { unit: tU() });
   }
   // ------------------------------------------------------------------
-  // Paliers de 3 °C (courbes et chiffres de température) : une couleur fixe par tranche,
-  // [borne supérieure incluse, couleur] — v reçoit la couleur de la première tranche
-  // dont la borne est ≥ v ; au-delà de la dernière borne, la dernière couleur.
-  //   ≤ 0 °C : bleus ; 0 – 10 °C : verts ; > 10 °C : du jaune au rouge (tranches de 3 °C
-  //   à partir de 10 °C, jusqu'à 40 °C). La tranche 6 – 10 °C fait 4 °C pour que la
-  //   limite des verts tombe à 10 °C.
+  // 3 °C steps (temperature curves and figures): one fixed colour per band,
+  // [upper bound included, colour] — v gets the colour of the first band
+  // whose bound is ≥ v; beyond the last bound, the last colour.
+  //   ≤ 0 °C: blues; 0 – 10 °C: greens; > 10 °C: from yellow to red (3 °C bands
+  //   from 10 °C, up to 40 °C). The 6 – 10 °C band is 4 °C wide so that the
+  //   limit of the greens falls at 10 °C.
   // ------------------------------------------------------------------
   const TEMP_STEPS = {
     light: [[-9, "#0b2a7a"], [-6, "#1640a8"], [-3, "#2463d0"], [0, "#5b9be8"],
@@ -896,12 +896,12 @@
     for (const [up, c] of st) if (v <= up) return c;
     return st[st.length - 1][1];
   }
-  // Chiffres : 95 % de la couleur de la tranche, 5 % de la couleur du texte
-  // (très légèrement assombrie en thème clair, éclaircie en thème sombre).
+  // Figures: 95 % of the band colour, 5 % of the text colour
+  // (very slightly darkened in the light theme, lightened in the dark theme).
   function textColor(v) {
     return `color-mix(in oklab, ${stepColor(v)} 95%, var(--text))`;
   }
-  // Courbes (canvas : pas de color-mix ni de variables CSS) : même mélange, 95 %.
+  // Curves (canvas: no color-mix nor CSS variables): same mix, 95 %.
   const rgbOf = (c) => {
     const m = /^#([0-9a-f]{6})$/i.exec(c.trim());
     if (m) { const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
@@ -913,8 +913,8 @@
     const a = rgbOf(stepColor(v));
     return `rgb(${a.map((x, i) => Math.round(x * k + b[i] * (1 - k))).join(",")})`;
   }
-  // Dégradé vertical canvas en paliers : couleur fixe par tranche, rupture nette à chaque
-  // borne (Y : valeur -> pixel)
+  // Stepped vertical canvas gradient: fixed colour per band, sharp break at each
+  // bound (Y: value -> pixel)
   function gradient(ctx, Y, lo, hi) {
     const y0 = Y(lo), y1 = Y(hi);
     if (!isFinite(y0) || !isFinite(y1) || y0 === y1) return null;
@@ -928,19 +928,19 @@
     add(hi, 1);
     return { stroke, fill };
   }
-  // Pastille de légende (HTML) d'une courbe : quatre tranches représentatives
-  // (froid, frais, doux, chaud)
+  // Legend swatch (HTML) of a curve: four representative bands
+  // (cold, cool, mild, warm)
   function swatch(band) {
     const c = [-2, 5, 14, 24].map(stepColor);
     const grad = `linear-gradient(90deg, ${c.map((x, i) => `${x} ${i * 25}% ${(i + 1) * 25}%`).join(", ")})`;
     return `<i class="${band ? "band " : ""}tgrad" style="background:${grad}${band ? ";opacity:.45" : ""}"></i>`;
   }
-  // Pastille de légende des barres Hi-Low (échelle continue, chaud en haut)
+  // Legend swatch of the Hi-Low bars (continuous scale, warm at the top)
   function hiloSwatch() {
     const st = TEMP_STOPS[darkMode() ? "dark" : "light"];
     return `<i class="hilo" style="background:linear-gradient(0deg, ${st[0][1]}, ${st[Math.floor(st.length / 2)][1]}, ${st[st.length - 1][1]})"></i>`;
   }
-  // Légende des courbes : tranches de 3 °C, largeur proportionnelle (de −12 à 40 °C)
+  // Legend of the curves: 3 °C bands, proportional width (from −12 to 40 °C)
   function stepLegend() {
     const st = steps(), v0 = -12, v1 = 40, pos = (v) => ((Math.max(v0, Math.min(v1, v)) - v0) / (v1 - v0)) * 100;
     let prev = v0;

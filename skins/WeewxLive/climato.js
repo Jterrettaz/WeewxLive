@@ -1,14 +1,14 @@
-/* weewx-live — tableaux climatologiques (dossier archive/), données intégrées à la page par
- * weewx (window.WEEWX_CLIMATO) :
- *  - mensuel (climato-AAAA-MM.html, livejson.climato_data) : une ligne par jour
- *    (températures min. / moy. / max., vent moyen et rafale max., secteur dominant, pluie,
- *    humidité, pression) et une ligne de synthèse du mois ; l'icône à gauche du numéro du
- *    jour ouvre la page d'archives de ce jour ;
- *  - annuel (climato-AAAA.html, livejson.climato_year_data) : une ligne par mois dans trois
- *    tableaux (températures et nombres de jours, pluie, vent) et une ligne « Année » ;
- *    l'icône à gauche du mois ouvre le tableau mensuel.
- * Couleurs : températures selon les paliers de 3 °C du site (TempScale.stepColor,
- * minichart.js) ; vent, pluie, humidité et pression selon des échelles propres à ces tableaux. */
+/* weewx-live — climatological tables of the archives page (archive.html?climato=…),
+ * data read by archview.js from archive/climato-….json (window.WEEWX_CLIMATO):
+ *  - monthly (?climato=YYYY-MM, livejson.climato_data): one row per day
+ *    (min. / mean / max. temperatures, mean wind and max. gust, prevailing sector, rain,
+ *    humidity, pressure) and a summary row for the month; the icon to the left of the day
+ *    number opens the archive of that day;
+ *  - yearly (?climato=YYYY, livejson.climato_year_data): one row per month in three
+ *    tables (temperatures and day counts, rain, wind) and a "Year" row;
+ *    the icon to the left of the month opens the monthly table.
+ * Colours: temperatures according to the 3 °C steps of the site (TempScale.stepColor,
+ * minichart.js); wind, rain, humidity and pressure according to scales specific to these tables. */
 (function () {
   "use strict";
 
@@ -20,26 +20,26 @@
 
   const isNum = (v) => v !== null && v !== undefined && !isNaN(v);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  // textes de la langue choisie (i18n.js) : [[Climato]], [[Common]]
+  // texts of the chosen language (i18n.js): [[Climato]], [[Common]]
   const tk = WXL.ctx("Climato"), tc = WXL.ctx("Common");
   const num = (v, d = 1) => (isNum(v) ? Number(v).toLocaleString(WXL.locale, { minimumFractionDigits: 0, maximumFractionDigits: d }) : "—");
-  // valeurs métriques affichées dans l'unité choisie (WXU, nav.js) ; couleurs et comptages
-  // de jours restent calculés sur les valeurs métriques
+  // metric values shown in the chosen unit (WXU, nav.js); colours and day counts
+  // are still computed on the metric values
   const withUnit = (v, u, d) => {
     const g = WXU.groupOf(u);
     return g ? `${num(WXU.conv(g, v), WXU.dec(g, d))}<span class="u"> ${esc(WXU.get(g))}</span>`
       : `${num(v, d)}<span class="u"> ${esc(u || "")}</span>`;
   };
-  // seuil (métrique) d'un en-tête de colonne, converti : « 0 °C » -> « 32 °F »
+  // (metric) threshold of a column heading, converted: "0 °C" -> "32 °F"
   const thr = (g, v, d = 1) => `${num(WXU.conv(g, v), WXU.dec(g, d))} ${esc(WXU.get(g))}`;
-  const SECT = WXL.dirs.filter((x, i) => i < 16 && i % 2 === 0);   // 8 secteurs
+  const SECT = WXL.dirs.filter((x, i) => i < 16 && i % 2 === 0);   // 8 sectors
   const sector = (deg) => SECT[Math.round(deg / 45) % 8];
-  // méthode de calcul (skin.conf [[archives]] climato_method) : texte de la note des tableaux
+  // computation method (skin.conf [[archives]] climato_method): text of the tables' note
   const METHOD = D.method === "omm"
     ? tk("WMO method (UTC): Tn from the previous day 18:00 to the day 18:00; Tx and rain from the day 06:00 to the next day 06:00; mean temperature: mean of the 8 three-hourly readings (00, 03 … 21:00); wind, humidity and pressure: day from 0:00 to 24:00.")
     : tk("Days from 0:00 to 24:00 (station time), from weewx daily summaries.");
-  // valeurs provisoires (fenêtre du jour pas encore close) : italique et astérisque ;
-  // « until » : instant où la valeur devient définitive (infobulle), true si non précisé
+  // provisional values (window of the day not yet closed): italics and asterisk;
+  // "until": time when the value becomes final (tooltip), true if not specified
   const PROV_NOTE = D.method === "omm"
     ? tk("* Provisional value: Tn final at 18:00 UTC, Tx and rain the next day at 06:00 UTC.")
     : tk("* Provisional value: final at the end of the day (midnight).");
@@ -51,10 +51,12 @@
   };
   const provMark = (until) => (until ? `<span class="cm-p" aria-label="${esc(tk("provisional"))}">*</span>` : "");
   const MONTHS = WXL.months;
+  // archives page; old HTML pages of the archive/ folder (data-base="../"): prefix
+  const ARCH = (document.body.dataset.base || "") + "archive.html";
   const monthYear = (m, y) => WXL.fill(WXL.loc("month_year", "{month} {year}"), { month: MONTHS[m - 1], year: y });
 
   // ------------------------------------------------------------------
-  // Couleurs de fond (avec texte noir ou blanc selon la luminance du fond)
+  // Background colours (with black or white text according to the background luminance)
   // ------------------------------------------------------------------
   const rgb = (c) => {
     const m = /^#([0-9a-f]{6})$/i.exec(c);
@@ -71,7 +73,7 @@
     if (!c) return "";
     return ` style="background:${bg};color:${lum(c) > 0.22 ? "#111" : "#fff"}"`;
   };
-  // échelle continue [[valeur, couleur]] -> couleur interpolée
+  // continuous scale [[value, colour]] -> interpolated colour
   function ramp(stops, v) {
     if (v <= stops[0][0]) return stops[0][1];
     if (v >= stops[stops.length - 1][0]) return stops[stops.length - 1][1];
@@ -80,32 +82,32 @@
     const a = rgb(c0), b = rgb(c1);
     return `rgb(${a.map((x, k) => Math.round(x + (b[k] - x) * f)).join(",")})`;
   }
-  // températures : paliers de 3 °C du site (valeurs converties en °C si besoin)
+  // temperatures: 3 °C steps of the site (values converted to °C if needed)
   const toC = (v) => ((U.tmin || U.temp) === "°F" ? (v - 32) * 5 / 9 : v);
   const tFill = (v) => (window.TempScale && isNum(v) ? fill(TempScale.stepColor(toC(v))) : "");
-  // pluie journalière (mm) : vert pâle (faible) -> cyan -> bleu -> violet (forte)
+  // daily rain (mm): pale green (light) -> cyan -> blue -> violet (heavy)
   const RAIN = [[0.1, "#9ef0c0"], [1, "#6ee0b4"], [3, "#5cc8e8"], [6, "#3a8de8"], [10, "#2525e6"], [25, "#3b0aa0"]];
   const rainMm = (v) => (U.rain === "in" ? v * 25.4 : U.rain === "cm" ? v * 10 : v);
   const rFill = (v) => (isNum(v) && rainMm(v) >= 0.1 ? fill(ramp(RAIN, rainMm(v))) : "");
-  // humidité moyenne (%) : jaune (sec) -> vert -> cyan (humide)
+  // mean humidity (%): yellow (dry) -> green -> cyan (humid)
   const HUM = [[55, "#f5e04a"], [65, "#c9ef4f"], [72, "#8ee65a"], [80, "#7fe6a0"], [86, "#86ecf4"], [95, "#5bbcf2"]];
   const hFill = (v) => (isNum(v) ? fill(ramp(HUM, v)) : "");
-  // pression moyenne (hPa) : basse (cyan) -> normale (vert) -> haute (jaune)
+  // mean pressure (hPa): low (cyan) -> normal (green) -> high (yellow)
   const BARO = [[995, "#5bbcf2"], [1008, "#6fe3cf"], [1015, "#7fe38a"], [1022, "#b9ef5a"], [1032, "#f5e04a"]];
   const pHpa = (v) => (U.baro === "inHg" ? v * 33.8639 : U.baro === "mmHg" ? v * 1.33322 : U.baro === "kPa" ? v * 10 : v);
   const pFill = (v) => (isNum(v) && /hPa|mbar|inHg|mmHg|kPa/.test(U.baro || "") ? fill(ramp(BARO, pHpa(v))) : "");
-  // vent : gris d'autant plus soutenu que le vent est fort (relatif au maximum de la colonne)
+  // wind: grey, darker as the wind is stronger (relative to the maximum of the column)
   const grey = (v, max) => {
     if (!isNum(v) || !max) return "";
     const p = Math.round(4 + 18 * Math.min(1, v / max));
     return ` style="background:color-mix(in oklab, var(--text) ${p}%, var(--surface))"`;
   };
-  // pluie mensuelle (mm) : vert pâle -> bleu -> violet
+  // monthly rain (mm): pale green -> blue -> violet
   const RAIN_M = [[5, "#9ef0c0"], [20, "#5cc8e8"], [45, "#3a8de8"], [75, "#2525e6"], [110, "#7a1fd0"], [180, "#3b0a70"]];
   const rmFill = (v) => (isNum(v) && rainMm(v) > 0 ? fill(ramp(RAIN_M, rainMm(v))) : "");
 
   // ------------------------------------------------------------------
-  // Tableau
+  // Table
   // ------------------------------------------------------------------
   const ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2.5h7l4 4v4.2M15 17.5H4v-15" fill="none"/><path d="M11 2.5v4h4" fill="none"/>' +
     '<circle cx="12.5" cy="13" r="3" fill="none"/><path d="M14.7 15.2l2.8 2.8"/></svg>';
@@ -115,14 +117,14 @@
   function render() { return D.months ? renderYear() : renderMonth(); }
 
   // ------------------------------------------------------------------
-  // Tableaux annuels : températures, pluie, vent (une ligne par mois)
+  // Yearly tables: temperatures, rain, wind (one row per month)
   // ------------------------------------------------------------------
   function renderYear() {
     const M = D.months || [], T = D.total || {}, TH = D.thresholds || {};
     const has = (...ks) => ks.some((k) => M.some((r) => isNum(r[k])) || isNum(T[k]));
     const any = (r) => Object.keys(r).some((k) => k !== "m" && k !== "ym" && isNum(r[k]));
     const ext = (k, f) => { const v = M.map((r) => r[k]).filter(isNum); return v.length ? f(...v) : null; };
-    // cellule ; prov : valeur provisoire (mois en cours non clos)
+    // cell; prov: provisional value (current month not closed)
     const val = (v, u, d, style, rec, prov) => {
       const p = prov && isNum(v);
       const cls = [rec ? "cm-rec" : "", p ? "cm-prov" : ""].filter(Boolean).join(" ");
@@ -132,10 +134,10 @@
     const monthCell = (r) => {
       const label = monthYear(r.m, D.year);
       return `<th scope="row">${any(r)
-        ? `<a class="cm-day" href="climato-${r.ym}.html" title="${esc(tk("Climatology of {label}", { label }))}" aria-label="${esc(tk("Climatology of {label}", { label }))}">${ICON}<span>${MONTHS[r.m - 1]}</span></a>`
+        ? `<a class="cm-day" href="${ARCH}?climato=${r.ym}" title="${esc(tk("Climatology of {label}", { label }))}" aria-label="${esc(tk("Climatology of {label}", { label }))}">${ICON}<span>${MONTHS[r.m - 1]}</span></a>`
         : `<span class="cm-day"><span class="cm-noicon"></span><span>${MONTHS[r.m - 1]}</span></span>`}</th>`;
     };
-    // tableau : groupe d'en-tête, colonnes [titre, cellule(r, total)]
+    // table: heading group, columns [title, cell(r, total)]
     const table = (title, cols, caption) => `<div class="cm-scroll">
       <table class="cm-table cm-year">
         <caption class="sr">${esc(caption)}</caption>
@@ -150,7 +152,7 @@
     if (has("tavg", "tmin", "tmax")) {
       const lo = ext("tmin", Math.min), hi = ext("tmax", Math.max);
       const tcol = (k, rec) => (r, tot) => val(r[k], ut, 1, tot ? "" : tFill(r[k]), !tot && rec && r[k] === rec, r.prov);
-      // en-tête « texte<br><small>(seuil)</small> »
+      // heading "text<br><small>(threshold)</small>"
       const hs = (k, sk, v) => `${esc(tk(k))}<br><small>${esc(tk(sk, { value: "\u0000" })).replace("\u0000", v)}</small>`;
       out.push(table(esc(tk("Temperature")), [
         [esc(tc("avg")), tcol("tavg")], [esc(tk("mean min")), tcol("tminAvg")], [esc(tc("min")), tcol("tmin", lo)],
@@ -184,7 +186,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Tableau mensuel (une ligne par jour)
+  // Monthly table (one row per day)
   // ------------------------------------------------------------------
   function renderMonth() {
     const days = D.days || [];
@@ -198,13 +200,13 @@
     const [y, m] = ((days[0] && days[0].iso) || "").split("-");
     const mName = m ? monthYear(+m, y) : "";
 
-    // cellule ; prov : instant où la valeur devient définitive (ou true), sinon rien
+    // cell; prov: time when the value becomes final (or true), otherwise nothing
     const td = (v, u, d, style, bold, prov) => {
       const p = prov && isNum(v);
       const cls = [bold ? "cm-rec" : "", p ? "cm-prov" : ""].filter(Boolean).join(" ");
       return `<td${style || ""}${cls ? ` class="${cls}"` : ""}${p ? provAttr(prov) : ""}>${isNum(v) ? withUnit(v, u, d) + provMark(p) : "—"}</td>`;
     };
-    // jour : r.prov = {clé: instant} ; ligne « Mois » : r.prov = [clés]
+    // day: r.prov = {key: time}; "Month" row: r.prov = [keys]
     const pv = (r, k) => (Array.isArray(r.prov) ? r.prov.includes(k) : r.prov && r.prov[k]);
     const windCell = (r, total) => {
       const w = isNum(r.wind) ? withUnit(r.wind, U.wind, 1) : "—";
@@ -228,7 +230,7 @@
       const link = dayPages && !empty && r.iso >= (cfg.dayFirst || "") && r.iso <= (cfg.today || "9999");
       const label = WXL.fill(WXL.loc("day_month", "{day} {month}"), { day: r.d, month: mName });
       const day = link
-        ? `<a class="cm-day" href="day-${r.iso}.html" title="${esc(tk("Archives of {label}", { label }))}" aria-label="${esc(tk("Archives of {label}", { label }))}">${ICON}<span>${r.d}</span></a>`
+        ? `<a class="cm-day" href="${ARCH}?day=${r.iso}" title="${esc(tk("Archives of {label}", { label }))}" aria-label="${esc(tk("Archives of {label}", { label }))}">${ICON}<span>${r.d}</span></a>`
         : `<span class="cm-day"><span class="cm-noicon"></span><span>${r.d}</span></span>`;
       return `<tr><th scope="row">${day}</th>${cells(r, false)}</tr>`;
     }).join("");
@@ -260,14 +262,14 @@
   }
 
   // ------------------------------------------------------------------
-  // Choix du mois (climato-AAAA-MM.html) ou de l'année (climato-AAAA.html), si couvert par les archives
+  // Choice of the month (?climato=YYYY-MM) or year (?climato=YYYY), if covered by the archives
   // ------------------------------------------------------------------
   if (bar) {
     const msg = document.getElementById("cm-msg");
     bar.addEventListener("submit", async (e) => {
       e.preventDefault();
       const selM = document.getElementById("cm-month");
-      const year = !selM;                      // tableau annuel : choix de l'année seule
+      const year = !selM;                      // yearly table: choice of the year only
       const ym = document.getElementById("cm-year").value + (year ? "" : `-${selM.value}`);
       const n = year ? 4 : 7;
       const first = (cfg.first || "").slice(0, n), last = (cfg.today || "").slice(0, n);
@@ -277,19 +279,19 @@
         return;
       }
       if (ym === (year ? cfg.y : cfg.ym)) return;
-      const url = `climato-${ym}.html`;
+      const data = `archive/climato-${ym}.json`;
       msg.textContent = "";
       try {
-        const r = await fetch(url, { method: "HEAD", cache: "no-store" });
-        if (!r.ok) { msg.textContent = tc("Page not available ({url}).", { url }); return; }
-      } catch (err) { /* hors ligne ou HEAD refusé : on tente l'ouverture */ }
-      location.href = url;
+        const r = await fetch((document.body.dataset.base || "") + data, { method: "HEAD", cache: "no-store" });
+        if (!r.ok) { msg.textContent = WXL.t("Archives", "Archive not available ({file}).", { file: data }); return; }
+      } catch (err) { /* offline or HEAD refused: try to open it anyway */ }
+      location.href = `${ARCH}?climato=${ym}`;
     });
     bar.querySelectorAll("select").forEach((s) => s.addEventListener("change", () => (msg.textContent = "")));
   }
 
   render();
-  // changement de thème clair / sombre : couleurs des températures recalculées
+  // light / dark theme change: temperature colours recomputed
   const mq = window.matchMedia && matchMedia("(prefers-color-scheme: dark)");
   if (mq && mq.addEventListener) mq.addEventListener("change", render);
 })();

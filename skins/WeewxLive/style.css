@@ -1,5 +1,5 @@
-/* Couleurs de base (fond, textes, séries) : thèmes de couleurs de theme.css, en mode clair et
-   sombre (choix du visiteur : page « Réglages → Apparence », theme.js). */
+/* Base colours (background, texts, series): colour themes of theme.css, in light and
+   dark mode (visitor's choice: "Settings → Appearance" page, theme.js). */
 @import url("theme.css");
 
 * { box-sizing: border-box; }
@@ -12,7 +12,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ---------- En-tête ---------- */
+/* ---------- Header ---------- */
 .top {
   display: flex; flex-wrap: wrap; gap: 12px 24px;
   align-items: flex-end; justify-content: space-between;
@@ -46,9 +46,9 @@ body {
 }
 @media (max-width: 1280px) { .banner { margin-left: 16px; margin-right: 16px; } }
 
-/* ---------- Grille du tableau de bord ----------
- * panneaux développés : une ligne entière chacun ; panneaux réduits : tuiles côte à côte,
- * regroupées en tête (voir « Panneaux réduits ») */
+/* ---------- Dashboard grid ----------
+ * expanded panels: a full row each; collapsed panels: tiles side by side,
+ * grouped at the top (see "Collapsed panels") */
 .grid {
   display: grid; gap: 16px;
   grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); grid-auto-flow: row dense;
@@ -62,7 +62,7 @@ body {
   padding: 16px 18px 14px;
   display: flex; flex-direction: column; min-width: 0;
 }
-.card[hidden] { display: none; }   /* ex. carte désactivée dans skin.conf (extras.js) */
+.card[hidden] { display: none; }   /* e.g. map disabled in skin.conf (extras.js) */
 .card > header, .card-main > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 .card h2 { margin: 0; font-size: 14px; font-weight: 600; color: var(--text-2); }
 .card h2::before {
@@ -78,7 +78,7 @@ body {
 .now:has(.dew) { flex-wrap: wrap; }
 .now .dew { margin-left: auto; font-size: 13px; color: var(--text-2); white-space: nowrap; }
 .now .dew b { font-size: 28px; font-weight: 600; letter-spacing: -.01em; color: var(--hum); }
-/* point de rosée masqué par le visiteur (Réorganiser, layout.js) : texte et légende */
+/* dew point hidden by the visitor (Rearrange, layout.js): text and legend */
 .card.dew-off .now .dew, .card.dew-off .dew-legend { display: none; }
 .aux { margin: 0 0 4px; font-size: 13px; color: var(--text-2); }
 .aux b { color: var(--text); font-weight: 600; }
@@ -106,7 +106,7 @@ body {
 
 .chart { position: relative; height: 120px; margin-top: auto; }
 .chart canvas { display: block; width: 100%; height: 100%; }
-/* zoom sur le temps (minichart.js, option zoom) : boutons en haut à droite du graphique */
+/* time zoom (minichart.js, zoom option): buttons at the top right of the chart */
 .mc-zoomable canvas { cursor: crosshair; }
 .mc-zoom { position: absolute; top: 2px; right: 4px; display: flex; gap: 2px; z-index: 2; opacity: .55; transition: opacity .15s; }
 .mc-zoomable:hover .mc-zoom, .mc-zoom:focus-within, .mc-zoomed .mc-zoom { opacity: 1; }
@@ -122,14 +122,14 @@ body {
 
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; color: var(--text-2); }
 .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
-/* légende cliquable (minichart.js, meteogram.js) : masquer / réafficher une courbe */
+/* clickable legend (minichart.js, meteogram.js): hide / show a curve again */
 .legend li.lg-tg { cursor: pointer; user-select: none; -webkit-user-select: none; border-radius: 6px; padding: 1px 4px; margin: -1px -4px; }
 .legend li.lg-tg:hover { color: var(--text); background: var(--grid); }
 .legend li.lg-tg:focus-visible { outline: 2px solid var(--wind); outline-offset: 1px; }
 .legend li.lg-off { opacity: .45; text-decoration: line-through; }
 .legend li.lg-off i { filter: grayscale(1); }
 
-/* ---------- Infobulle ---------- */
+/* ---------- Tooltip ---------- */
 .tip {
   position: fixed; z-index: 10; pointer-events: none;
   background: var(--surface); color: var(--text);
@@ -140,13 +140,13 @@ body {
 }
 .tip .t { color: var(--text-3); }
 
-/* ---------- Bouton « Haut de page » (nav.js) ---------- */
+/* ---------- "Back to top" button (nav.js) ---------- */
 .to-top {
   position: fixed; z-index: 9;
   right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
   width: 44px; height: 44px; padding: 0; border-radius: 50%;
   display: grid; place-items: center; cursor: pointer;
-  /* couleurs inversées : foncé en thème clair, clair en thème sombre */
+  /* inverted colours: dark in the light theme, light in the dark theme */
   background: var(--text); color: var(--bg);
   border: 1px solid var(--text); box-shadow: 0 4px 16px rgba(0,0,0,.25);
   opacity: 0; visibility: hidden; transform: translateY(8px);
@@ -159,7 +159,7 @@ body {
 @media (prefers-reduced-motion: reduce) { .to-top { transition: none; transform: none; } }
 @media print { .to-top { display: none; } }
 .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
-/* infobulle commune des graphiques synchronisés (MiniChart, option sync) : une section par graphique */
+/* shared tooltip of the synchronised charts (MiniChart, sync option): one section per chart */
 .tip .tip-sec + .tip-sec { border-top: 1px solid var(--border); margin-top: 5px; padding-top: 5px; }
 .tip .tip-h { color: var(--text-3); font-weight: 600; }
 
@@ -177,17 +177,17 @@ body {
 }
 .menu a:hover { background: var(--surface); border-color: var(--border); color: var(--text); }
 .menu a[aria-current="page"] { background: var(--text); color: var(--bg); font-weight: 600; }
-/* lien vers un site extérieur (« Éclairs », nouvel onglet) */
+/* link to an external site ("Lightning", new tab) */
 .menu a.ext-link { display: inline-flex; align-items: center; gap: 5px; }
 .menu a.ext-link svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
 .menu a:focus-visible, .dd-btn:focus-visible, .card h2 a:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; }
 
-/* titres des cartes du tableau de bord : lien vers la page de détail */
+/* titles of the dashboard cards: link to the detail page */
 .card h2 a { color: inherit; text-decoration: none; }
 .card h2 a::after { content: " ›"; color: var(--text-3); font-weight: 400; }
 .card h2 a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 
-/* ---------- Page de détail ---------- */
+/* ---------- Detail page ---------- */
 .page { max-width: 1280px; margin: 0 auto; padding: 4px 16px 16px; }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
 .p-title { margin: 0; font-size: 28px; font-weight: 650; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
@@ -218,13 +218,13 @@ body {
   .p-title { font-size: 22px; }
 }
 .legend i.band { height: 8px; vertical-align: 0; }
-.legend i.hilo { width: 5px; height: 12px; border-radius: 2px; vertical-align: -2px; background: var(--text-3); }   /* remplacée par TempScale.hiloSwatch() */
+.legend i.hilo { width: 5px; height: 12px; border-radius: 2px; vertical-align: -2px; background: var(--text-3); }   /* replaced by TempScale.hiloSwatch() */
 .tscale { display: inline-flex; flex-direction: column; vertical-align: middle; margin-right: 6px; }
 .tscale-bar { display: block; width: 170px; height: 6px; border-radius: 3px; }
 .tscale-lab { position: relative; display: block; height: 13px; font-size: 10px; color: var(--text-3); width: 170px; }
 .tscale-lab span { position: absolute; top: 0; transform: translateX(-50%); }
 
-/* ---------- Prévisions, radar, satellite ---------- */
+/* ---------- Forecasts, radar, satellite ---------- */
 :root { --cloud: #a9a8a1; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cloud: #77766f; } }
 :root[data-theme="dark"] { --cloud: #77766f; }
@@ -242,9 +242,9 @@ body {
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
   padding: 10px 6px; border-radius: 10px; background: color-mix(in srgb, var(--grid) 35%, transparent);
 }
-.fc li:first-child .fc-day { background: color-mix(in srgb, var(--accent, var(--sun)) 12%, transparent); }   /* aujourd'hui : couleur du thème */
+.fc li:first-child .fc-day { background: color-mix(in srgb, var(--accent, var(--sun)) 12%, transparent); }   /* today: theme colour */
 .fc > li { display: flex; min-width: 0; }
-:where(.fc-day > span) { display: block; }   /* éléments du bouton (span : HTML valide) */
+:where(.fc-day > span) { display: block; }   /* elements of the button (span: valid HTML) */
 button.fc-day {
   width: 100%; font: inherit; color: var(--text); border: 1px solid transparent; cursor: pointer;
 }
@@ -253,7 +253,7 @@ button.fc-day[aria-expanded="true"] { border-color: var(--text-2); box-shadow: i
 button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; }
 .fc-tip { margin: 8px 0 0; font-size: 12px; color: var(--text-3); }
 
-/* Détail heure par heure */
+/* Hour-by-hour detail */
 .fc-hours { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--grid); }
 .fh-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .fh-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
@@ -349,7 +349,7 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 .leaflet-control-attribution { font-size: 10px; }
 
 .player { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-.player[hidden] { display: none; }   /* carte Windy : lecteur intégré à la carte */
+.player[hidden] { display: none; }   /* Windy map: player embedded in the map */
 .pl-btn {
   flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border);
   background: var(--surface); color: var(--text); display: grid; place-items: center; cursor: pointer;
@@ -369,7 +369,7 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 
 .map iframe.windy { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
-/* Pages de détail : périodes empilées */
+/* Detail pages: stacked periods */
 .period { margin-top: 28px; }
 .period:first-child { margin-top: 16px; }
 .period-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; padding-top: 14px; border-top: 1px solid var(--border); }
@@ -382,7 +382,7 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 @media (max-width: 600px) { .detail .chart-big { height: 220px; } }
 .aux-sep { margin: 0 8px; color: var(--text-3); }
 
-/* ---------- Direction du vent : rose et nuage de points ---------- */
+/* ---------- Wind direction: rose and scatter plot ---------- */
 :root { --ws1: #b7d3f4; --ws2: #6fa6e6; --ws3: #2a78d6; --ws4: #184d93; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ws1: #1e3d63; --ws2: #2c62a6; --ws3: #3987e5; --ws4: #93c0f5; } }
 :root[data-theme="dark"] { --ws1: #1e3d63; --ws2: #2c62a6; --ws3: #3987e5; --ws4: #93c0f5; }
@@ -405,8 +405,8 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 
 @media (max-width: 400px) { .rose { width: 170px; height: 170px; } .rose-row { gap: 10px; } }
 
-/* ---------- Pages de détail, vent : tuiles + rose des vents sur une ligne, puis vitesse et
-   direction (deux graphiques l'un sous l'autre) ---------- */
+/* ---------- Detail pages, wind: tiles + wind rose on one row, then speed and
+   direction (two charts one below the other) ---------- */
 .stats.stats-wind { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2fr); align-items: start; }
 .rose-tile .rose-row { border-top: 0; padding-top: 0; margin: 8px 0 2px; justify-content: center; }
 .rose-tile .rose { width: 180px; height: 180px; }
@@ -421,11 +421,11 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 @media (max-width: 600px) { .detail .chart-dir { height: 200px; } }
 @media (max-width: 400px) { .rose-tile .rose { width: 160px; height: 160px; } }
 
-/* ---------- Tableau de bord : panneau développé (valeurs à gauche, graphique à droite) ---------- */
+/* ---------- Dashboard: expanded panel (values on the left, chart on the right) ---------- */
 .grid > .card { flex-direction: row; gap: 28px; align-items: stretch; }
 .card-main { flex: 0 0 330px; min-width: 0; display: flex; flex-direction: column; }
 .card-side { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-.card-side .chart { height: 184px; margin-top: 0; }   /* graphiques des panneaux (mobile : 150 px) */
+.card-side .chart { height: 184px; margin-top: 0; }   /* panel charts (mobile: 150 px) */
 .card-main .ext { margin-bottom: 0; }
 .card-main .rose-row { border-top: 0; padding-top: 0; margin-bottom: 0; }
 @media (max-width: 760px) {
@@ -436,10 +436,10 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
   .card-main .rose-row { border-top: 1px solid var(--grid); padding-top: 10px; margin-bottom: 8px; }
 }
 
-/* ---------- Panneaux réduits (sans graphique) ---------- */
+/* ---------- Collapsed panels (without chart) ---------- */
 .grid > .card { grid-column: 1 / -1; order: 0; }
-/* panneaux développés en tête (pleine largeur) ; les panneaux réduits sont regroupés
-   en dessous, en tuiles côte à côte */
+/* expanded panels at the top (full width); the collapsed panels are grouped
+   below, as tiles side by side */
 .grid > .card.compact { grid-column: auto; order: 1; flex-direction: column; gap: 0; }
 .card.compact .card-side, .card.compact .rose-row { display: none; }
 .card.compact .card-main { flex: 1 1 auto; }
@@ -455,15 +455,15 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 .size-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .size-btn:hover { border-color: var(--border); color: var(--text); background: var(--surface); }
 .size-btn:focus-visible, .grid-tools button:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; }
-/* panneau développé : le bouton se place en haut à droite de la carte entière */
+/* expanded panel: the button goes at the top right of the whole card */
 .grid > .card:not(.compact) { position: relative; }
 .grid > .card:not(.compact) .card-main > header { position: static; }
 .grid > .card:not(.compact) .size-btn { top: 10px; right: 10px; z-index: 2; }
 .grid > .card:not(.compact) .card-side { padding-top: 24px; }
 
-/* ---------- Jauges des panneaux standard (app.js, GAUGES) ----------
- * bouton à gauche du bouton Réduire / Développer ; classe gauge-on : la jauge remplace le
- * texte (la valeur et les extrêmes du jour restent affichés) */
+/* ---------- Gauges of the standard panels (app.js, GAUGES) ----------
+ * button to the left of the Collapse / Expand button; gauge-on class: the gauge replaces the
+ * text (the value and the extremes of the day stay shown) */
 :root {
   --g-min: #2a78d6; --g-max: #d8432f;
   --g-calm: #bfe6da; --g-moderate: #6cc7b4; --g-green: #86c98f; --g-yellow: #f0bf55; --g-red: #e0523a;
@@ -477,12 +477,13 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 .card.gauge-on .gauge { display: block; }
 .card.gauge-on .now .side,
 .card.gauge-on:not([data-param="windDir"]) .aux:not(.deltas):not(.frost) { display: none; }
-/* direction du vent, panneau développé : rose des vents et graphique suffisent, ni jauge ni
-   bouton (le choix jauge reste mémorisé pour le panneau réduit) */
+.grid > .card[data-param="windDir"].compact .card-main > header .hint { display: none; }
+/* wind direction, expanded panel: wind rose and chart are enough, neither gauge nor
+   button (the gauge choice stays remembered for the collapsed panel) */
 .grid > .card[data-param="windDir"]:not(.compact) .gauge,
 .grid > .card[data-param="windDir"]:not(.compact) .gauge-btn { display: none; }
-/* point de rosée à côté de la température, au plus haut (juste sous les boutons du panneau) :
-   libellé au-dessus de la valeur (tuiles étroites) */
+/* dew point next to the temperature, as high as possible (just below the panel buttons):
+   label above the value (narrow tiles) */
 .card.gauge-on .now .dew { align-self: flex-start; margin-top: -5px; text-align: right; line-height: 1.15; }
 .card.gauge-on .now .dew-l { display: block; font-size: 12px; }
 .card.gauge-on .now .dew b { font-size: 24px; }
@@ -497,8 +498,8 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 .gauge .g-needle[hidden] { display: none; }
 .gauge .g-hub { fill: var(--c); }
 @media (prefers-reduced-motion: reduce) { .gauge .g-needle { transition: none; } }
-/* sous la jauge : extrêmes du jour sur une ligne (heures : infobulle des repères) ;
-   température : min., moyenne et max. du jour, heures sous les valeurs */
+/* below the gauge: extremes of the day on one row (times: tooltip of the markers);
+   temperature: min., mean and max. of the day, times below the values */
 .card.gauge-on .ext { justify-content: space-between; border-top: 0; padding-top: 0; margin-top: 6px; }
 .card.gauge-on .ext div { flex-direction: row; align-items: baseline; gap: 6px; }
 .card.gauge-on .ext dt { font-size: 12px; text-transform: none; letter-spacing: 0; }
@@ -511,11 +512,11 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 .card.gauge-on[data-param="outTemp"] .ext dd { display: contents; }
 .card.gauge-on[data-param="outTemp"] .ext dd small { grid-column: 1 / -1; line-height: 1.2; }
 .card.gauge-on[data-param="windDir"] .aux { margin: 6px 0 0; }
-/* température : variations sur 1 h et 24 h, centrées sous la jauge (une par ligne si étroit) */
+/* temperature: changes over 1 h and 24 h, centred below the gauge (one per row if narrow) */
 .card.gauge-on .aux.deltas { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; margin: 6px 0 0; }
 .card.gauge-on .aux.deltas .delta { white-space: nowrap; }
 .card.gauge-on .aux.deltas .aux-sep { display: none; }
-/* durée du gel en cours (masquée par l'attribut hidden hors gel) */
+/* duration of the current frost (hidden by the hidden attribute when not freezing) */
 .card.gauge-on .aux.frost { margin: 4px 0 0; text-align: center; }
 
 .grid-tools { max-width: 1280px; margin: 0 auto; padding: 0 16px 8px; display: flex; justify-content: flex-end; gap: 6px; }
@@ -524,7 +525,7 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
   border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; cursor: pointer;
 }
 .grid-tools button:hover { color: var(--text); }
-/* profils du tableau de bord (layout.js) : liste « Profil », à gauche des boutons */
+/* dashboard profiles (layout.js): "Profile" list, to the left of the buttons */
 .grid-tools { flex-wrap: wrap; align-items: center; }
 .prof-pick { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-size: 12px; color: var(--text-2); min-width: 0; }
 .prof-pick[hidden] { display: none; }
@@ -533,7 +534,7 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
   border: 1px solid var(--border); border-radius: 8px; padding: 3px 8px;
 }
 .prof-pick select:focus-visible, .prof-edit input:focus-visible, .prof-edit button:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; }
-/* enregistrement / suppression des profils, en réorganisation */
+/* saving / deleting profiles, while rearranging */
 .prof-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; max-width: 760px; margin: 0 auto 10px; padding: 8px 16px; }
 .prof-edit[hidden] { display: none; }
 .prof-edit label { font-size: 13px; font-weight: 600; color: var(--text-2); }
@@ -545,7 +546,7 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 .prof-edit button:hover:not(:disabled) { color: var(--text); }
 .prof-edit button:disabled { opacity: .5; cursor: default; }
 
-/* ---------- Ce jour et ce mois au fil des ans ---------- */
+/* ---------- This day and this month over the years ---------- */
 .climate { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
 .climate[hidden] { display: none; }
 @media (max-width: 420px) { .climate { grid-template-columns: 1fr; } }
@@ -564,8 +565,8 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 .cl-chart-rain { height: 180px; }
 .legend i.midmark { width: 10px; height: 2px; background: var(--text); vertical-align: 3px; }
 
-/* ---------- Menus déroulants (« Données », « Climatologie », « Prévisions ») ---------- */
-/* bouton « Menu » des petits écrans (masqué sur les écrans larges) */
+/* ---------- Drop-down menus ("Data", "Climatology", "Forecasts") ---------- */
+/* "Menu" button of small screens (hidden on wide screens) */
 .menu-items { display: contents; }
 .menu-toggle { display: none; }
 @media (max-width: 760px) {
@@ -579,7 +580,7 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
   .menu-toggle[aria-expanded="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
   .menu-toggle[aria-expanded="true"] .menu-cur { color: inherit; opacity: .75; }
   .menu-items { display: none; }
-  /* menu ouvert : panneau vertical, chaque menu déroulant affiché comme une section */
+  /* open menu: vertical panel, each drop-down menu shown as a section */
   .menu.m-open .menu-items {
     display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%;
     margin-top: 6px; padding: 8px; background: var(--surface); border: 1px solid var(--border);
@@ -620,7 +621,7 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
 .dd-list a[aria-current="page"] { background: none; color: var(--text); font-weight: 600; }
 .dd-list a[aria-current="page"]::after { content: " ✓"; color: var(--text-3); font-weight: 400; }
 
-/* ---------- Panneau groupé (plusieurs mesures, ex. particules PM1 / PM2.5 / PM10) ---------- */
+/* ---------- Grouped panel (several measurements, e.g. particles PM1 / PM2.5 / PM10) ---------- */
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .gtab { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
 .gtab thead th { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); text-align: left; padding: 0 8px 4px 0; }
@@ -643,13 +644,13 @@ button.fc-day:focus-visible, .fh-close:focus-visible { outline: 2px solid var(--
   .gstats td small.u { display: none; }
 }
 .legend i.tgrad { width: 18px; }
-/* courbes de température d'un panneau groupé : pastille au motif du trait */
+/* temperature curves of a grouped panel: swatch with the line pattern */
 .gtab i.sw.tgrad { width: 14px; height: 3px; border-radius: 2px; vertical-align: 3px; }
 i.tgrad.ln-1 { -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px); mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 8px); }
 i.tgrad.ln-2 { -webkit-mask: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 5px); mask: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 5px); }
 .dd-sep { height: 1px; margin: 6px 4px; background: var(--border); }
 
-/* ---------- Page « Extrêmes » ---------- */
+/* ---------- "Extremes" page ---------- */
 .x-records { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
 .x-records .t-val b { font-size: 24px; }
 .x-h { margin: 26px 0 10px; font-size: 18px; font-weight: 650; }
@@ -670,7 +671,7 @@ i.tgrad.ln-2 { -webkit-mask: repeating-linear-gradient(90deg, #000 0 2px, transp
 .xtab tbody tr:first-child td b { font-size: 15px; }
 .x-note { margin: 18px 0 0; font-size: 12px; color: var(--text-3); line-height: 1.5; }
 
-/* ---------- Soleil et Lune ---------- */
+/* ---------- Sun and Moon ---------- */
 :root { --moon: #6b7a99; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --moon: #a9b7d6; } }
 :root[data-theme="dark"] { --moon: #a9b7d6; }
@@ -698,7 +699,7 @@ i.tgrad.ln-2 { -webkit-mask: repeating-linear-gradient(90deg, #000 0 2px, transp
   .astro-chart { height: 180px; }
 }
 .astro-side[hidden] { display: none; }
-/* deux graphiques côte à côte : hauteur sur la journée, course du soleil dans le ciel */
+/* two charts side by side: altitude over the day, sun path in the sky */
 .astro-side { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 18px 24px; }
 .astro-pane { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; }
 .astro-pane[hidden] { display: none; }
@@ -709,10 +710,10 @@ i.tgrad.ln-2 { -webkit-mask: repeating-linear-gradient(90deg, #000 0 2px, transp
 .sp-axis .sp-card { font-weight: 650; fill: var(--text-2); }
 .sp-horizon { stroke: var(--text-2); stroke-width: 1.5; }
 .sp-now { stroke: #1d2433; stroke-width: 2; }
-.sp-moon-ring { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 2; }   /* contour de la lune (phase) */
+.sp-moon-ring { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 2; }   /* outline of the moon (phase) */
 .sp-lab, .sp-hour { font-size: 13px; font-weight: 700; paint-order: stroke; stroke: rgba(20, 40, 120, .75); stroke-width: 3px; stroke-linejoin: round; }
 .sp-hour { font-size: 12px; fill: #fff; }
-/* ciel : bleu vif en haut, clair à l'horizon (plus sombre en mode sombre) */
+/* sky: bright blue at the top, light at the horizon (darker in dark mode) */
 .sp-sky-top { stop-color: #1f3fd6; }
 .sp-sky-bot { stop-color: #b9d8fb; }
 .sp-sky { fill: #2f55d9; }
@@ -724,13 +725,14 @@ i.tgrad.ln-2 { -webkit-mask: repeating-linear-gradient(90deg, #000 0 2px, transp
 .sp-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .sp-legend svg { width: 30px; height: 12px; flex: none; }
 
-/* ---------- Menu « Données » : intitulés de groupes ---------- */
+/* ---------- "Data" menu: group headings ---------- */
 .dd-head { padding: 6px 10px 2px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); }
 
-/* ---------- Pages par période (tous les paramètres) ---------- */
+/* ---------- Per-period pages (all parameters) ---------- */
 .p-jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 18px; }
 .p-jump a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 13px;
   color: var(--text-2); text-decoration: none; background: var(--surface); border: 1px solid var(--border); }
+.p-jump a[hidden] { display: none; }   /* archives: parameter without data */
 .p-jump a:hover { color: var(--text); border-color: var(--text-3); }
 .p-jump i { width: 8px; height: 8px; border-radius: 2px; }
 .by-period .period-head .p-range { display: none; }
@@ -740,7 +742,7 @@ i.tgrad.ln-2 { -webkit-mask: repeating-linear-gradient(90deg, #000 0 2px, transp
 .by-period .period-head h3 a:hover { text-decoration: underline; }
 .by-period .period { scroll-margin-top: 12px; }
 
-/* ---------- Pages « jour » (archive/day-AAAA-MM-JJ.html) ---------- */
+/* ---------- "Day" archives (archive.html?day=YYYY-MM-DD) ---------- */
 .day-nav { max-width: 1280px; margin: 4px auto 0; padding: 0 16px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
 .day-title { margin: 0; font-size: 22px; font-weight: 650; text-align: center; }
 .day-title::first-letter { text-transform: uppercase; }
@@ -750,7 +752,7 @@ i.tgrad.ln-2 { -webkit-mask: repeating-linear-gradient(90deg, #000 0 2px, transp
 .day-note { max-width: 1280px; margin: 6px auto 8px; padding: 0 16px; font-size: 12px; color: var(--text-3); text-align: center; }
 @media (max-width: 520px) { .day-title { font-size: 17px; } }
 
-/* ---------- Pages d'archives : sélecteur de date ---------- */
+/* ---------- Archive pages: date picker ---------- */
 .arch-bar { max-width: 1280px; margin: 6px auto 4px; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
   border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .arch-bar label { font-size: 14px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .03em; }
@@ -764,7 +766,7 @@ i.tgrad.ln-2 { -webkit-mask: repeating-linear-gradient(90deg, #000 0 2px, transp
 .arch-bar button[aria-current="page"] { background: var(--hum); color: var(--surface); }
 .arch-bar button:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; }
 .arch-msg { font-size: 13px; color: var(--bad); }
-/* calendrier dans la langue du site (archive.js) */
+/* calendar in the site language (archive.js) */
 .ap { position: relative; display: inline-block; }
 .arch-bar .ap-btn { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; letter-spacing: 0;
   text-transform: none; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
@@ -791,8 +793,11 @@ i.tgrad.ln-2 { -webkit-mask: repeating-linear-gradient(90deg, #000 0 2px, transp
 @media (max-width: 520px) { .ap-pop { left: -8px; } }
 .arch-page .page-head { display: none; }
 .arch-page .p-last:empty { display: none; }
+/* archives page (archive.html): missing period, invalid address… (archview.js) */
+.arch-empty { max-width: 1280px; margin: 12px auto; padding: 12px 16px; font-size: 14px; color: var(--text-2); text-align: center; }
+.arch-empty[hidden] { display: none; }
 
-/* ---------- Tableau climatologique mensuel (archive/climato-AAAA-MM.html) ---------- */
+/* ---------- Monthly climatological table (archive.html?climato=YYYY-MM) ---------- */
 .cm-page { max-width: 1280px; margin: 0 auto; padding: 8px 16px 24px; }
 .cm-title { margin: 10px 0 2px; font-size: 26px; font-weight: 650; }
 .cm-sub { margin: 0 0 12px; color: var(--text-2); font-size: 15px; }
@@ -817,7 +822,7 @@ i.tgrad.ln-2 { -webkit-mask: repeating-linear-gradient(90deg, #000 0 2px, transp
 .cm-table tbody th { text-align: left; font-weight: 500; background: var(--bg); position: sticky; left: 0; z-index: 1; }
 .cm-table td .u { font-size: .86em; }
 .cm-table td.cm-rec { font-weight: 800; }
-/* valeurs provisoires (journée climatologique pas encore close) : italique + astérisque */
+/* provisional values (climatological day not yet closed): italics + asterisk */
 .cm-table td.cm-prov { font-style: italic; }
 .cm-p { margin-left: 1px; font-weight: 700; font-style: normal; }
 .cm-table tfoot th, .cm-table tfoot td { border-top: 2px solid var(--text); border-bottom: 0; background: color-mix(in oklab, var(--text) 9%, var(--surface));
@@ -837,16 +842,16 @@ a.cm-day:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; bo
   .cm-table { font-size: 13px; }
   .cm-table th, .cm-table td { padding: 5px 6px; }
 }
-/* petit écran : page courante non répétée dans les boutons (bouton actif en noir) */
+/* small screen: current page not repeated in the buttons (active button in black) */
 @media (max-width: 520px) { .dd-btn .dd-cur { display: none; } }
-/* tableaux climatologiques annuels : les uns sous les autres, centrés */
+/* yearly climatological tables: one below the other, centred */
 .cm-tables { display: grid; gap: 28px; }
 .cm-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
 .cm-table th.cm-sub2 small { font-weight: 400; font-size: 12px; color: var(--text-3); }
 .cm-year th.cm-sub2 { min-width: 6.5em; }
 .cm-table th.cm-sub2 small { display: block; white-space: nowrap; }
 
-/* ---------- Prévisions d'ensemble (ensembles.html) ---------- */
+/* ---------- Ensemble forecasts (ensembles.html) ---------- */
 :root { --m1: #2a78d6; --m2: #d03b3b; --m3: #e08a00; --m4: #12a08a; --m5: #7cb31a; --m6: #8a5cd6; --m7: #d6589c; --m8: #6b7a8a; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --m1: #4b93f0; --m2: #ff5a5a; --m3: #ffa31a; --m4: #2cc7ad; --m5: #a5d93a; --m6: #a985f5; --m7: #f07ab8; --m8: #9aa9b8; }
@@ -866,7 +871,7 @@ a.cm-day:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; bo
 .en-sum { margin: 0 0 12px; font-size: 13px; color: var(--text-3); }
 .en-warn { margin: 0 0 10px; font-size: 13px; color: var(--warn); }
 .en-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; grid-auto-flow: row dense; }
-/* températures (2 m, 850 hPa, 500 hPa) l'une sous l'autre à gauche ; pluie, vent, pression à droite */
+/* temperatures (2 m, 850 hPa, 500 hPa) one below the other on the left; rain, wind, pressure on the right */
 .en-col-l { grid-column: 1; }
 .en-col-r { grid-column: 2; }
 .en-card[hidden] { display: none; }
@@ -895,7 +900,7 @@ a.cm-day:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; bo
 .en-pbar i { display: block; height: 100%; background: var(--rain); }
 .en-foot { margin: 14px 0 0; font-size: 12px; color: var(--text-3); }
 
-/* ---------- Météogramme (meteogram.html) ---------- */
+/* ---------- Meteogram (meteogram.html) ---------- */
 .mg-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .mg-inner { min-width: 720px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 6px 12px; }
 .mg-icons { position: relative; height: 34px; }
@@ -917,13 +922,13 @@ a.cm-day:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; bo
 .mg-bar select { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
   background: var(--surface); color: var(--text); min-width: 0; max-width: 100%; flex: 0 1 auto; text-overflow: ellipsis; }
 .mg-bar select:focus-visible { outline: 2px solid var(--wind); outline-offset: 1px; }
-/* prévisions du tableau de bord : choix du modèle */
+/* dashboard forecasts: choice of the model */
 .fc-select { font: inherit; font-size: 13px; padding: 3px 8px; border-radius: 7px; border: 1px solid var(--border);
   background: var(--surface); color: var(--text); min-width: 0; max-width: 100%; align-self: center; }
 .fc-select:focus-visible { outline: 2px solid var(--wind); outline-offset: 1px; }
 .mg-page .page-head { margin-bottom: 12px; }
 
-/* ---------- Réorganisation du tableau de bord : cadres et panneaux (layout.js) ---------- */
+/* ---------- Dashboard rearrangement: frames and panels (layout.js) ---------- */
 .dash-bar { max-width: 1280px; margin: 0 auto 8px; padding: 0 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .dash-bar .dash-name { font-weight: 650; font-size: 14px; margin-right: auto; }
 .dash-bar button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
@@ -932,9 +937,9 @@ a.cm-day:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; bo
 .dash-bar button:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; }
 .dash-editing .dash-block { margin: 0 8px 8px; padding: 8px 0 0; border: 2px dashed var(--border); border-radius: 14px; }
 .grid-tools #dash-edit[aria-pressed="true"] { color: var(--bg); background: var(--text); border-color: var(--text); }
-/* pendant la réorganisation, cadres repliés : seule la barre (nom, flèches) est affichée */
+/* while rearranging, frames collapsed: only the bar (name, arrows) is shown */
 .dash-editing .dash-block > :not(.dash-bar):not(.dash-sub) { display: none !important; }
-/* panneaux de mesures (sous-liste du cadre « Mesures de la station ») */
+/* measurement panels (sublist of the "Station measurements" frame) */
 .dash-sub { list-style: none; margin: 0 16px 10px; padding: 0; display: grid; gap: 4px; }
 .dash-sub li { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 8px; padding: 5px 8px 5px 12px;
   border-radius: 9px; background: var(--surface); border: 1px solid var(--border); }
@@ -946,24 +951,24 @@ a.cm-day:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; bo
 @media (max-width: 520px) { .dash-sub .w { display: none; } .dash-sub button { padding: 3px 12px; } }
 .dash-editing .dash { max-width: 760px; margin: 0 auto; }
 @media (max-width: 520px) { .dash-bar .dash-name { flex: 1 1 100%; } }
-/* éléments masqués par le visiteur (layout.js) ; visibles en réorganisation (barre seule) */
+/* items hidden by the visitor (layout.js); visible while rearranging (bar only) */
 .user-hidden { display: none !important; }
 .dash-editing .dash-block.user-hidden { display: block !important; opacity: .6; }
 .dash-editing .dash-block.user-hidden .dash-name::after, .dash-sub li.is-hidden .dash-pname::after {
-  content: var(--wx-hidden-label, " (masqué)"); font-weight: 400; color: var(--text-3); }   /* texte : layout.js */
+  content: var(--wx-hidden-label, " (masqué)"); font-weight: 400; color: var(--text-3); }   /* text: layout.js */
 .dash-sub li.is-hidden { opacity: .6; }
 .dash-bar .dash-hide, .dash-sub .dash-hide { min-width: 5.6em; }
 .dash-sub .dash-expand { min-width: 6.6em; }
 .dash-dew[aria-pressed="true"] { border-color: var(--text-3); font-weight: 600; }
-/* écran étroit : bouton Point de rosée sur une seconde ligne (nom du panneau lisible) */
+/* narrow screen: Dew point button on a second row (panel name readable) */
 @media (max-width: 600px) { .dash-sub li:has(.dash-dew) { flex-wrap: wrap; } .dash-sub .dash-dew { order: 1; } }
 .dash-expand[aria-pressed="true"] { border-color: var(--text-3); font-weight: 600; }
 .dash-hide[aria-pressed="true"] { background: var(--text) !important; color: var(--bg) !important; border-color: var(--text) !important; }
-/* fond de carte sans version sombre (OpenStreetMap, OpenTopoMap) : assombri en thème sombre ;
-   seule la première couche (le fond) est filtrée, pas le radar ni le satellite */
+/* base map without a dark version (OpenStreetMap, OpenTopoMap): darkened in the dark theme;
+   only the first layer (the background) is filtered, not the radar or the satellite */
 .map-dim .leaflet-tile-pane > .leaflet-layer:first-child { filter: invert(1) hue-rotate(180deg) brightness(.82) contrast(.9) saturate(.55); }
 
-/* Page « Réglages → Unités » (units.html) */
+/* "Settings → Units" page (units.html) */
 .u-card { max-width: 760px; }
 .units-page .p-last { margin-left: 0; max-width: 760px; }
 .u-list { display: grid; gap: 4px; }
@@ -987,8 +992,8 @@ a.cm-day:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; bo
   .u-row { grid-template-columns: 1fr; }
 }
 
-/* Page « Réglages → Apparence » (appearance.html) : mode et thème de couleurs (theme.css) ;
-   la case de chaque thème est dans ses propres couleurs (data-palette, appearance.js) */
+/* "Settings → Appearance" page (appearance.html): mode and colour theme (theme.css);
+   the box of each theme is in its own colours (data-palette, appearance.js) */
 .ap-card { max-width: 960px; }
 .appearance-page .p-last { margin-left: 0; max-width: 960px; }
 .ap-set { border: 0; margin: 0 0 18px; padding: 0; min-width: 0; }
@@ -997,9 +1002,9 @@ a.cm-day:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; bo
 .ap-opt {
   position: relative; display: flex; gap: 10px; align-items: flex-start; cursor: pointer;
   padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
-  color: var(--text);   /* case d'un thème (data-palette) : couleurs de ce thème */
+  color: var(--text);   /* box of a theme (data-palette): colours of that theme */
 }
-/* case d'un thème : fond de la page de ce thème (plus distinct que celui des cadres) */
+/* box of a theme: page background of that theme (more distinct than that of the frames) */
 .ap-opt[data-palette] { background: var(--bg); }
 .ap-opt:hover { border-color: var(--text-3); }
 .ap-opt:has(input:checked) { border: 2px solid var(--text); padding: 11px 13px; }
@@ -1010,10 +1015,10 @@ a.cm-day:focus-visible { outline: 2px solid var(--wind); outline-offset: 2px; bo
 .ap-body small { color: var(--text-3); font-size: 13px; }
 .ap-site { font-weight: 400; font-size: 13px; color: var(--text-3); }
 
-/* Mode admin (nav.js, WXA) : éléments réservés masqués hors mode admin */
+/* Admin mode (nav.js, WXA): restricted items hidden outside admin mode */
 html:not(.wx-admin) [data-admin] { display: none !important; }
 
-/* Page « Réglages → Admin » (admin.html) */
+/* "Settings → Admin" page (admin.html) */
 .admin-page .p-last { margin-left: 0; max-width: 760px; }
 .a-card { max-width: 560px; }
 .a-state { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-weight: 600; font-size: 15px; }
@@ -1031,7 +1036,7 @@ html:not(.wx-admin) [data-admin] { display: none !important; }
 .a-msg.err { color: var(--text); font-weight: 600; }
 .a-list { margin: 10px 0 0; padding-left: 18px; color: var(--text-2); font-size: 14px; }
 
-/* Page « Webcam » (webcam.html) : images et vidéos l'une sous l'autre */
+/* "Webcam" page (webcam.html): images and videos one below the other */
 .webcam-page .p-last { margin-left: 0; }
 .wc-list { display: grid; gap: 16px; max-width: 1100px; margin-top: 12px; }
 .wc-card { margin: 0; display: block; }
@@ -1049,8 +1054,8 @@ html:not(.wx-admin) [data-admin] { display: none !important; }
 .wc-err[hidden] { display: none; }
 .wc-cap { margin: 8px 0 0; color: var(--text-2); font-size: 13px; }
 
-/* ---------- Vigilance météo (MeteoAlarm) : pastilles du tableau de bord, page vigilance.html ----------
- * couleurs des niveaux : jaune, orange, rouge (conventions MeteoAlarm), identiques en thème sombre */
+/* ---------- Weather warnings (MeteoAlarm): dashboard badges, vigilance.html page ----------
+ * level colours: yellow, orange, red (MeteoAlarm conventions), identical in the dark theme */
 :root { --wa-1: #2e9b4f; --wa-2: #f9e400; --wa-3: #f7a401; --wa-4: #e71919; }
 .wa-l1 { --wa: var(--wa-1); --wa-fg: #fff; }
 .wa-l2 { --wa: var(--wa-2); --wa-fg: #2b2300; }
@@ -1081,7 +1086,7 @@ html:not(.wx-admin) [data-admin] { display: none !important; }
   background: var(--wa); color: var(--wa-fg); font-size: 12.5px; font-weight: 650; white-space: nowrap;
 }
 .wa-badge .wa-ic { width: 16px; height: 16px; }
-/* lieu dans la pastille d'un avertissement (page « Vigilance météo ») : « Vigilance orange · Sciez » */
+/* place in the badge of a warning ("Weather warnings" page): "Orange warning · Sciez" */
 .wa-place::before { content: "·"; margin: 0 6px 0 1px; opacity: .7; }
 .wa-place { font-weight: 600; }
 .wa-group { font-size: 14px; margin: 14px 0 8px; color: var(--text-2, var(--text)); text-transform: uppercase; letter-spacing: .04em; }
@@ -1106,7 +1111,7 @@ html:not(.wx-admin) [data-admin] { display: none !important; }
 .wa-legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13.5px; }
 .wa-legend li .wa-badge { margin-right: 6px; }
 
-/* ---------- Pied de page commun ([[footer]], nav.js) ---------- */
+/* ---------- Common footer ([[footer]], nav.js) ---------- */
 .site-foot {
   max-width: 1280px; margin: 8px auto 0; padding: 14px 16px 28px;
   border-top: 1px solid var(--border); color: var(--text-3); font-size: 12px; line-height: 1.5;
@@ -1120,11 +1125,11 @@ html:not(.wx-admin) [data-admin] { display: none !important; }
 .site-foot hr { width: 120px; margin: 8px auto; border: 0; border-top: 1px solid var(--border); }
 .site-foot .sf-warn { color: var(--text-2); }
 .site-foot .sf-tail { margin-top: 10px; }
-.site-foot .sf-ver { margin-top: 10px; font-size: 11.5px; color: var(--text-3); }   /* version de weewx-live */
-/* le pied de page propre à chaque page reste au-dessus, sans marge basse */
+.site-foot .sf-ver { margin-top: 10px; font-size: 11.5px; color: var(--text-3); }   /* weewx-live version */
+/* the footer specific to each page stays above, without bottom margin */
 .foot:has(+ .site-foot) { padding-bottom: 8px; }
 
-/* Page « Climatologie → Rapports NOAA » (noaa.html) : rapport texte à colonnes fixes */
+/* "Climatology → NOAA reports" page (noaa.html): fixed-column text report */
 .noaa-page .p-last { margin-left: 0; }
 .noaa-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
 .noaa-bar label { font-size: 13px; font-weight: 600; color: var(--text-2); }
@@ -1140,7 +1145,7 @@ html:not(.wx-admin) [data-admin] { display: none !important; }
   color: var(--text); white-space: pre; tab-size: 8;
 }
 
-/* ---------- Page « Climatologie globale » (climatology.html, climatology.js) ---------- */
+/* ---------- "Global climatology" page (climatology.html, climatology.js) ---------- */
 .gc-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin: 0 0 14px; }
 .gc-bar .seg { margin-left: 0; padding: 4px; border-radius: 10px; }
 .gc-bar .seg button { font-size: 15px; padding: 6px 16px; border-radius: 7px; }
@@ -1169,7 +1174,7 @@ html:not(.wx-admin) [data-admin] { display: none !important; }
 .gc-chart { height: 340px; }
 .gc-chart.cl-chart-rain { height: 220px; }
 
-/* ---------- Analyse climatique (reanalysis.html, reanalysis.js) ---------- */
+/* ---------- Climate analysis (reanalysis.html, reanalysis.js) ---------- */
 .ra-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 6px 0 16px; }
 .ra-kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; min-width: 0; }
 .ra-kpi.ra-hot { border-color: color-mix(in srgb, var(--bad) 55%, var(--border)); background: color-mix(in srgb, var(--bad) 7%, var(--surface)); }
@@ -1182,8 +1187,8 @@ html:not(.wx-admin) [data-admin] { display: none !important; }
 .ra-h { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
 .ra-c { height: 300px; }
 .ra-half .ra-c { height: 220px; }
-.legend i.ra-pale { background: currentColor; opacity: .45; }   /* mois en cours, provisoire */
-.ra-note { margin: 6px 0 0; font-size: 12px; color: var(--text-3); }   /* explication sous un graphique */
+.legend i.ra-pale { background: currentColor; opacity: .45; }   /* current month, provisional */
+.ra-note { margin: 6px 0 0; font-size: 12px; color: var(--text-3); }   /* explanation below a chart */
 .ra-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
 .ra-grid > .card { margin: 0; }
 .ra-page .ra-tab .ra-table th small { font-weight: 400; color: var(--text-3); }

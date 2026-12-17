@@ -1,8 +1,7 @@
 # weewx-live
 
 Real-time weather website for a station run by **weewx**, published on **simple static web
-hosting** (FTP is enough): your weewx computer stays on your local network and does not need
-to be reachable from the internet.
+hosting** (FTP is enough).
 
 *Version française : [README.fr.md](README.fr.md).* ·
 **Complete reference: [user manual](docs/manual.md).**
@@ -185,7 +184,7 @@ Copy only the options you change. Example with the most common settings:
                 theme = classic        # classic, navy, alpage, slate, forest
 
             [[[[archives]]]]
-                day = true             # one archive page per day (off by default)
+                day = false            # no "day" archives (on by default)
 ```
 
 Restart weewx after each change to `weewx.conf`.

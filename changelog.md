@@ -2,6 +2,13 @@
 
 *Version française : [changelog.fr.md](changelog.fr.md).*
 
+## 1.43
+
+- New weewx service `user.livejson.LiveArchiveService` (added to `report_services` by the installer): the report only produces the current period, and the missing past periods (archives and NOAA reports) are produced in the background by a separate thread, most recent first, pausing while a report runs and between two files (option `fill_pause` of `[[archives]]`). A first installation on a large database no longer delays the reports. **So now, by default, the generation of daily archive data is enabled in skin.conf** : `[[archives]]` `day = true` .
+- New option `compress` of `[[archives]]`: by default, data are written compressed (`archive/*.json.gz`, the `.json` stays empty as a marker), decompressed by the browser; `compress = false` restores the `.json` files.
+- Archives (day, month, year): a parameter without any data over the period (sensor not yet installed…) no longer has a panel, a section or a quick link. Totals (rain…) are hidden without any reading (day) or with a zero total (month, year). Also works with the archives already produced.
+- Upgrade: the old `archive/*.html` pages are no longer produced (the installer removes their templates); those already on the server still work and can be deleted (see the manual, "Archives", for an `.htaccess` redirect).
+
 ## 1.42
 
 - New "Climate analysis" page ("Climatology" menu, `reanalysis.html`, `data/reanalysis.json`): the current year at the station's location compared with the normals (1991–2020) and with every year since 1940, from the ERA5 reanalysis of Open-Meteo (archive API) — indicators of the current month and of the year with their rank, rain accumulation and daily mean temperature charts (normal, min. – max. range of all the years, extreme years), month by month, annual temperature anomaly, rankings of the driest, wettest, warmest and coldest years; history downloaded once and kept on disk, then the last days every 6 hours; section `[[reanalysis]]` (**disabled by default**).

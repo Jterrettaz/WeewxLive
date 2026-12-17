@@ -1,10 +1,10 @@
-/* weewx-live — vigilance météo MeteoAlarm (data/warnings.json, [LiveJSON] [[meteoalarm]]) :
- *  - tableau de bord (#wa-bar) : pastilles des vigilances en cours (jaune, orange, rouge), une
- *    par lieu et par phénomène (niveau le plus élevé), lien vers vigilance.html ; masqué
- *    quand aucune vigilance n'est en cours ;
- *  - page « Vigilance météo » (#wa-root) : détail de chaque avertissement en cours ou à venir
- *    pour chaque lieu (période, phénomène, description, conseils, zone, émetteur…).
- * Relecture de data/warnings.json toutes les [[meteoalarm]] cache secondes (5 min par défaut). */
+/* weewx-live — MeteoAlarm weather warnings (data/warnings.json, [LiveJSON] [[meteoalarm]]):
+ *  - dashboard (#wa-bar): badges of the current warnings (yellow, orange, red), one
+ *    per place and per phenomenon (highest level), link to vigilance.html; hidden
+ *    when no warning is in force;
+ *  - "Weather warnings" page (#wa-root): detail of each current or upcoming warning
+ *    for each place (period, phenomenon, description, advice, area, issuer…).
+ * data/warnings.json reloaded every [[meteoalarm]] cache seconds (5 min by default). */
 (function () {
   "use strict";
 
@@ -20,7 +20,7 @@
     "coastal-event", "forest-fire", "avalanches", "rain", "flooding", "rain-flood", "tornado", "tropical-cyclone", "other"];
   const typeName = (w) => tw("type_" + (TYPES.includes(w.type_id) ? w.type_id : "other"));
 
-  // pictogrammes des phénomènes (24 × 24, trait)
+  // phenomenon symbols (24 × 24, stroke)
   const P = {
     wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/>',
     "snow-ice": '<path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9 4l3 2 3-2M9 20l3-2 3 2"/>',
@@ -40,7 +40,7 @@
   };
   const icon = (w) => `<svg class="wa-ic" viewBox="0 0 24 24" aria-hidden="true">${P[w.type_id] || P.other}</svg>`;
 
-  // dates et heures : fuseau de la station (WXT, nav.js)
+  // dates and times: station time zone (WXT, nav.js)
   const when = (t) => WXT.fmt(t, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const nowS = () => Date.now() / 1000;
   const active = (w, now) => (!w.onset || w.onset <= now) && (!w.expires || w.expires > now);
@@ -55,12 +55,12 @@
     return r.json();
   }
 
-  // ---------------------------------------------------------------- tableau de bord
+  // ---------------------------------------------------------------- dashboard
   function renderBar(d) {
     const now = nowS();
     const many = (d.locations || []).length > 1;
-    // une pastille par niveau et par phénomène, regroupant les lieux concernés
-    // (pour chaque lieu : niveau le plus élevé du phénomène parmi les avertissements en cours)
+    // one badge per level and per phenomenon, grouping the places concerned
+    // (for each place: highest level of the phenomenon among the current warnings)
     const groups = new Map();
     for (const loc of d.locations || []) {
       const best = new Map();
@@ -79,11 +79,11 @@
     bar.innerHTML = `<span class="wa-lead">${esc(tw("Warnings in force"))}</span>` + pills.map(({ w, items }) => {
       const places = items.map((x) => x.loc.title).join(", ");
       const label = many ? tw("{type} ({place})", { type: typeName(w), place: places }) : typeName(w);
-      // infobulle : niveau · phénomène · lieu (fin de la vigilance), pour chaque lieu
+      // tooltip: level · phenomenon · place (end of the warning), for each place
       const ends = items.map((x) => [many ? x.loc.title : "", x.w.expires ? tw("Until {end}", { end: when(x.w.expires) }) : ""]
         .filter(Boolean).join(" : ")).filter(Boolean);
       const tip = [tw(LEVEL[w.level] || "Red warning"), typeName(w)].concat(ends).join(" · ");
-      // un seul lieu : lien vers sa section ; plusieurs : haut de la page
+      // a single place: link to its section; several: top of the page
       const href = BASE + "vigilance.html" + (items.length === 1 ? "#wa-" + encodeURIComponent(items[0].loc.id) : "");
       return `<a class="wa-pill wa-l${w.level}" href="${href}" title="${esc(tip)}">
         ${icon(w)}<span>${esc(label)}</span><span class="sr"> — ${esc(tw(LEVEL[w.level] || "Red warning"))}</span></a>`;
@@ -92,7 +92,7 @@
   }
 
 
-  // ---------------------------------------------------------------- page « Vigilance météo »
+  // ---------------------------------------------------------------- "Weather warnings" page
   const CAP = { severity: ["Minor", "Moderate", "Severe", "Extreme"], certainty: ["Observed", "Likely", "Possible", "Unlikely"],
     urgency: ["Immediate", "Expected", "Future", "Past"] };
   const capVal = (k, v) => (v ? (CAP[k].includes(v) ? tw("cap_" + v) : v) : "");
@@ -151,13 +151,13 @@
     const legend = [2, 3, 4].map((l) => `<li><span class="wa-badge wa-l${l}">${esc(tw(LEVEL[l]))}</span> ${esc(tw(LEVEL_DESC[l]))}</li>`).join("");
     root.innerHTML = (html || `<p class="muted">${esc(tw("No location configured ([[meteoalarm]] section of skin.conf)."))}</p>`) +
       `<section class="card wa-legend"><header><h2>${esc(tw("Warning levels"))}</h2></header><ul>${legend}</ul></section>`;
-    // sources utilisées (MeteoAlarm, NWS, ECCC) : pied de page
+    // sources used (MeteoAlarm, NWS, ECCC): footer
     const SRC = { meteoalarm: "MeteoAlarm (EUMETNET)", nws: "National Weather Service (NOAA)", eccc: tw("src_eccc") };
     const src = $("wa-src");
     if (src && d.sources && d.sources.length) src.textContent = tw("Source: {sources}", { sources: d.sources.map((k) => SRC[k] || k).join(", ") });
     const g = $("gen");
     if (g && d.generated) g.textContent = " · " + tc("generated {when}", { when: WXT.fmt(d.generated, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) });
-    // ancre du lieu (#wa-<id>) : défilement une fois la page remplie
+    // anchor of the place (#wa-<id>): scrolling once the page is filled
     if (location.hash && !renderPage.scrolled) {
       renderPage.scrolled = true;
       const t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
@@ -183,7 +183,7 @@
 
   (window.weewxConfig || Promise.resolve(null)).then((cfg) => {
     const ma = cfg && cfg.meteoalarm;
-    if (bar && !(ma && ma.enable)) return;        // tableau de bord : vigilance non configurée
+    if (bar && !(ma && ma.enable)) return;        // dashboard: warnings not configured
     if (ma && ma.cache) REFRESH = Math.max(60, ma.cache);
     update();
     const tick = () => setTimeout(() => { if (!document.hidden) update(); tick(); }, REFRESH * 1000);

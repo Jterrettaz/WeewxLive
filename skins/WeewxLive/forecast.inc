@@ -1,4 +1,4 @@
-## weewx-live : bloc « Prévisions » du tableau de bord (extras.js)
+## weewx-live: "Forecasts" block of the dashboard (extras.js)
   <section class="wide">
     <article class="card fc-card" id="fc-card" style="--c: var(--sun)">
       <header><h2 id="fc-title">$lt("Forecast", "{days}-day forecast", days=$livejson_fc_days)</h2>

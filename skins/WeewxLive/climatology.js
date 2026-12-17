@@ -1,11 +1,11 @@
-/* weewx-live — page « Climatologie globale » (climatology.html) : une ligne par année de
- * l'historique de la station pour un jour (ex. tous les 2 décembre), un mois, une saison
- * météorologique ou l'année entière, et une ligne « Moyenne » (périodes complètes).
- * Données : data/climatology.json (séries journalières de toute la base, valeurs
- * métriques : tn, tx, tm en °C, rr en mm, fr en heures sous 0 °C) ; agrégation ici.
- * Vues « jour » et « mois » : graphiques par année (températures min. – max. et moyenne,
- * précipitations), comme le cadre « Ce jour et ce mois au fil des ans » du tableau de bord.
- * Choix de la vue et de la période dans l'adresse (#month-12, #day-12-02, #season-0, #year). */
+/* weewx-live — "Global climatology" page (climatology.html): one row per year of the
+ * station history for a day (e.g. every 2 December), a month, a meteorological season
+ * or the whole year, and a "Mean" row (complete periods).
+ * Data: data/climatology.json (daily series of the whole database, metric
+ * values: tn, tx, tm in °C, rr in mm, fr in hours below 0 °C); aggregated here.
+ * "Day" and "month" views: charts per year (min. – max. and mean temperatures,
+ * precipitation), like the "This day and this month over the years" frame of the dashboard.
+ * Choice of the view and period in the address (#month-12, #day-12-02, #season-0, #year). */
 (function () {
   "use strict";
 
@@ -13,26 +13,26 @@
   const $ = (id) => document.getElementById(id);
   const isNum = (v) => v !== null && v !== undefined && !isNaN(v);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  // textes de la langue choisie (i18n.js)
+  // texts of the chosen language (i18n.js)
   const tg = WXL.ctx("Climatology"), tc = WXL.ctx("Common"), tl = WXL.ctx("Climate");
   const num = (v, d = 1) => (isNum(v) ? Number(v).toLocaleString(WXL.locale, { minimumFractionDigits: d, maximumFractionDigits: d }) : "—");
-  // valeurs métriques affichées dans l'unité choisie par le visiteur (WXU, nav.js)
+  // metric values shown in the unit chosen by the visitor (WXU, nav.js)
   const tv = (v) => (isNum(v) ? num(WXU.conv("temp", v), WXU.dec("temp", 1)) : "—");
   const rv = (v) => (isNum(v) ? num(WXU.conv("rain", v), WXU.dec("rain", 1)) : "—");
   const thr = (g, v, d = 1) => `${num(WXU.conv(g, v), WXU.dec(g, d))} ${WXU.get(g)}`;
   const MONTHS = WXL.months;
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  // saisons météorologiques : hiver (déc. – févr.), printemps, été, automne
+  // meteorological seasons: winter (Dec – Feb), spring, summer, autumn
   const SEASONS = ["Winter (Dec – Feb)", "Spring (Mar – May)", "Summer (Jun – Aug)", "Autumn (Sep – Nov)"];
   const SEASON_MONTHS = [[12, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]];
   const ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2.5h7l4 4v4.2M15 17.5H4v-15" fill="none"/><path d="M11 2.5v4h4" fill="none"/>' +
     '<circle cx="12.5" cy="13" r="3" fill="none"/><path d="M14.7 15.2l2.8 2.8"/></svg>';
   const UP = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 7.5l3-3 3 3"/></svg>';
   const DOWN = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>';
-  const COMPLETE = 0.9;   // part des jours mesurés pour qu'une période soit complète
+  const COMPLETE = 0.9;   // share of measured days for a period to be complete
 
   let data = null, cfg = null;
-  let idx = null;          // calendrier des jours de data/climatology.json
+  let idx = null;          // calendar of the days of data/climatology.json
   const charts = {};
   const today = WXT.parts(WXT.now());
   const state = { view: "month", m: today.m, d: today.d, s: seasonOf(today.m), sort: "label", dir: -1 };
@@ -41,7 +41,7 @@
   const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
   // ------------------------------------------------------------------
-  // Adresse de la page : #month-12, #day-12-02, #season-1, #year
+  // Page address: #month-12, #day-12-02, #season-1, #year
   // ------------------------------------------------------------------
   function readHash() {
     const h = location.hash.slice(1).split("-");
@@ -62,7 +62,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Calendrier des séries : année, mois, jour de chaque indice
+  // Calendar of the series: year, month, day of each index
   // ------------------------------------------------------------------
   function buildIndex(d) {
     const [y0, m0, d0] = d.first.split("-").map(Number);
@@ -78,21 +78,21 @@
   }
   const indexOf = (y, m, dd) => Math.round((Date.UTC(y, m - 1, dd) - idx.first) / 864e5);
 
-  // périodes de la vue choisie : [{ label, key (tri), y, from, to (dates UTC incluses) }]
+  // periods of the chosen view: [{ label, key (sort), y, from, to (UTC dates included) }]
   function periods() {
     const out = [];
-    // hiver en cours : décembre de l'année, hiver « année-(année + 1) »
+    // current winter: December of the year, winter "year-(year + 1)"
     const last = state.view === "season" && state.s === 0 ? idx.ty + 1 : idx.ty;
     for (let y = idx.y0; y <= last; y++) {
       if (state.view === "day") {
-        if (state.d > daysIn(y, state.m)) continue;              // 29 février
+        if (state.d > daysIn(y, state.m)) continue;              // 29 February
         const t = Date.UTC(y, state.m - 1, state.d);
         out.push({ label: String(y), key: y, y, from: t, to: t });
       } else if (state.view === "month") {
         out.push({ label: String(y), key: y, y, from: Date.UTC(y, state.m - 1, 1), to: Date.UTC(y, state.m - 1, daysIn(y, state.m)) });
       } else if (state.view === "season") {
         const ms = SEASON_MONTHS[state.s];
-        if (state.s === 0) {                                       // hiver : décembre de l'année précédente
+        if (state.s === 0) {                                       // winter: December of the previous year
           out.push({ label: `${y - 1}-${y}`, key: y, y, from: Date.UTC(y - 1, 11, 1), to: Date.UTC(y, 1, daysIn(y, 2)) });
         } else {
           out.push({ label: String(y), key: y, y, from: Date.UTC(y, ms[0] - 1, 1), to: Date.UTC(y, ms[2] - 1, daysIn(y, ms[2])) });
@@ -101,16 +101,16 @@
         out.push({ label: String(y), key: y, y, from: Date.UTC(y, 0, 1), to: Date.UTC(y, 11, 31) });
       }
     }
-    // périodes entièrement avant le début des données ou après aujourd'hui : écartées
+    // periods entirely before the start of the data or after today: discarded
     return out.filter((p) => p.to >= idx.first && p.from <= idx.today);
   }
 
-  // statistiques d'une période
+  // statistics of a period
   function stats(p) {
     const T = data.days, th = data.thresholds || {};
     const frostC = th.frost ?? 0, iceC = th.ice ?? 0, heatC = th.heat ?? 30, rainMm = th.rain ?? 0.2;
     const expected = Math.round((p.to - p.from) / 864e5) + 1;
-    const current = p.to >= idx.today;      // jour en cours compris (valeurs provisoires)
+    const current = p.to >= idx.today;      // current day included (provisional values)
     const elapsed = Math.round((Math.min(p.to, idx.today) - p.from) / 864e5) + 1;
     const i0 = Math.max(0, indexOf(...ymdOf(p.from))), i1 = Math.min(idx.n - 1, indexOf(...ymdOf(p.to)));
     const sum = { tm: [0, 0], tn: [0, 0], tx: [0, 0] };
@@ -151,7 +151,7 @@
   function ymdOf(t) { const d = new Date(t); return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]; }
 
   // ------------------------------------------------------------------
-  // Colonnes
+  // Columns
   // ------------------------------------------------------------------
   function columns() {
     const th = (data && data.thresholds) || {};
@@ -182,7 +182,7 @@
     return tg("Year");
   }
 
-  // lien vers la page d'archives de la période (icône à gauche de l'année)
+  // link to the archive of the period (icon to the left of the year)
   function archLink(r) {
     const a = cfg && cfg.archives;
     if (!a) return "";
@@ -190,27 +190,27 @@
     if (state.view === "day" && a.day) {
       const [y, m, d] = ymdOf(r.from);
       if (a.days && (idx.today - r.from) / 864e5 >= a.days) return "";
-      return `archive/day-${y}-${p2(m)}-${p2(d)}.html`;
+      return `archive.html?day=${y}-${p2(m)}-${p2(d)}`;
     }
-    if (state.view === "month") return a.climato ? `archive/climato-${r.y}-${p2(state.m)}.html` : a.month ? `archive/month-${r.y}-${p2(state.m)}.html` : "";
-    if (state.view === "year") return a.climato ? `archive/climato-${r.y}.html` : a.year ? `archive/year-${r.y}.html` : "";
+    if (state.view === "month") return a.climato ? `archive.html?climato=${r.y}-${p2(state.m)}` : a.month ? `archive.html?month=${r.y}-${p2(state.m)}` : "";
+    if (state.view === "year") return a.climato ? `archive.html?climato=${r.y}` : a.year ? `archive.html?year=${r.y}` : "";
     return "";
   }
 
   // ------------------------------------------------------------------
-  // Tableau
+  // Table
   // ------------------------------------------------------------------
   function renderTable(rows) {
     const { T, R } = columns();
     const cols = [...T, ...R];
-    // ligne « Moyenne » : périodes complètes (ni en cours, ni incomplètes)
+    // "Mean" row: complete periods (neither in progress nor incomplete)
     const full = rows.filter((r) => !r.current && !r.incomplete);
     const mean = {};
     for (const c of cols) {
       const v = full.map((r) => r[c.k]).filter(isNum);
       mean[c.k] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
     }
-    // tri
+    // sorting
     const k = state.sort, dir = state.dir;
     const sorted = rows.slice().sort((a, b) => {
       const va = k === "label" ? a.key : a[k], vb = k === "label" ? b.key : b[k];
@@ -256,7 +256,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Graphiques (années en abscisse) : vues « jour » et « mois »
+  // Charts (years on the x axis): "day" and "month" views
   // ------------------------------------------------------------------
   function yearChart(id, rows, kind, tip) {
     if (!window.MiniChart) return;
@@ -310,7 +310,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Choix de la période
+  // Choice of the period
   // ------------------------------------------------------------------
   function renderPicker() {
     const opt = (v, label, sel) => `<option value="${v}"${sel ? " selected" : ""}>${esc(label)}</option>`;
@@ -356,7 +356,7 @@
     renderCharts(rows);
   }
 
-  // clics : vue, tri
+  // clicks: view, sorting
   $("gc-bar").addEventListener("click", (e) => {
     const b = e.target.closest("[data-view]");
     if (!b) return;
@@ -372,7 +372,7 @@
     if (again) again.focus();
   });
   window.addEventListener("hashchange", () => { readHash(); update(); });
-  // thème clair / sombre : légende et graphiques redessinés
+  // light / dark theme: legend and charts redrawn
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
 
   async function load() {

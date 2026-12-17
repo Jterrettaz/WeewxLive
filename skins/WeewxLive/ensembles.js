@@ -1,13 +1,13 @@
-/* weewx-live — page « Prévisions — Ensembles » (ensembles.html).
- * Données : data/ensembles.json, produit par weewx (livejson.ensembles) à partir de l'API
- * Ensemble d'Open-Meteo : pour chaque modèle configuré ([LiveJSON] [[ensembles]] models),
- * les membres de température, vent et pression (un point toutes les « step » heures) et les
- * valeurs journalières de chaque membre (max., min., pluie, vent max., pression moyenne).
- * Tout le reste est calculé ici selon les modèles cochés et l'horizon choisi :
- *   - graphiques « chaque membre » (couleur du modèle) avec moyenne groupée et bande 10–90 % ;
- *   - pluie par jour (moyenne groupée, 90e centile, moyenne de chaque modèle) et probabilité ;
- *   - comparaison des modèles, tableau jour après jour.
- * Inspiré de la page « Prévisions Open-Meteo » de Météo Sciez (scripts de digitalurban). */
+/* weewx-live — "Forecasts — Ensembles" page (ensembles.html).
+ * Data: data/ensembles.json, produced by weewx (livejson.ensembles) from the Open-Meteo
+ * Ensemble API: for each configured model ([LiveJSON] [[ensembles]] models), the
+ * temperature, wind and pressure members (one point every "step" hours) and the daily
+ * values of each member (max., min., rain, max. wind, mean pressure).
+ * Everything else is computed here according to the ticked models and the chosen horizon:
+ *   - "each member" charts (model colour) with grouped mean and 10–90 % band;
+ *   - rain per day (grouped mean, 90th percentile, mean of each model) and probability;
+ *   - comparison of the models, day-by-day table.
+ * Inspired by the "Open-Meteo forecasts" page of Météo Sciez (scripts by digitalurban). */
 (function () {
   "use strict";
 
@@ -17,13 +17,13 @@
 
   const isNum = (v) => v !== null && v !== undefined && !isNaN(v);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  // textes de la langue choisie (i18n.js)
+  // texts of the chosen language (i18n.js)
   const te = WXL.ctx("Ensembles"), tc = WXL.ctx("Common");
   const fmt = (v, d = 1) => (isNum(v) ? Number(v).toLocaleString(WXL.locale, { minimumFractionDigits: d, maximumFractionDigits: d }) : "—");
-  // jours « AAAA-MM-JJ » et heures : fuseau de la station (WXT, nav.js)
+  // "YYYY-MM-DD" days and hours: station time zone (WXT, nav.js)
   const tOf = WXT.iso;
-  // unités d'affichage (WXU, nav.js) : données métriques converties à l'affichage ;
-  // ud : écart (sans décalage, °C -> °F × 1,8)
+  // display units (WXU, nav.js): metric data converted for display;
+  // ud: difference (without offset, °C -> °F × 1.8)
   const uf = (g, v, d) => (isNum(v) ? WXU.fmt(g, v, d) : "—");
   const ul = (g) => WXU.get(g);
   const ud = (g, v, d) => fmt(WXU.delta(g, v), WXU.dec(g, d));
@@ -35,24 +35,24 @@
     const x = (sorted.length - 1) * q, i = Math.floor(x), f = x - i;
     return i + 1 >= sorted.length ? sorted[i] : sorted[i] + f * (sorted[i + 1] - sorted[i]);
   }
-  // statistiques d'une liste de valeurs (null ignorés)
+  // statistics of a list of values (null ignored)
   function stats(vals) {
     const v = vals.filter(isNum).sort((a, b) => a - b);
     if (!v.length) return null;
     return { n: v.length, mean: mean(v), p10: pct(v, 0.1), p90: pct(v, 0.9), min: v[0], max: v[v.length - 1], vals: v };
   }
-  // couleurs des modèles (variables CSS --m1 … --m8, dans l'ordre de la configuration)
+  // model colours (CSS variables --m1 … --m8, in the order of the configuration)
   const PAL = ["--m1", "--m2", "--m3", "--m4", "--m5", "--m6", "--m7", "--m8"];
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem("weewx-ens-" + k)); } catch (e) { return null; } },
-    set(k, v) { try { localStorage.setItem("weewx-ens-" + k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } },
+    set(k, v) { try { localStorage.setItem("weewx-ens-" + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } },
   };
 
   let D = null, MODELS = [], sel = new Set(), H = 3;
   const charts = {};
 
   // ------------------------------------------------------------------
-  // Chargement
+  // Loading
   // ------------------------------------------------------------------
   async function load() {
     let d;
@@ -65,13 +65,13 @@
       if (d.error) throw new Error(d.error);
       if (!Array.isArray(d.models)) throw new Error(tc("no model"));
     } catch (e) {
-      // relecture en échec : prévisions déjà affichées conservées
+      // reload failed: forecasts already shown are kept
       if (!D) root.innerHTML = `<p class="muted">${esc(te("Ensemble forecasts unavailable ({error}).", { error: e.message }))}</p>`;
       return;
     }
-    if (D && d.generated && d.generated === D.generated) return;   // fichier inchangé
+    if (D && d.generated && d.generated === D.generated) return;   // file unchanged
     D = d;
-    // version de l'extension qui a produit les données (diagnostic)
+    // version of the extension that produced the data (diagnostics)
     if ($("gen") && D.version) $("gen").textContent = " · " + tc("computed by weewx-live {version}", { version: D.version });
     MODELS = D.models.filter((m) => !m.error && m.daily && m.daily.dates && m.daily.dates.length);
     MODELS.forEach((m, i) => (m.color = PAL[i % PAL.length]));
@@ -89,7 +89,7 @@
     update();
   }
 
-  // horizons proposés (jours)
+  // offered horizons (days)
   const horizons = () => (Array.isArray(D.horizons) && D.horizons.length ? D.horizons : [3, 7, 10, 16]);
 
   function errors() {
@@ -100,10 +100,10 @@
   }
 
   // ------------------------------------------------------------------
-  // Structure de la page
+  // Page structure
   // ------------------------------------------------------------------
   function build() {
-    // page reconstruite (relecture des données) : anciens graphiques libérés
+    // page rebuilt (data reloaded): old charts released
     Object.keys(charts).forEach((k) => { charts[k].destroy(); delete charts[k]; });
     const hs = horizons();
     root.innerHTML = `
@@ -155,11 +155,11 @@
   }
 
   // ------------------------------------------------------------------
-  // Calculs : séries horaires groupées et statistiques journalières
+  // Computations: grouped hourly series and daily statistics
   // ------------------------------------------------------------------
   const selected = () => MODELS.filter((m) => sel.has(m.id));
 
-  // fenêtre affichée : du début des séries à minuit + H jours
+  // displayed window: from the start of the series to midnight + H days
   function window_() {
     const S = selected();
     const start = Math.min(...S.map((m) => m.t0).filter(isNum));
@@ -167,14 +167,14 @@
     return { start, day0, end: WXT.addDays(day0, H) };
   }
 
-  // séries d'une variable (temp / wind / press) : membres, moyennes par modèle, groupées.
-  // Un modèle au pas de 3 ou 6 h publie des valeurs nulles entre ses échéances : seuls les
-  // points présents sont gardés, et l'écart toléré entre deux points suit le pas réel le plus long.
+  // series of a variable (temp / wind / press): members, means per model, grouped.
+  // A model with a 3- or 6-hour step publishes null values between its steps: only the
+  // present points are kept, and the tolerated gap between two points follows the longest actual step.
   function hourly(key, w) {
     const S = selected();
     let step = 0;
     const members = [], perModel = [], cover = [];
-    const bucket = new Map();     // t -> valeurs de tous les membres
+    const bucket = new Map();     // t -> values of all the members
     for (const m of S) {
       const rows = (m.series && m.series[key]) || [];
       const mm = new Map();
@@ -192,21 +192,21 @@
         members.push({ m, data });
       }
       const ts = [...mm.keys()].sort((a, b) => a - b);
-      let ms = m.step || 3600;    // pas réel : plus petit écart entre deux échéances présentes
+      let ms = m.step || 3600;    // actual step: smallest gap between two present steps
       for (let j = 1; j < ts.length; j++) ms = j === 1 ? ts[1] - ts[0] : Math.min(ms, ts[j] - ts[j - 1]);
       step = Math.max(step, ms);
       if (ts.length) cover.push({ has: mm, t0: ts[0], t1: ts[ts.length - 1] });
       perModel.push({ m, data: ts.map((t) => [t, mean(mm.get(t))]) });
     }
-    // moyenne groupée : échéances communes à tous les modèles qui couvrent cet instant
-    // (évite les dents de scie entre heures « un seul modèle » et heures « tous les modèles »)
+    // grouped mean: steps common to all the models that cover this time
+    // (avoids saw teeth between "single model" hours and "all models" hours)
     const ts = [...bucket.keys()].sort((a, b) => a - b)
       .filter((t) => cover.every((c) => t < c.t0 || t > c.t1 || c.has.has(t)));
     const grp = ts.map((t) => [t, stats(bucket.get(t))]);
     return { members, perModel, step, grp };
   }
 
-  // statistiques journalières groupées (tous les modèles cochés) et par modèle
+  // grouped daily statistics (all ticked models) and per model
   function daily(w) {
     const S = selected();
     const dates = [];
@@ -234,8 +234,8 @@
       if (r.rain) {
         r.prob = r.rain.vals.filter((v) => v >= thr - 1e-6).length / r.rain.n;
       }
-      // confiance : dispersion des maxima (température) ; accord des membres et
-      // dispersion des cumuls (pluie)
+      // confidence: spread of the maxima (temperature); agreement of the members and
+      // spread of the totals (rain)
       if (r.tmax) {
         const sp = r.tmax.p90 - r.tmax.p10;
         r.confT = sp <= 2.5 ? 2 : sp <= 5 ? 1 : 0;
@@ -250,7 +250,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Graphiques
+  // Charts
   // ------------------------------------------------------------------
   const CONF = [te("Low"), te("Medium"), te("High")];
   const confCls = (c) => ["en-low", "en-mid", "en-high"][c];
@@ -274,10 +274,10 @@
     draw(id, o);
     const leg = $("en-leg-" + key);
     if (leg) {
-      // indices des séries de chaque modèle (membres + moyenne du modèle) : clic sur la
-      // légende = masquer / réafficher ce modèle
+      // indices of the series of each model (members + mean of the model): click on the
+      // legend = hide / show this model again
       const idx = (m) => s.map((x, i) => (x._m === m ? i : -1)).filter((i) => i >= 0).join(",");
-      // modèles présents dans ce graphique (un modèle peut ne pas fournir la variable)
+      // models present in this chart (a model may not provide the variable)
       leg.innerHTML = selected().filter((m) => m.series && m.series[key] && m.series[key].length).map((m) => `<li data-s="${idx(m)}"><i style="background:var(${m.color})"></i>${esc(m.short)}</li>`).join("") +
         `<li data-s="${s.length - 1}"><i style="background:var(--text)"></i>${esc(te("Ensemble mean"))}</li><li data-s="0"><i class="band" style="background:var(--text-2);opacity:.35"></i>${esc(te("10–90 %"))}</li>`;
       MiniChart.linkLegend(leg, charts[id]);
@@ -311,8 +311,8 @@
         data: days.filter((r) => isNum(r.prob)).map((r) => [tOf(r.iso) + 43200, Math.round(r.prob * 100)]) },
       { type: "dots", label: "", color: "--text", r: 3, alpha: 1, noTip: true,
         data: days.filter((r) => isNum(r.prob)).map((r) => [tOf(r.iso) + 43200, Math.round(r.prob * 100)]) }] });
-    // légende commune aux deux graphiques ; clic : masquer / réafficher une série du
-    // graphique de pluie (0, 1, puis un modèle par série) ; probabilité : non masquable
+    // legend shared by the two charts; click: hide / show again a series of the
+    // rain chart (0, 1, then one model per series); probability: cannot be hidden
     $("en-leg-rain").innerHTML = `<li data-s="0"><i style="background:var(--grid)"></i>${esc(te("90th percentile"))}</li><li data-s="1"><i style="background:var(--rain)"></i>${esc(te("Ensemble mean"))}</li>` +
       selected().map((m, i) => `<li data-s="${i + 2}"><i class="dot" style="background:var(${m.color})"></i>${esc(m.short)}</li>`).join("") +
       `<li><i style="background:var(--text)"></i>${esc(te("% of members with rain (≥ {value})", { value: `${uf("rain", D.threshold, 1)} ${ul("rain")}` }))}</li>`;
@@ -320,11 +320,11 @@
   }
 
   // ------------------------------------------------------------------
-  // Tableaux : comparaison des modèles, jour après jour
+  // Tables: comparison of the models, day by day
   // ------------------------------------------------------------------
   const nj = (n) => te(n > 1 ? "{n} days" : "{n} day", { n });
 
-  // moyennes par modèle sur la période
+  // means per model over the period
   function compareModels(days) {
     return selected().map((m) => {
       const per = days.map((r) => r.per.find((x) => x.m === m)).filter(Boolean);
@@ -375,7 +375,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Affichage selon les modèles cochés et l'horizon
+  // Display according to the ticked models and the horizon
   // ------------------------------------------------------------------
   function update() {
     root.querySelectorAll(".en-chip").forEach((b) => b.setAttribute("aria-pressed", sel.has(b.dataset.id) ? "true" : "false"));
@@ -388,7 +388,7 @@
       (fetched ? " · " + tc("data from {when}", { when: WXT.fmt(fetched, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) : "");
     const U = D.units;
     lineChart("en-temp", "temp", U.temp, 1, w);
-    // température en altitude : carte masquée si aucun modèle affiché ne la fournit
+    // upper-air temperature: card hidden if no displayed model provides it
     for (const k of ["t850", "t500"]) {
       const has = selected().some((m) => m.series && m.series[k] && m.series[k].length);
       $("en-card-" + k).hidden = !has;
@@ -403,6 +403,6 @@
   }
 
   load();
-  // relecture toutes les 30 minutes (données recalculées par weewx)
+  // reloading every 30 minutes (data recomputed by weewx)
   setInterval(load, 30 * 60 * 1000);
 })();

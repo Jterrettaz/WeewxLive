@@ -1,8 +1,8 @@
-/* weewx-live — page « Webcam » (webcam.html) : images (jpg, png…) et vidéos (mp4…) de
- * skin.conf [[webcam]], l'une sous l'autre, dans l'ordre de la configuration. Éléments
- * « admin = true » : seulement en mode admin (WXA, nav.js). Images rechargées toutes les
- * « refresh » secondes (paramètre anti-cache ajouté à l'adresse), sans clignotement : la
- * nouvelle image remplace l'ancienne une fois chargée. */
+/* weewx-live — "Webcam" page (webcam.html): images (jpg, png…) and videos (mp4…) of
+ * skin.conf [[webcam]], one below the other, in the order of the configuration. Items
+ * "admin = true": only in admin mode (WXA, nav.js). Images reloaded every
+ * "refresh" seconds (anti-cache parameter added to the address), without flicker: the
+ * new image replaces the old one once loaded. */
 (function () {
   "use strict";
 
@@ -10,10 +10,10 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const root = $("wc-root");
   const timers = [];
-  // adresse sans cache : paramètre « _ » ajouté (ou remplacé)
+  // address without cache: "_" parameter added (or replaced)
   const fresh = (url) => url + (url.includes("?") ? "&" : "?") + "_=" + Date.now();
   const hm = (t) => WXT.hm(t / 1000);
-  // textes de la langue choisie (i18n.js)
+  // texts of the chosen language (i18n.js)
   const tw = WXL.ctx("Webcam"), th = (k, v) => esc(tw(k, v));
 
   function figure(w, i) {
@@ -30,7 +30,7 @@
       ${cap}</figure>`;
   }
 
-  // image : chargement en arrière-plan puis remplacement (pas d'image vide pendant le chargement)
+  // image: loaded in the background then replaced (no empty image while loading)
   function reload(w, i) {
     const img = $("wc-img-" + i);
     if (!img) return;
@@ -78,7 +78,7 @@
     });
   }
 
-  // retour sur l'onglet : images rechargées aussitôt
+  // back on the tab: images reloaded at once
   document.addEventListener("visibilitychange", () => {
     if (document.hidden || !window.weewxConfig) return;
     window.weewxConfig.then((cfg) => {

@@ -1,4 +1,4 @@
-## weewx-live : bloc « Radar et satellite » du tableau de bord (extras.js)
+## weewx-live: "Radar and satellite" block of the dashboard (extras.js)
   <section class="wide maps">
     <article class="card map-card" id="radar-card" style="--c: var(--rain)">
       <header><h2>$lt("Maps", "Precipitation radar")</h2><span class="hint" id="radar-hint">$lt("Maps", "last 2 hours")</span></header>
