@@ -12,7 +12,8 @@
  * Configuration (archive types produced, dates covered): WEEWX_CONFIG.archives, that of the
  * current site. Format of the data files: { format: 1, kind, data }.
  * Option [[archives]] compress: data in ….json.gz (decompressed here, or by the browser
- * if the server sends them with Content-Encoding: gzip), the .json staying empty;
+ * if the server sends them with Content-Encoding: gzip); empty .json (marker of earlier
+ * 1.43 builds, left on the server): treated as missing;
  * the other form is tried if the first one is missing (option changed, FTP upload in progress). */
 (function () {
   "use strict";
@@ -171,7 +172,7 @@
   // ------------------------------------------------------------------
   // Loading
   // ------------------------------------------------------------------
-  // content of a data file (.json or .json.gz); null: missing or empty marker
+  // content of a data file (.json or .json.gz); null: missing or empty (old marker)
   async function readData(path) {
     const res = await fetch(path, { cache: "no-cache" });
     if (res.status === 404) return null;

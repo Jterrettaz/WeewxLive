@@ -44,10 +44,12 @@
     const key = keyFor(kind, iso), data = `archive/${kind}-${key}.json`;
     say("");
     try {
-      // do the data exist on the server? (day not yet produced, etc.;
-      // compressed data: the empty .json stays as a marker)
-      const r = await fetch(BASE + data, { method: "HEAD", cache: "no-store" });
-      if (!r.ok) return say(ta("Archive not available ({file}).", { file: data }));
+      // do the data exist on the server? (day not yet produced, etc.; compressed data:
+      // ….json.gz, the other form is tried too, see archview.js)
+      const A = (window.WEEWX_CONFIG || {}).archives || {};
+      const head = async (p) => (await fetch(BASE + p, { method: "HEAD", cache: "no-store" })).ok;
+      const [p1, p2] = A.compress ? [data + ".gz", data] : [data, data + ".gz"];
+      if (!(await head(p1)) && !(await head(p2))) return say(ta("Archive not available ({file}).", { file: data }));
     } catch (e) { /* offline or HEAD refused: try to open it anyway */ }
     location.href = `${BASE}archive.html?${kind}=${key}`;
   }

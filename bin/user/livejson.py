@@ -394,7 +394,7 @@ def _archive_options(opts):
         "year": to_bool(a.get("year", True)),
         "climato": to_bool(a.get("climato", True)),    # monthly and yearly climatological tables
         "noaa": to_bool(a.get("noaa", True)),          # NOAA reports (text), monthly and yearly
-        # compressed archive data (archive/*.json.gz, the .json staying empty as a marker)
+        # compressed archive data (archive/*.json.gz instead of .json)
         "compress": to_bool(a.get("compress", False)),
         # filling service (LiveArchiveService): pause between two files (s)
         "fill_pause": max(0.0, min(60.0, _to_float(a.get("fill_pause"), 1.0))),
@@ -1024,6 +1024,13 @@ def _om_fetch(url, timeout):
 # calls in the Open-Meteo free quota). Taken from weewx-meteosciez.
 # ----------------------------------------------------------------------
 REANALYSIS_URL = "https://archive-api.open-meteo.com/v1/archive"
+# [[reanalysis]] model option -> (first year, label shown on the page). On Open-Meteo,
+# era5_land (0.1° grid, since 1950) has no precipitation: era5_seamless combines its
+# temperature with the ERA5 precipitation (0.25°), and ERA5 alone before 1950 (from 1950
+# here, so that the temperature series stays homogeneous).
+RA_MODELS = {"era5": (1940, "ERA5"), "era5_seamless": (1950, "ERA5-Land / ERA5")}
+RA_ALIASES = {"era5_land": "era5_seamless"}
+_RA_WARNED = set()   # model option values already reported in the log
 _RA_CACHE = {}       # cache file path -> data in memory
 _RA_FAIL = {}        # path -> timestamp of the last failure (new attempt after FORECAST_RETRY)
 
@@ -2823,8 +2830,17 @@ class LiveJSON(SearchList):
         lat, lon = self._coords(g)
         if lat is None or lon is None:
             return {"error": self.L("Errors", "station coordinates unknown")}
-        model = str(g.get("model", "era5") or "era5").strip()
-        y0 = _int(g.get("start_year"), 1940, 1940, 2100)
+        opt = str(g.get("model", "era5") or "era5").strip().lower()
+        model = RA_ALIASES.get(opt, opt)
+        if model not in RA_MODELS:
+            model = "era5"
+        if model != opt and opt not in _RA_WARNED:
+            _RA_WARNED.add(opt)
+            log.warning("livejson: reanalysis: model = %s %s, %s used", opt,
+                        "has no precipitation on Open-Meteo" if opt in RA_ALIASES else "unknown (era5 or era5_seamless)",
+                        model)
+        ymin, label = RA_MODELS[model]
+        y0 = _int(g.get("start_year"), ymin, ymin, 2100)
         ttl = _int(g.get("cache"), 21600, 3600, 30 * 86400)
         timeout = _int(g.get("timeout"), 120, 10, 600)
         refresh = _int(g.get("refresh_days"), 400, 30, 3660)
@@ -2882,7 +2898,7 @@ class LiveJSON(SearchList):
         if out.get("error"):
             return {"error": self.L("Errors", out["error"])}
         out.update({"version": VERSION, "generated": int(now), "fetched": int(c["fetched"]),
-                    "source": "open-meteo", "model": model, "latitude": lat, "longitude": lon,
+                    "source": "open-meteo", "model": model, "model_label": label, "latitude": lat, "longitude": lon,
                     "elevation": c.get("elevation"), "cache": ttl})
         if warn:
             out["stale"] = True
@@ -4525,54 +4541,73 @@ ARCH_TEMPLATE_RE = re.compile(r"^(day|month|year|climato|NOAA)-%")
 ARCH_DATA = ("day", "month", "year", "climato")
 
 
+def _arch_done(path):
+    """Archive period already produced: its "….json" or "….json.gz" file exists
+    (compress option: only the .json.gz remains)."""
+    return os.path.exists(path) or os.path.exists(path + ".gz")
+
+
+def _listdir(folder):
+    try:
+        return os.listdir(folder)
+    except OSError:
+        return []
+
+
 def _pack_archives(folder, prefix, compress):
     """Option [[archives]] compress: compressed archive data.
-    compress: each non-empty "prefix…json" file (period just produced by weewx) is
-    compressed into "….json.gz", then emptied. The empty .json stays as a marker: weewx only
-    produces a past period if its file does not exist, so it does not redo it at each
-    report. Its modification time is kept (_refresh_closed uses it).
-    Without compress: going back, each empty marker that has its .json.gz gets its content
-    back and the .json.gz is deleted (as is that of a .json already produced again in plain
-    form). Returns the number of converted files."""
-    try:
-        names = os.listdir(folder)
-    except OSError:
-        return 0
-    return sum(1 for name in names if name.startswith(prefix) and name.endswith(".json")
-               and _pack_file(os.path.join(folder, name), compress))
+    compress: each "prefix….json" file (period just produced by weewx) is compressed into
+    "….json.gz", which keeps its modification time (_refresh_closed uses it), then
+    deleted; an empty .json (marker left by earlier 1.43 builds) is deleted. weewx then no
+    longer sees the file of a past period: the generator removes it itself from the list
+    of periods to produce (_generate, _arch_done).
+    Without compress: going back, each .json.gz gets its .json back (unless a non-empty
+    .json, just produced, already exists) and is then deleted.
+    Returns the number of converted files."""
+    paths = sorted({os.path.join(folder, n[:-3] if n.endswith(".gz") else n) for n in _listdir(folder)
+                    if n.startswith(prefix) and (n.endswith(".json") or n.endswith(".json.gz"))})
+    return sum(1 for path in paths if _pack_file(path, compress))
 
 
 def _pack_file(path, compress):
-    """Compression (or decompression) of an archive data file, see _pack_archives;
-    True if the file was converted."""
+    """Compression (or decompression) of the data of an archive period ("….json"), see
+    _pack_archives; True if the file was converted."""
     gz = path + ".gz"
     tmp = ".tmp%d" % threading.get_ident()      # report and service: separate temporary files
     try:
-        st = os.stat(path)
-        if compress and st.st_size:
+        if compress:
+            if not os.path.exists(path):
+                return False
+            st = os.stat(path)
             with open(path, "rb") as f:
                 data = f.read()
-            if not data:                # emptied in the meantime (compressed by the other thread)
-                return False
-            with open(gz + tmp, "wb") as raw:
-                # mtime=0: same content, same file (FTP: no useless upload)
-                with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=9, mtime=0) as z:
-                    z.write(data)
-            os.replace(gz + tmp, gz)
-            open(path, "wb").close()
-        elif not compress and not st.st_size and os.path.exists(gz):
-            with gzip.open(gz, "rb") as z:
-                data = z.read()
-            with open(path + tmp, "wb") as f:
-                f.write(data)
-            os.replace(path + tmp, path)
-            os.remove(gz)
-        elif not compress and st.st_size and os.path.exists(gz):
-            os.remove(gz)               # current period already produced again in plain form: stale .gz
-        else:
+            if data:
+                with open(gz + tmp, "wb") as raw:
+                    # mtime=0: same content, same file (FTP: no useless upload)
+                    with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=9, mtime=0) as z:
+                        z.write(data)
+                os.utime(gz + tmp, (st.st_atime, st.st_mtime))
+                os.replace(gz + tmp, gz)
+            elif not os.path.exists(gz):
+                return False            # empty .json without .json.gz: left as is
+            os.remove(path)
+            return bool(data)
+        if not os.path.exists(gz):
             return False
-        os.utime(path, (st.st_atime, st.st_mtime))
+        if os.path.exists(path) and os.path.getsize(path):
+            os.remove(gz)               # .json just produced again in plain form: stale .json.gz
+            return False
+        st = os.stat(gz)
+        with gzip.open(gz, "rb") as z:
+            data = z.read()
+        with open(path + tmp, "wb") as f:
+            f.write(data)
+        os.utime(path + tmp, (st.st_atime, st.st_mtime))
+        os.replace(path + tmp, path)
+        os.remove(gz)
         return True
+    except FileNotFoundError:
+        return False                    # converted in the meantime by the other thread (report, service)
     except Exception as e:
         log.error("livejson: %s of %s failed: %s", "compression" if compress else "decompression",
                   os.path.basename(path), e)
@@ -4617,10 +4652,10 @@ class LiveCheetahGenerator(CheetahGenerator):
             prev = prev_last.replace(day=1) if by == "SummaryByMonth" else prev_last.replace(month=1, day=1)
             final = calendar.timegm((cur.year, cur.month, cur.day, 6, 0, 0))
             path = os.path.join(dest_dir, getFileName(template, time.mktime(prev.timetuple())))
-            if ref >= final and os.path.exists(path) and os.path.getmtime(path) < final:
-                os.remove(path)
-                if os.path.exists(path + ".gz"):
-                    os.remove(path + ".gz")
+            found = [f for f in (path, path + ".gz") if os.path.exists(f)]
+            if ref >= final and found and max(os.path.getmtime(f) for f in found) < final:
+                for f in found:
+                    os.remove(f)
                 log.info("livejson: %s regenerated (values now final)", os.path.basename(path))
         except Exception as e:
             log.debug("livejson: refreshing previous climatological table: %s", e)
@@ -4642,36 +4677,53 @@ class LiveCheetahGenerator(CheetahGenerator):
         return n
 
     def _generate(self, section, section_name, gen_ts, a):
+        gd = CheetahGenerator.generator_dict
         if "template" in section:
             m = ARCH_TEMPLATE_RE.match(os.path.basename(str(section["template"])))
             if m and not a[m.group(1).lower()]:
                 return 0
             if m and m.group(1) == "climato" and a["climato_method"] == "omm":
                 self._refresh_closed(section, gen_ts)
-        gd = CheetahGenerator.generator_dict
-        if section_name in gd and _fill_service_on(self.config_dict):
-            # filling service declared: only the current period (the one containing the
-            # last archive) is produced here, the past periods by the service
-            orig = gd[section_name]
-            gd[section_name] = lambda start_ts, stop_ts: [
-                sp for sp in orig(max(start_ts, stop_ts - 400 * 86400), stop_ts) if sp.includesArchiveTime(stop_ts)]
-            try:
-                return CheetahGenerator.generate(self, section, section_name, gen_ts)
-            finally:
-                gd[section_name] = orig
-        if section_name != "SummaryByDay" or not a["day"] or not a["days"]:
+            by = accumulateLeaves(section).get("summarize_by") if m and m.group(1) in ARCH_DATA else None
+            if by in gd:
+                # archive data template: past periods already produced as .json.gz (compress)
+                # removed, weewx only looking for the .json
+                template, dest_dir, _e, _b = self._prepGen(accumulateLeaves(section))
+                if any(n.endswith(".json.gz") for n in _listdir(dest_dir)):
+                    def todo(sp, stop_ts):
+                        return (sp.includesArchiveTime(stop_ts)
+                                or not os.path.exists(os.path.join(dest_dir, getFileName(template, sp.start)) + ".gz"))
+                    return self._with_spans(by, todo, section, section_name, gen_ts)
             return CheetahGenerator.generate(self, section, section_name, gen_ts)
-        ref = gen_ts or time.time()
-        # day of the report (a report at 00:00 belongs to the previous day, as in arch_dates)
-        first = datetime.date.fromtimestamp(ref - 1) - datetime.timedelta(days=a["days"] - 1)
-        first_ts = int(time.mktime(first.timetuple()))
-        orig = gd["SummaryByDay"]
-        # only the recent days are produced (the function is restored afterwards)
-        gd["SummaryByDay"] = lambda start_ts, stop_ts: orig(max(start_ts, first_ts), stop_ts)
+        if section_name not in gd:
+            return CheetahGenerator.generate(self, section, section_name, gen_ts)
+        if _fill_service_on(self.config_dict):
+            # filling service declared: only the current period (the one containing the
+            # last archive), the past periods by the service
+            return self._with_spans(section_name, lambda sp, stop_ts: sp.includesArchiveTime(stop_ts),
+                                    section, section_name, gen_ts, 400 * 86400)
+        if section_name == "SummaryByDay" and a["day"] and a["days"]:
+            # only the recent days: day of the report (a report at 00:00 belongs to the
+            # previous day, as in arch_dates) and the days - 1 before it
+            ref = gen_ts or time.time()
+            first = datetime.date.fromtimestamp(ref - 1) - datetime.timedelta(days=a["days"] - 1)
+            first_ts = int(time.mktime(first.timetuple()))
+            return self._with_spans(section_name, lambda sp, stop_ts: sp.start >= first_ts,
+                                    section, section_name, gen_ts)
+        return CheetahGenerator.generate(self, section, section_name, gen_ts)
+
+    def _with_spans(self, by, keep, section, section_name, gen_ts, back=None):
+        """Generation with the list of weewx periods (generator_dict[by]) reduced to those
+        for which keep(period, stop_ts) is true; back: periods searched over the last
+        "back" seconds only. The weewx function is restored afterwards."""
+        gd = CheetahGenerator.generator_dict
+        orig = gd[by]
+        gd[by] = lambda start_ts, stop_ts: [
+            sp for sp in orig(max(start_ts, stop_ts - back) if back else start_ts, stop_ts) if keep(sp, stop_ts)]
         try:
             return CheetahGenerator.generate(self, section, section_name, gen_ts)
         finally:
-            gd["SummaryByDay"] = orig
+            gd[by] = orig
 
 
 # ----------------------------------------------------------------------
@@ -4830,7 +4882,7 @@ class ArchiveFillThread(threading.Thread):
                     if sp.includesArchiveTime(stop):
                         continue            # current period: produced by the report
                     path = os.path.join(dest_dir, getFileName(template, sp.start))
-                    if os.path.exists(path) or time.time() - self.failed.get(path, 0) < self.RETRY:
+                    if _arch_done(path) or time.time() - self.failed.get(path, 0) < self.RETRY:
                         continue
                     jobs.append((sp.start, path, rd, sp, m.group(1) in ARCH_DATA))
         jobs.sort(key=lambda j: -j[0])
@@ -4876,7 +4928,7 @@ class ArchiveFillThread(threading.Thread):
                 self.stopping.wait(2)
             if self.stopping.is_set():
                 break
-            if os.path.exists(path):
+            if _arch_done(path):
                 continue
             t1 = time.time()
             try:

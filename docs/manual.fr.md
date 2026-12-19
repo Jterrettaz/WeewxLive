@@ -1511,11 +1511,11 @@ lui-même tous les fichiers manquants, comme avant.
 ```
 
 **Compression** (`compress = true` par défaut) : chaque fichier de données est écrit compressé
-(`archive/….json.gz`, environ 4 fois plus petit) et le
-fichier `.json` reste vide, comme repère, pour que weewx ne le reproduise pas. Le navigateur le
-décompresse (navigateurs récents ; un navigateur trop ancien affiche un message). Revenir à
-`compress = false` rétablit les fichiers `.json` au rapport suivant et supprime les `.gz`. En
-FTP, les `.gz` sont envoyés une fois ; les `.json` vides aussi.
+(`archive/….json.gz`, environ 4 fois plus petit) au lieu du fichier `.json` : le générateur ne
+reproduit pas une période passée dont le `.json.gz` existe (pour en refaire une, supprimer son
+`.json.gz`). Le navigateur le décompresse (navigateurs récents ; un navigateur trop ancien
+affiche un message). Revenir à `compress = false` rétablit les fichiers `.json` au rapport
+suivant et supprime les `.gz`. En FTP, les `.gz` sont envoyés une fois.
 
 **Mise à jour depuis la 1.42 ou avant :** les anciennes pages `archive/day-….html`,
 `month-….html`, `year-….html` et `climato-….html` ne sont plus produites (l'installeur retire
@@ -1727,7 +1727,7 @@ weewx fait tous les calculs et publie `data/reanalysis.json` (environ 30 Ko). Op
 ```ini
     [[reanalysis]]
         enable = true           # false : ni page, ni entrée de menu, ni téléchargement
-        model = era5            # era5 (depuis 1940), era5_land (0,1°, depuis 1950)…
+        model = era5            # era5 (0,25°, depuis 1940) ou era5_seamless (voir plus bas)
         start_year = 1940       # première année téléchargée
         normal_start = 1991     # période de référence des normales
         normal_end = 2020
@@ -1737,6 +1737,19 @@ weewx fait tous les calculs et publie `data/reanalysis.json` (environ 30 Ko). Op
         # cache_dir = /var/lib/weewx
         # latitude / longitude : par défaut celles de [[forecast]] ou de [Station]
 ```
+
+**Choix de la réanalyse** (`model`) :
+
+| `model` | Température | Précipitations | Depuis |
+|---|---|---|---|
+| `era5` (défaut) | ERA5, 0,25° (environ 25 km) | ERA5, 0,25° | 1940 |
+| `era5_seamless` | ERA5-Land, 0,1° (environ 10 km) | ERA5, 0,25° | 1950 |
+
+ERA5-Land décrit mieux la température près du relief et des lacs. Sur Open-Meteo, elle n'a pas
+de précipitations : `era5_land` est donc remplacé par `era5_seamless` (message dans le journal),
+dont la pluie est celle d'ERA5. Avant 1950, `era5_seamless` n'a que la température d'ERA5 : la
+série commence en 1950 pour ne pas mélanger les deux mailles. Changer `model` (ou `start_year`)
+crée un nouveau fichier de cache et télécharge de nouveau tout l'historique.
 
 L'historique complet est téléchargé **une seule fois** et gardé sur disque
 (`weewx-live-reanalysis-….json` dans `cache_dir`, sinon le dossier de la base weewx), puis

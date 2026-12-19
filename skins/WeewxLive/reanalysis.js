@@ -225,7 +225,7 @@
   }
 
   function build() {
-    const model = String(D.model || "era5").toUpperCase().replace(/_/g, " ");
+    const model = D.model_label || String(D.model || "era5").toUpperCase().replace(/_/g, " ");
     const lastTxt = WXT.fmt(WXT.iso(D.last), { day: "numeric", month: "long", year: "numeric" });
     const when = isNum(D.fetched) ? tr(" · downloaded on {when}", { when: WXT.fmt(D.fetched, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) : "";
     $("ra-sub").textContent = tr("{model} reanalysis {first}–{year} · normals {normal} · data up to {date}",
