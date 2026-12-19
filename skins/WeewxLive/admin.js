@@ -1,14 +1,14 @@
-/* weewx-live — page « Réglages → Admin » : entrée dans le mode admin (mot de passe de
- * skin.conf [[admin]] password, vérifié par son empreinte, WXA dans nav.js) et sortie. */
+/* weewx-live — "Settings → Admin" page: entering admin mode (password of
+ * skin.conf [[admin]] password, checked through its hash, WXA in nav.js) and leaving it. */
 (function () {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const form = $("a-form"), root = $("a-root");
-  // textes de la langue choisie (i18n.js)
+  // texts of the chosen language (i18n.js)
   const ta = WXL.ctx("Admin"), th = (k) => esc(ta(k));
-  let reserved = null;   // titres des paramètres réservés (configuration), si connus
+  let reserved = null;   // titles of the restricted parameters (configuration), if known
 
   const listHTML = () => (reserved && reserved.length
     ? `<ul class="a-list">${reserved.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : "");
@@ -61,7 +61,7 @@
   });
 
   render();
-  // titres des paramètres réservés (configuration du site)
+  // titles of the restricted parameters (site configuration)
   window.weewxConfig.then((cfg) => {
     reserved = ((cfg && cfg.parameters) || []).filter((p) => p.admin).map((p) => p.title || p.id);
     if (WXA.active()) render();

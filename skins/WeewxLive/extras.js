@@ -1,10 +1,10 @@
-/* weewx-live — tableau de bord : cadres « Prévisions » et « Radar et satellite ».
- * Prévisions Open-Meteo sur plusieurs jours, modèle au choix (liste déroulante, choix
- * mémorisé), détail heure par heure d'un jour : data/forecast.json publié par weewx (cache
- * serveur), sinon appel direct à Open-Meteo avec cache dans le navigateur.
- * Radar et satellite : cartes Windy.com intégrées, ou animations Leaflet RainViewer (radar)
- * et EUMETSAT / EUMETView (satellite) sur un fond de carte configurable ([[basemap]]).
- * Cartes chargées seulement une fois visibles ; services tiers appelés par le navigateur. */
+/* weewx-live — dashboard: "Forecasts" and "Radar and satellite" frames.
+ * Open-Meteo forecasts over several days, model of choice (drop-down list, choice
+ * remembered), hour-by-hour detail of a day: data/forecast.json published by weewx (server
+ * cache), otherwise direct call to Open-Meteo with a cache in the browser.
+ * Radar and satellite: embedded Windy.com maps, or Leaflet animations RainViewer (radar)
+ * and EUMETSAT / EUMETView (satellite) on a configurable base map ([[basemap]]).
+ * Maps loaded only once visible; third-party services called by the browser. */
 (function () {
   "use strict";
 
@@ -19,7 +19,7 @@
     latitude: 48.11, longitude: -1.68,
     forecast: { enable: true, model: "best_match", models: [], days: 7, cache: 3600,
       symbol: { mode: "hourly", from: 7, to: 20, mm: 1, hours: 3, heavy: 4 } },
-    // fond des cartes RainViewer / EUMETSAT : osm, esri, opentopomap ou carto (avec clé)
+    // background of the RainViewer / EUMETSAT maps: osm, esri, opentopomap or carto (with key)
     basemap: { provider: "osm", key: "" },
     radar: { enable: true, provider: "windy", overlay: "radar", product: "radar", windyUrl: "", zoom: 7, frames: 13, delay: 500 },
     satellite: {
@@ -30,19 +30,19 @@
   };
 
   const $ = (id) => document.getElementById(id);
-  // textes de la langue choisie (i18n.js)
+  // texts of the chosen language (i18n.js)
   const tf = WXL.ctx("Forecast"), tm = WXL.ctx("Maps");
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const fmt = (v, d = 0) => (v === null || v === undefined || isNaN(v)) ? "--"
     : Number(v).toLocaleString(WXL.locale, { minimumFractionDigits: d, maximumFractionDigits: d });
-  // dates et heures : fuseau de la station (WXT, nav.js) ; t en secondes. Les prévisions
-  // Open-Meteo sont demandées dans ce fuseau (dates « AAAA-MM-JJTHH:MM » lues par WXT.iso).
+  // dates and times: station time zone (WXT, nav.js); t in seconds. The Open-Meteo
+  // forecasts are requested in that time zone (dates "YYYY-MM-DDTHH:MM" read by WXT.iso).
   const hm = (t) => WXT.hm(t);
-  // unités d'affichage (WXU, nav.js) : données métriques converties à l'affichage
+  // display units (WXU, nav.js): metric data converted for display
   const uf = (g, v, d = 0) => WXU.fmt(g, v, d);
   const ul = (g) => WXU.get(g);
 
-  // configuration intégrée à la page ou requête partagée avec nav.js (window.weewxConfig)
+  // configuration embedded in the page or request shared with nav.js (window.weewxConfig)
   async function getConfig() {
     let c = window.WEEWX_CONFIG || null;
     if (!c && window.weewxConfig) c = await window.weewxConfig.catch(() => null);
@@ -56,22 +56,22 @@
   }
 
   // ==================================================================
-  // Prévisions Open-Meteo
+  // Open-Meteo forecasts
   // ==================================================================
-  // codes WMO et pictogrammes : wxicons.js (partagés avec le météogramme)
+  // WMO codes and symbols: wxicons.js (shared with the meteogram)
   const { WMO, nightIcon, icon, summarize, rainCode } = window.WxIcons;
-  // état des prévisions affichées (jour ouvert, graphiques horaires, état des modèles…) ;
-  // seq : numéro de la dernière requête (une réponse plus ancienne est ignorée)
+  // state of the shown forecasts (open day, hourly charts, state of the models…);
+  // seq: number of the last request (an older response is ignored)
   const fc = { daily: null, hourly: null, open: null, charts: null, f: null, updated: "", list: null, seq: 0 };
   const isNum = (v) => v !== null && v !== undefined && !isNaN(v);
 
   const dirName = (d) => (d === null || d === undefined ? "" : WXL.dir(d));
 
-  // Prévisions : 1) fichier data/forecast.json publié par weewx (cache serveur partagé
-  // par tous les visiteurs) ; 2) à défaut, appel direct à Open-Meteo avec un cache
-  // dans le navigateur (localStorage) de même durée ; 3) en dernier recours, la
-  // dernière copie locale, même périmée.
-  // model : identifiant Open-Meteo choisi dans la liste déroulante
+  // Forecasts: 1) data/forecast.json file published by weewx (server cache shared
+  // by all visitors); 2) failing that, direct call to Open-Meteo with a cache
+  // in the browser (localStorage) of the same duration; 3) as a last resort, the
+  // last local copy, even if stale.
+  // model: Open-Meteo identifier chosen in the drop-down list
   async function getForecast(cfg, model) {
     const f = cfg.forecast;
     const ttl = Math.max(60, +f.cache || 3600) * 1000;
@@ -82,15 +82,15 @@
         if (r.ok) {
           const j = await r.json();
           if (Array.isArray(j.models)) {
-            fc.list = j.models;                     // état de chaque modèle (liste déroulante)
+            fc.list = j.models;                     // state of each model (drop-down list)
             const m = j.models.find((x) => x.id === model);
             if (m && m.daily && m.hourly) return Object.assign({}, m, { from: "weewx" });
             if (m && m.error) fileErr = m.error;
           } else if (j.daily && j.hourly && (j.model || f.model) === model) {
-            return Object.assign(j, { from: "weewx" });   // fichier d'une version antérieure
+            return Object.assign(j, { from: "weewx" });   // file of an earlier version
           }
         }
-      } catch (e) { /* on passe à l'appel direct */ }
+      } catch (e) { /* switch to the direct call */ }
     }
     if (fileErr) throw new Error(fileErr);
     const p = new URLSearchParams({
@@ -105,7 +105,7 @@
     const url = "https://api.open-meteo.com/v1/forecast?" + p;
     const key = "weewx-live:forecast";
     let stored = null;
-    try { stored = JSON.parse(localStorage.getItem(key)); } catch (e) { /* stockage indisponible */ }
+    try { stored = JSON.parse(localStorage.getItem(key)); } catch (e) { /* storage unavailable */ }
     if (stored && stored.url === url && Date.now() - stored.fetched < ttl) {
       return Object.assign(stored.data, { fetched: stored.fetched / 1000, from: "cache" });
     }
@@ -122,7 +122,7 @@
     }
   }
 
-  // changement de thème clair / sombre : couleurs des températures recalculées
+  // light / dark theme change: temperature colours recomputed
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
     if (!fc.daily || !fc.f) return;
     renderForecast(fc.daily, fc.f, fc.hourly);
@@ -130,7 +130,7 @@
   });
 
   // ------------------------------------------------------------------
-  // Choix du modèle (liste déroulante de la carte ; choix mémorisé par le navigateur)
+  // Choice of the model (drop-down list of the card; choice remembered by the browser)
   // ------------------------------------------------------------------
   const FC_KEY = "weewx-live:fc-model";
   const fcModels = (cfg) => (cfg.forecast.models && cfg.forecast.models.length ? cfg.forecast.models
@@ -138,7 +138,7 @@
   function currentModel(cfg) {
     const list = fcModels(cfg);
     let m = null;
-    try { m = localStorage.getItem(FC_KEY); } catch (e) { /* stockage indisponible */ }
+    try { m = localStorage.getItem(FC_KEY); } catch (e) { /* storage unavailable */ }
     return list.some((x) => x.id === m) ? m : (list.some((x) => x.id === cfg.forecast.model) ? cfg.forecast.model : list[0].id);
   }
   function modelSelect(cfg) {
@@ -154,7 +154,7 @@
     if (!sel.dataset.ready) {
       sel.dataset.ready = "1";
       sel.addEventListener("change", () => {
-        try { localStorage.setItem(FC_KEY, sel.value); } catch (e) { /* stockage indisponible */ }
+        try { localStorage.setItem(FC_KEY, sel.value); } catch (e) { /* storage unavailable */ }
         loadForecast(cfg);
       });
     }
@@ -167,7 +167,7 @@
     modelSelect(cfg);
     try {
       const j = await getForecast(cfg, model);
-      if (seq !== fc.seq) return;          // modèle changé entre-temps
+      if (seq !== fc.seq) return;          // model changed in the meantime
       fc.updated = "";
       if (j.fetched) {
         const t = hm(j.fetched);
@@ -187,21 +187,21 @@
     modelSelect(cfg);
   }
 
-  // Couleur des températures : paliers de 3 °C (TempScale.textColor, minichart.js)
-  // (valeur arrondie comme à l'affichage : « 0° » reste bleu même pour 0,3 °C)
+  // Temperature colour: 3 °C steps (TempScale.textColor, minichart.js)
+  // (value rounded as displayed: "0°" stays blue even for 0.3 °C)
   const tcol = (v) => (window.TempScale && isNum(v) ? ` style="color:${TempScale.textColor(Math.round(v))}"` : "");
   const tstep = (v) => (window.TempScale ? TempScale.stepColor(v) : "var(--temp)");
 
-  // Jour sans données : au-delà de l'échéance du modèle (Météo-France, MeteoSwiss ICON… :
-  // 4 à 5 jours), Open-Meteo renvoie des valeurs nulles ; ces jours ne sont pas affichés.
+  // Day without data: beyond the model's forecast length (Météo-France, MeteoSwiss ICON…:
+  // 4 to 5 days), Open-Meteo returns null values; these days are not shown.
   const nul = (a, i) => !a || a[i] === null || a[i] === undefined;
   const hasDay = (d, i) => !(nul(d.temperature_2m_max, i) && nul(d.temperature_2m_min, i) && nul(d.weather_code, i));
 
-  // Pictogramme d'un jour : code représentatif calculé à partir des codes horaires
-  // ([[forecast]] symbol = hourly, défaut) sur les heures de la journée (day_hours, 7 à 20 h)
-  // et, pour aujourd'hui, sur toutes les heures à venir jusqu'à minuit (nuit comprise) ;
-  // symbol = open-meteo, ou heures absentes : code journalier d'Open-Meteo.
-  // Renvoie [code, nuit] (nuit : toutes les heures retenues sont de nuit).
+  // Symbol of a day: representative code computed from the hourly codes
+  // ([[forecast]] symbol = hourly, default) over the hours of the day (day_hours, 7 to 20 h)
+  // and, for today, over all the coming hours until midnight (night included);
+  // symbol = open-meteo, or hours missing: Open-Meteo daily code.
+  // Returns [code, night] (night: all the selected hours are at night).
   function dayCode(d, i, f, h) {
     const orig = [d.weather_code[i], false];
     const s = f.symbol || {};
@@ -220,10 +220,10 @@
     return [code, !!h.is_day && ks.every((k) => h.is_day[k] === 0)];
   }
 
-  // Aujourd'hui : conditions de l'heure en cours à la fin du jour, d'après les valeurs
-  // horaires (températures, vent : heures à partir de l'heure en cours ; pluie : cumuls des
-  // heures suivantes, chaque valeur horaire étant celle de l'heure écoulée). Renvoie null
-  // sans données horaires (valeurs journalières d'Open-Meteo).
+  // Today: conditions from the current hour to the end of the day, from the hourly
+  // values (temperatures, wind: hours from the current hour; rain: totals of the
+  // following hours, each hourly value being that of the past hour). Returns null
+  // without hourly data (Open-Meteo daily values).
   function restOfDay(day, h) {
     if (!h || !h.time) return null;
     const nowH = Math.floor(Date.now() / 3600000) * 3600;
@@ -235,7 +235,7 @@
     const max = (a) => (a.length ? Math.max(...a) : null);
     const prs = vals(h.precipitation, (k) => WXT.iso(h.time[k]) > nowH);
     const wind = vals(h.wind_speed_10m), gust = vals(h.wind_gusts_10m), pps = vals(h.precipitation_probability);
-    // direction dominante : moyenne vectorielle pondérée par la vitesse
+    // prevailing direction: vector mean weighted by the speed
     let x = 0, y = 0;
     for (const k of ks) {
       const dd = h.wind_direction_10m ? h.wind_direction_10m[k] : null, s = h.wind_speed_10m ? h.wind_speed_10m[k] : null;
@@ -256,22 +256,22 @@
     const shown = d.time.map((_t, i) => i).filter((i) => hasDay(d, i));
     const n = shown.length;
     if (!n) throw new Error(WXL.t("Errors", "empty response"));
-    // titre : nombre de jours réellement disponibles pour ce modèle
+    // title: number of days actually available for this model
     if ($("fc-title")) $("fc-title").textContent = tf("{days}-day forecast", { days: n });
     const tmin = Math.min(...d.temperature_2m_min.filter((v) => v !== null));
     const tmax = Math.max(...d.temperature_2m_max.filter((v) => v !== null));
     const span = Math.max(1, tmax - tmin);
-    const today = WXT.ymd(WXT.now());   // AAAA-MM-JJ de la station
+    const today = WXT.ymd(WXT.now());   // YYYY-MM-DD of the station
     const days = [];
     for (const i of shown) {
       const date = WXT.iso(d.time[i]);
       const isToday = d.time[i] === today;
-      // aujourd'hui : de l'heure en cours à la fin du jour (sinon valeurs de la journée)
+      // today: from the current hour to the end of the day (otherwise values of the day)
       const r = isToday ? restOfDay(d.time[i], h) : null;
       const [code0, night] = dayCode(d, i, f, h);
       const pr = r ? r.pr : d.precipitation_sum[i];
       const pp = r ? r.pp : d.precipitation_probability_max ? d.precipitation_probability_max[i] : null;
-      // pluie : 1 à 3 gouttes selon le cumul (« Couvert » s'il est nul)
+      // rain: 1 to 3 drops according to the total ("Overcast" if it is zero)
       const code = rainCode(code0, pr, "day");
       const [label, ic0] = WMO[code] || ["—", "cloud"];
       const ic = night ? nightIcon(ic0, 0) : ic0;
@@ -282,7 +282,7 @@
       const left = ((lo - tmin) / span) * 100, width = Math.max(4, ((hi - lo) / span) * 100);
       const wd = r ? r.dir : d.wind_direction_10m_dominant[i];
       const wmax = r ? r.wind : d.wind_speed_10m_max[i], gmax = r ? r.gust : d.wind_gusts_10m_max[i];
-      // sous le nom du jour : la date, ou pour aujourd'hui l'heure de départ (« dès 14 h »)
+      // under the day name: the date, or for today the start time ("from 14 h")
       const sub = r ? tf("from {time}", { time: WXL.hour(WXT.parts(r.from).h) }) : WXT.fmt(date, { day: "numeric", month: "short" });
       days.push(`
         <li><button type="button" class="fc-day" data-i="${i}" aria-expanded="false" aria-controls="fc-hours" title="${esc(tf("{label} — hour-by-hour detail", { label }))}">
@@ -303,7 +303,7 @@
       ? tf("Sunrise {rise} · sunset {set}", { rise: hm(WXT.iso(d.sunrise[i0])), set: hm(WXT.iso(d.sunset[i0])) }) +
         (d.uv_index_max && d.uv_index_max[i0] !== null ? tf(" · max UV {uv}", { uv: fmt(d.uv_index_max[i0]) }) : "")
       : "";
-    // modèle : liste déroulante (s'il n'y en a qu'un, son nom ici)
+    // model: drop-down list (if there is only one, its name here)
     const m1 = (f.models || []).find((x) => x.id === f.model);
     const one = $("fc-select") && $("fc-select").hidden
       ? tf("model {model} · ", { model: m1 && m1.label ? m1.label : f.model === "best_match" ? WXL.t("Models", "“best match”") : f.model }) : "";
@@ -311,12 +311,12 @@
   }
 
   // ------------------------------------------------------------------
-  // Détail heure par heure d'un jour
+  // Hour-by-hour detail of a day
   // ------------------------------------------------------------------
 
   function hourlyCharts() {
     if (fc.charts || !window.MiniChart) return fc.charts;
-    // en-tête d'infobulle : heure (courbe) ou tranche horaire (barres, centrées sur la demi-heure)
+    // tooltip heading: hour (curve) or time slot (bars, centred on the half hour)
     const dayTip = (t, s) => (s.type === "bar" ? `${hm(t - 1800)} – ${hm(t + 1800)}` : hm(t));
     fc.charts = {
       temp: new MiniChart($("fh-temp"), {
@@ -344,7 +344,7 @@
     $("fh-title").textContent = tf("{day} — hour by hour", { day: WXT.fmt(WXT.iso(day), { weekday: "long", day: "numeric", month: "long" })
       .replace(/^./, (c) => c.toUpperCase()) });
 
-    // Graphiques (température ; précipitations, cumul de l'heure écoulée)
+    // Charts (temperature; precipitation, total of the past hour)
     const panel = $("fc-hours");
     panel.hidden = false;
     const ch = hourlyCharts();
@@ -356,7 +356,7 @@
       ch.temp.draw(); ch.rain.draw();
     }
 
-    // Bandeau des 24 heures
+    // 24-hour strip
     const nowH = Math.floor(Date.now() / 3600000) * 3600;
     $("fh-strip").innerHTML = idx.map((k) => {
       const t = ts(k);
@@ -386,7 +386,7 @@
   }
 
   // ==================================================================
-  // Cartes animées (Leaflet)
+  // Animated maps (Leaflet)
   // ==================================================================
   function loadAsset(tag, attrs) {
     return new Promise((ok) => {
@@ -412,11 +412,11 @@
     return leafletPromise;
   }
 
-  // Fonds de carte (cartes RainViewer et EUMETSAT) ; [LiveJSON] [[basemap]] provider :
-  //   osm         : OpenStreetMap (sans clé ; assombri par filtre CSS en thème sombre)
-  //   esri        : Esri gris clair / gris foncé, noms de lieux au-dessus des images
+  // Base maps (RainViewer and EUMETSAT maps); [LiveJSON] [[basemap]] provider:
+  //   osm         : OpenStreetMap (no key; darkened by a CSS filter in the dark theme)
+  //   esri        : Esri light grey / dark grey, place names above the images
   //   opentopomap : OpenTopoMap (relief)
-  //   carto       : CARTO clair / sombre, clé d'API obligatoire depuis 2026 ([[basemap]] key)
+  //   carto       : CARTO light / dark, API key required since 2026 ([[basemap]] key)
   const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
   function baseLayers(cfg, dark) {
     const b = cfg.basemap || {}, p = String(b.provider || "osm").toLowerCase();
@@ -447,7 +447,7 @@
     const dark = DARK();
     const layers = baseLayers(cfg, dark);
     L.tileLayer(...layers.base).addTo(map);
-    // fond sans version sombre (OpenStreetMap, OpenTopoMap) : assombri en thème sombre
+    // background without a dark version (OpenStreetMap, OpenTopoMap): darkened in the dark theme
     el.classList.toggle("map-dim", !!layers.filter);
     if (layers.labels && labelsOnTop) {
       map.createPane("labels");
@@ -463,7 +463,7 @@
     return map;
   }
 
-  // Lecteur d'animation : bouton lecture/pause, curseur, heure de l'image
+  // Animation player: play/pause button, slider, time of the image
   class Player {
     constructor(root, delay, onShow) {
       this.delay = delay; this.onShow = onShow; this.n = 0; this.i = -1; this.timer = null; this.times = [];
@@ -510,8 +510,8 @@
     }
   }
 
-  // ---------------- Cartes Windy : radar et satellite (iframe officielle embed.windy.com) ----------------
-  // prefix : "radar" ou "sat" (identifiants des éléments de la carte)
+  // ---------------- Windy maps: radar and satellite (official iframe embed.windy.com) ----------------
+  // prefix: "radar" or "sat" (identifiers of the map elements)
   function initWindy(cfg, c, prefix, title) {
     const q = new URLSearchParams({
       lat: cfg.latitude, lon: cfg.longitude, detailLat: cfg.latitude, detailLon: cfg.longitude,
@@ -519,11 +519,11 @@
       overlay: c.overlay, product: c.product,
       menu: "", message: "true", marker: "true", calendar: "now", pressure: "",
       type: "map", location: "coordinates", detail: "",
-      // unités de la carte : celles choisies pour l'affichage (WXU)
+      // units of the map: those chosen for display (WXU)
       metricWind: { kn: "kt" }[ul("wind")] || ul("wind"), metricTemp: ul("temp"), radarRange: "-1",
     });
     const f = document.createElement("iframe");
-    // adresse personnalisée (générateur embed.windy.com) ou construite à partir des réglages
+    // custom address (embed.windy.com generator) or built from the settings
     f.src = /^https:\/\/embed\.windy\.com\//.test(c.windyUrl || "") ? c.windyUrl : "https://embed.windy.com/embed2.html?" + q;
     f.title = title;
     f.loading = "lazy";
@@ -553,7 +553,7 @@
         const j = await (await fetch("https://api.rainviewer.com/public/weather-maps.json", { cache: "no-store" })).json();
         const past = ((j.radar && j.radar.past) || []).slice(-rc.frames);
         layers.forEach((l) => map.removeLayer(l));
-        // tuiles 512 px (zoomOffset -1) : 4 fois moins de requêtes ; niveau 7 max. côté RainViewer
+        // 512 px tiles (zoomOffset -1): 4 times fewer requests; level 7 max. on the RainViewer side
         layers = past.map((f) => L.tileLayer(`${j.host}${f.path}/512/{z}/{x}/{y}/2/1_1.png`, {
           tileSize: 512, zoomOffset: -1, maxNativeZoom: 8, maxZoom: 10, opacity: 0, zIndex: 5,
           attribution: '<a href="https://www.rainviewer.com/">RainViewer</a>',
@@ -569,7 +569,7 @@
     setInterval(refresh, 10 * 60 * 1000);
   }
 
-  // ---------------- Satellite EUMETSAT (WMS) ----------------
+  // ---------------- EUMETSAT satellite (WMS) ----------------
   async function initSatellite(cfg) {
     const sc = cfg.satellite;
     const map = baseMap($("sat-map"), cfg, sc.zoom, true);
@@ -629,7 +629,7 @@
     setInterval(build, sc.step * 60 * 1000);
   }
 
-  // Initialisation paresseuse : les cartes ne se chargent qu'une fois visibles
+  // Lazy initialisation: the maps only load once visible
   function whenVisible(el, fn) {
     if (!("IntersectionObserver" in window)) return fn();
     const io = new IntersectionObserver((entries) => {
@@ -644,7 +644,7 @@
     if (cfg.latitude === null || cfg.latitude === undefined) { cfg.latitude = DEFAULTS.latitude; cfg.longitude = DEFAULTS.longitude; }
 
     $("fh-close").addEventListener("click", closeDay);
-    // choix d'un jour : détail heure par heure (écouteur unique, jours redessinés à chaque lecture)
+    // choice of a day: hour-by-hour detail (single listener, days redrawn at each read)
     $("forecast").addEventListener("click", (e) => {
       const b = e.target.closest(".fc-day");
       if (!b) return;
@@ -653,11 +653,11 @@
     });
     if (cfg.forecast.enable) {
       loadForecast(cfg);
-      // relecture régulière ; les caches évitent tout appel superflu à Open-Meteo
+      // regular reloading; the caches avoid any unnecessary call to Open-Meteo
       setInterval(() => loadForecast(cfg), Math.min(Math.max(60, +cfg.forecast.cache || 3600), 900) * 1000);
     } else $("fc-card").closest("section").hidden = true;
 
-    // cadre « Radar et satellite » masqué si les deux cartes sont désactivées
+    // "Radar and satellite" frame hidden if both maps are disabled
     if (!cfg.radar.enable && !cfg.satellite.enable) $("radar-card").closest("section").hidden = true;
     const maps = [];
     if (!cfg.radar.enable) $("radar-card").hidden = true;

@@ -1,25 +1,21 @@
 <!doctype html>
 <!--
-  weewx-live — page « À propos » (exemple à adapter)
+  weewx-live — "About" page (example to adapt)
 
-  Cette page est un EXEMPLE : remplacez les textes par la description de votre station et
-  de votre site. Elle s'affiche par le menu « À propos » quand [LiveJSON] [[about]]
-  enable = true (skin.conf ou weewx.conf).
+  This page is an EXAMPLE: replace the texts with the description of your station and
+  of your site. It is shown by the "About" menu when [LiveJSON] [[about]]
+  enable = true (skin.conf or weewx.conf).
 
-  - Le menu, le nom de la station, le logo et le pied de page commun sont ajoutés par nav.js,
-    comme sur les autres pages.
-  - Deux versions du texte : <section data-lang="fr"> et <section data-lang="en">. La page
-    affiche celle de la langue du site (option lang), sinon la première. Vous pouvez en
-    supprimer une, ou en ajouter d'autres (data-lang="de", "it"…).
-  - Les éléments data-cfg="…" sont remplis d'après la configuration du site :
+  - The menu, the station name, the logo and the common footer are added by nav.js,
+    as on the other pages.
+  - Two versions of the text: <section data-lang="fr"> and <section data-lang="en">. The page
+    shows the one in the site language (lang option), otherwise the first one. You can
+    delete one, or add others (data-lang="de", "it"…).
+  - The data-cfg="…" elements are filled from the site configuration:
     stationName, hardware, latitude, longitude.
-  - ATTENTION : une réinstallation de l'extension remplace ce fichier (comme skin.conf).
-    Gardez une copie de votre version, ou enregistrez-la sous un autre nom et indiquez-le
-    dans [[about]] page = … (voir docs/manual.fr.md).
-
-  weewx-live — "About" page (example to adapt): replace the texts with the description of your
-  station and site. Shown by the "About" menu when [LiveJSON] [[about]] enable = true.
-  Reinstalling the extension replaces this file: keep a copy of your version.
+  - WARNING: reinstalling the extension replaces this file (like skin.conf).
+    Keep a copy of your version, or save it under another name and set it
+    in [[about]] page = … (see docs/manual.md).
 -->
 <html lang="fr">
 <head>
@@ -61,7 +57,7 @@
 
     <div class="about">
 
-      <!-- ======================= Français ======================= -->
+      <!-- ======================= French ======================= -->
       <section data-lang="fr">
         <article class="card">
           <header><h2>La station</h2></header>
@@ -130,8 +126,8 @@
   <script src="wxtime.js"></script>
   <script src="nav.js"></script>
   <script>
-    // version du texte dans la langue du site (sinon la première), titre de la page et
-    // champs data-cfg remplis d'après la configuration (config.json)
+    // version of the text in the site language (otherwise the first one), page title and
+    // data-cfg fields filled from the configuration (config.json)
     (function () {
       var lang = (window.WXL && WXL.lang) || "fr";
       var parts = document.querySelectorAll(".about [data-lang]");

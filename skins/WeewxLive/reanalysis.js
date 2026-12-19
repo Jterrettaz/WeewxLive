@@ -1,16 +1,16 @@
-/* weewx-live — page « Analyse climatique » (reanalysis.html, menu « Climatologie »).
- * Données : data/reanalysis.json, calculé par weewx (livejson.reanalysis_data) à partir des
- * valeurs journalières de l'API historique d'Open-Meteo (réanalyse ERA5 depuis 1940) :
- *   - indicateurs : pluie et température moyenne du mois en cours (du 1er au dernier jour
- *     disponible) et depuis le 1er janvier, écart à la normale, rang parmi toutes les années ;
- *   - cumul de pluie et température moyenne journalière de l'année, comparés à la normale,
- *     à la plage minimum – maximum de toutes les années et aux années extrêmes ; pluie et
- *     température par mois ; anomalie thermique annuelle ;
- *   - classements : mois en cours et « à ce jour » (1er janvier -> même jour), les plus secs,
- *     pluvieux, chauds et froids (10 premiers, puis le rang de l'année en cours).
- * Valeurs métriques, affichées dans les unités choisies par le visiteur (WXU, nav.js) ;
- * textes : [Texts] [[Reanalysis]] des fichiers de langue (i18n.js).
- * Repris de weewx-meteosciez (page « Analyse climatique », source Open-Meteo). */
+/* weewx-live — "Climate analysis" page (reanalysis.html, "Climatology" menu).
+ * Data: data/reanalysis.json, computed by weewx (livejson.reanalysis_data) from the
+ * daily values of the Open-Meteo historical API (ERA5 reanalysis since 1940):
+ *   - indicators: rain and mean temperature of the current month (from the 1st to the last
+ *     available day) and since 1 January, departure from normal, rank among all years;
+ *   - rain total and daily mean temperature of the year, compared with the normal,
+ *     with the minimum – maximum range of all years and with the extreme years; rain and
+ *     temperature per month; yearly temperature anomaly;
+ *   - rankings: current month and "year to date" (1 January -> same day), the driest,
+ *     wettest, warmest and coldest (top 10, then the rank of the current year).
+ * Metric values, shown in the units chosen by the visitor (WXU, nav.js);
+ * texts: [Texts] [[Reanalysis]] of the language files (i18n.js).
+ * Taken from weewx-meteosciez ("Climate analysis" page, Open-Meteo source). */
 (function () {
   "use strict";
 
@@ -24,19 +24,19 @@
   const num = (v, d) => v.toLocaleString(WXL.locale, { minimumFractionDigits: d, maximumFractionDigits: d });
   const month = (m) => WXL.months[m - 1];
   const uv = (g, v, d) => (isNum(v) ? `${WXU.fmt(g, v, d)} ${WXU.get(g)}` : "—");
-  // écart de température (sans décalage °C -> °F), signé
+  // temperature difference (without °C -> °F offset), signed
   const dT = (v, d = 1) => (isNum(v) ? `${v >= 0 ? "+" : "−"}${num(Math.abs(WXU.delta("temp", v)), d)} ${WXU.get("temp")}` : "—");
-  // rang : 1er, 2e… (règles ordinales de la langue : rank_one, rank_two, rank_few, rank_other)
+  // rank: 1st, 2nd… (ordinal rules of the language: rank_one, rank_two, rank_few, rank_other)
   const ORD = (() => { try { return new Intl.PluralRules(WXL.locale, { type: "ordinal" }); } catch (e) { return null; } })();
   const ord = (n) => {
     const k = "rank_" + (ORD ? ORD.select(n) : "other"), s = tr(k);
     return WXL.fill(s === k ? tr("rank_other") : s, { n });
   };
   const mean = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : null);
-  // « 1er novembre », « 16 novembre » (i18n.js)
+  // "1 November", "16 November" (i18n.js)
   const dm = (d, m) => WXL.dayMonth(d, month(m));
-  // période du 1er du mois m1 au jour d2 du mois m2 : « du 1er au 16 novembre » (même mois),
-  // « du 1er janvier au 16 novembre »
+  // period from the 1st of month m1 to day d2 of month m2: "1 to 16 November" (same month),
+  // "1 January to 16 November"
   const fromTo = (m1, d2, m2) => (m1 === m2 && d2 === 1 ? tr("from {start}", { start: dm(1, m1) })
     : m1 === m2 ? tr("from {start} to {end} {month}", { start: WXL.dayMonth(1, "").trim(), end: d2, month: month(m2) })
       : tr("from {start} to {end}", { start: dm(1, m1), end: dm(d2, m2) }));
@@ -45,7 +45,7 @@
   const charts = [];
 
   // ------------------------------------------------------------------
-  // Classements : [{ y, v }] triés ; rang de l'année en cours
+  // Rankings: sorted [{ y, v }]; rank of the current year
   // ------------------------------------------------------------------
   function ranking(vals, asc) {
     const rows = D.years.map((y, i) => ({ y, v: vals[i] })).filter((r) => isNum(r.v));
@@ -53,7 +53,7 @@
     const rank = rows.findIndex((r) => r.y === D.year) + 1;
     return { rows, rank, n: rows.length };
   }
-  // normale d'une fenêtre : moyenne des années de la période de référence
+  // normal of a window: mean of the years of the reference period
   function normalOf(vals) {
     const [a, b] = D.normal || [0, 0];
     return mean(D.years.map((y, i) => (y >= a && y <= b && y !== D.year ? vals[i] : null)).filter(isNum));
@@ -62,7 +62,7 @@
   const NORM = () => D.normal.join("–");
 
   // ------------------------------------------------------------------
-  // Indicateurs
+  // Indicators
   // ------------------------------------------------------------------
   function kpis() {
     const pr = cur(D.period.rain), pn = normalOf(D.period.rain);
@@ -74,11 +74,11 @@
     const coldP = isNum(pt) && isNum(ptn) && pt < ptn, coldY = isNum(yt) && isNum(ytn) && yt < ytn;
     const tP = ranking(D.period.temp, coldP), tY = ranking(D.ytd.temp, coldY);
     const pct = (a, b) => (isNum(a) && b > 0 ? Math.round((a / b) * 100) : null);
-    // normale comparée à la même période (du 1er au jour J) ; normale du mois entier en plus
+    // normal compared over the same period (1st to day D); normal of the whole month as well
     const full = (D.monthly || {}).normal_rain ? D.monthly.normal_rain[D.month - 1] : null;
     const fullT = (D.monthly || {}).normal_temp ? D.monthly.normal_temp[D.month - 1] : null;
     const per = fromTo(D.month, D.day, D.month), ytd = fromTo(1, D.day, D.month);
-    // rang 1 à 3 : valeur remarquable (carte mise en évidence)
+    // rank 1 to 3: remarkable value (card highlighted)
     const card = (label, big, sub, hot) => `<div class="ra-kpi${hot ? " ra-hot" : ""}"><div class="ra-k">${esc(label)}</div><div class="ra-v">${big}</div><div class="ra-s">${sub}</div></div>`;
     const rkText = (r, key) => (r.rank ? tr(key, { rank: ord(r.rank) }) : "—");
     const outOf = (r) => esc(tr("out of {n} years", { n: r.n }));
@@ -98,16 +98,16 @@
   }
 
   // ------------------------------------------------------------------
-  // Graphiques (axe du temps : année en cours, 365 jours)
+  // Charts (time axis: current year, 365 days)
   // ------------------------------------------------------------------
   const dayT = (k) => { const d = new Date(Date.UTC(2001, 0, 1 + k)); return WXT.mk(D.year, d.getUTCMonth() + 1, d.getUTCDate(), 12); };
   const line = (arr) => (arr || []).map((v, k) => [dayT(k), isNum(v) ? v : null]);
-  // trait de légende : plein, tirets (dash), pointillés (dot) ou pâle (pale), couleur de la série
+  // legend line: solid, dashed (dash), dotted (dot) or pale (pale), colour of the series
   const legend = (id, items) => `<ul class="legend" id="${id}">${items.map(([c, t, cls], i) => `<li data-s="${i}">${cls
     ? `<i class="ra-${cls}" style="color:${c}"></i>` : `<i style="background:${c}"></i>`}${esc(t)}</li>`).join("")}</ul>`;
   const chartBlock = (id, title, leg, half) => `<section class="card ra-chart${half ? " ra-half" : ""}"><h3 class="ra-h">${esc(title)}</h3>
       <div class="chart ra-c" id="${id}"></div>${leg}</section>`;
-  // mois en cours incomplet (barre plus pâle sur les graphiques par mois)
+  // incomplete current month (paler bar on the monthly charts)
   const partialMonth = () => D.day < new Date(Date.UTC(D.year, D.month, 0)).getUTCDate();
   const curMonthLabel = () => tr("{month} {year} (provisional, {period})", { month: month(D.month), year: D.year, period: fromTo(D.month, D.day, D.month) });
 
@@ -119,12 +119,12 @@
     const E = D.extremes || {}, dl = D.daily;
     const mk = (id, opts) => { const c = new MiniChart($(id), Object.assign({}, base, opts)); c.draw(); charts.push(c); return c; };
     const ser = (label, color, data, o) => Object.assign({ type: "line", label, color, data, width: 1.6 }, o);
-    // plage minimum – maximum de toutes les années (fond gris)
+    // minimum – maximum range of all years (grey background)
     const RY = D.range_years;
     const range = (lo, hi) => (RY && lo && hi ? [{ type: "band", label: tr("Range {years}", { years: RY.join("–") }), color: "--text-3", alpha: 0.16,
       data: lo.map((v, k) => [dayT(k), isNum(v) ? v : null, isNum(hi[k]) ? hi[k] : null]) }] : []);
     const normal = tr("Normal {years}", { years: NORM() });
-    // cumul de pluie
+    // rain total
     const c1 = mk("ra-cum", { unit: "mm", decimals: 1, floor: 0, series: [
       ...range(dl.min_cum, dl.max_cum),
       ser(normal, "--text-2", line(dl.normal_cum), { dash: [6, 4] }),
@@ -133,7 +133,7 @@
       ...(E.wet ? [ser(tr("Wettest year ({year})", { year: E.wet.year }), "--text-3", line(E.wet.cum), { dash: [2, 3], alpha: 0.85 })] : []),
     ] });
     MiniChart.linkLegend($("ra-leg-cum"), c1);
-    // température moyenne journalière
+    // daily mean temperature
     const c2 = mk("ra-temp", { unit: "°C", decimals: 1, series: [
       ...range(dl.min_t, dl.max_t),
       ser(normal, "--text-2", line(dl.normal_t), { dash: [6, 4] }),
@@ -142,10 +142,10 @@
       ...(E.warm ? [ser(tr("Warmest year ({year})", { year: E.warm.year }), "--sun", line(E.warm.t), { dash: [2, 3], alpha: 0.8, width: 1.2 })] : []),
     ] });
     MiniChart.linkLegend($("ra-leg-temp"), c2);
-    // par mois : normale (barre de gauche) et année en cours (barre de droite)
+    // per month: normal (left bar) and current year (right bar)
     const mb = (arr, half) => (arr || []).map((v, i) => (isNum(v) ? [WXT.mk(D.year, i + 1, half ? 16 : 3), v, WXT.mk(D.year, i + 1, half ? 28 : 15)] : null)).filter(Boolean);
-    // mois en cours (du 1er au jour J, provisoire) : barre à part, plus pâle, à ne pas
-    // confondre avec un mois complet face à la normale du mois entier
+    // current month (1st to day D, provisional): separate, paler bar, not to be
+    // mistaken for a complete month against the normal of the whole month
     const cm = D.month - 1, partial = partialMonth();
     const done = (arr) => (arr || []).map((v, i) => (partial && i === cm ? null : v));
     const now = (arr) => (arr || []).map((v, i) => (partial && i === cm ? v : null));
@@ -156,8 +156,8 @@
       ...(partial ? [{ type: "bar", label: curMonthLabel(), color: "--rain", alpha: 0.45, data: mb(now(D.monthly.rain), true) }] : []),
     ] })); c3.draw(); charts.push(c3);
     MiniChart.linkLegend($("ra-leg-mrain"), c3);
-    // barres de température depuis 0 °C (32 °F ; base dans l'unité affichée) : un mois à
-    // moyenne négative descend sous la ligne (sans base, il ne serait pas dessiné)
+    // temperature bars from 0 °C (32 °F; base in the displayed unit): a month with a
+    // negative mean goes below the line (without a base, it would not be drawn)
     const b0 = WXU.conv("temp", 0);
     const c4 = new MiniChart($("ra-mtemp"), Object.assign({}, mo, { unit: "°C", decimals: 1, series: [
       { type: "bar", label: tr("Normal"), color: "--text-3", base: b0, data: mb(D.monthly.normal_temp, false) },
@@ -168,9 +168,9 @@
     drawAnom();
   }
 
-  // Anomalie thermique annuelle : température moyenne de chaque année moins la moyenne de la
-  // période normale ; année en cours (provisoire) : du 1er janvier au dernier jour, comparée
-  // à la normale de la même période. Positive en rouge, négative en bleu.
+  // Yearly temperature anomaly: mean temperature of each year minus the mean of the
+  // normal period; current year (provisional): from 1 January to the last day, compared
+  // with the normal of the same period. Positive in red, negative in blue.
   function anomBlock() {
     const a = D.annual;
     if (!a || !isNum(a.normal) || !(a.years || []).length) return "";
@@ -189,8 +189,8 @@
     const a = D.annual, el = $("ra-anom");
     if (!el || !a) return;
     const c = a.current, y0 = a.years[0], y1 = c ? c.year : a.years[a.years.length - 1];
-    // écarts convertis ici sans décalage (WXU.delta : +1 °C -> +1,8 °F), sans conversion par
-    // MiniChart (ugroup null), qui ajouterait le décalage °C -> °F
+    // differences converted here without offset (WXU.delta: +1 °C -> +1.8 °F), without conversion by
+    // MiniChart (ugroup null), which would add the °C -> °F offset
     const bar = (y, v) => [WXT.mk(y, 1, 1), Math.round(WXU.delta("temp", v) * 100) / 100, WXT.mk(y + 1, 1, 1)];
     const an = a.years.map((y, i) => bar(y, a.temp[i] - a.normal));
     const ticks = [];
@@ -209,7 +209,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Tableaux de classement
+  // Ranking tables
   // ------------------------------------------------------------------
   function table(title, head, vals, asc, g) {
     const r = ranking(vals, asc);
@@ -225,17 +225,17 @@
   }
 
   function build() {
-    const model = String(D.model || "era5").toUpperCase().replace(/_/g, " ");
+    const model = D.model_label || String(D.model || "era5").toUpperCase().replace(/_/g, " ");
     const lastTxt = WXT.fmt(WXT.iso(D.last), { day: "numeric", month: "long", year: "numeric" });
     const when = isNum(D.fetched) ? tr(" · downloaded on {when}", { when: WXT.fmt(D.fetched, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) }) : "";
     $("ra-sub").textContent = tr("{model} reanalysis {first}–{year} · normals {normal} · data up to {date}",
       { model, first: D.first, year: D.year, normal: NORM(), date: lastTxt }) + when;
-    // légende de la plage minimum – maximum
+    // legend of the minimum – maximum range
     const rangeLeg = (lo) => (D.range_years && lo ? [["var(--text-3)", tr("Range {years} (minimum – maximum)", { years: D.range_years.join("–") })]] : []);
-    // légende du mois en cours (barre plus pâle), sauf le dernier jour du mois
+    // legend of the current month (paler bar), except on the last day of the month
     const curLeg = (c) => (partialMonth() ? [[c, curMonthLabel(), "pale"]] : []);
     const normal = tr("Normal {years}", { years: NORM() });
-    // classements : « 1–16 novembre » (mois en cours), « 1 janv. → 16 nov. » (depuis le 1er janvier)
+    // rankings: "1–16 November" (current month), "1 Jan → 16 Nov" (since 1 January)
     const span = D.day === 1 ? dm(1, D.month) : tr("{first}–{last} {month}", { first: 1, last: D.day, month: month(D.month) });
     const short = (m, d) => WXT.fmt(WXT.mk(D.year, m, d, 12), { day: "numeric", month: "short" });
     const ytdHead = `${short(1, 1)} → ${short(D.month, D.day)}`;
@@ -295,7 +295,7 @@
     if ($("gen") && D.version) $("gen").textContent = " · " + tc("computed by weewx-live {version}", { version: D.version });
     build();
   }
-  // changement de thème du système : graphiques redessinés
+  // system theme change: charts redrawn
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (D) build(); });
   load();
   setInterval(load, 60 * 60 * 1000);

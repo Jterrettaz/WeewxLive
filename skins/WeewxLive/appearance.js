@@ -1,9 +1,9 @@
-/* weewx-live — page « Réglages → Apparence » : mode (automatique / clair / sombre) et thème de
- * couleurs choisis par le visiteur, valables pour toutes les pages (WXS, theme.js ;
- * localStorage). Par défaut : réglages du site (skin.conf [LiveJSON] [[appearance]]).
- * Aperçu : la case de chaque thème est dans les couleurs de ce thème (fond, texte, bordure),
- * dans le mode affiché (attributs data-palette / data-theme, couleurs de theme.css). Noms
- * des thèmes : [Texts] [[Themes]] des fichiers de langue. */
+/* weewx-live — "Settings → Appearance" page: mode (automatic / light / dark) and colour
+ * theme chosen by the visitor, valid for all pages (WXS, theme.js; localStorage). By
+ * default: settings of the site (skin.conf [LiveJSON] [[appearance]]).
+ * Preview: the box of each theme is in the colours of that theme (background, text, border),
+ * in the displayed mode (data-palette / data-theme attributes, colours of theme.css). Theme
+ * names: [Texts] [[Themes]] of the language files. */
 (function () {
   "use strict";
 
@@ -15,7 +15,7 @@
     light: [ta("Light"), ta("always")],
     dark: [ta("Dark"), ta("always")],
   };
-  // mode affiché : choisi, sinon réglage de l'appareil
+  // displayed mode: chosen, otherwise setting of the device
   const DARK_MQ = matchMedia("(prefers-color-scheme: dark)");
   const shownMode = () => (WXS.mode() === "auto" ? (DARK_MQ.matches ? "dark" : "light") : WXS.mode());
 
@@ -43,7 +43,7 @@
     const k = e.target.name === "ap-mode" ? "mode" : e.target.name === "ap-theme" ? "theme" : null;
     if (!k) return;
     WXS.set(k, e.target.value);
-    if (k === "mode") rerender();            // cases des thèmes dans le nouveau mode
+    if (k === "mode") rerender();            // theme boxes in the new mode
     $("ap-reset").disabled = !WXS.userChoice("mode") && !WXS.userChoice("theme");
     $("ap-live").textContent = k === "mode"
       ? ta("Mode: {name} (saved)", { name: MODE[WXS.mode()][0] })
@@ -56,14 +56,14 @@
     const c = $("ap-root").querySelector("input:checked");
     if (c) c.focus();
   });
-  // nouveau rendu en gardant le focus sur le choix en cours
+  // new rendering keeping the focus on the current choice
   function rerender() {
     const f = document.activeElement && document.activeElement.name;
     render();
     const c = f && $("ap-root").querySelector(`input[name="${f}"]:checked`);
     if (c) c.focus();
   }
-  // choix fait dans un autre onglet ; mode automatique : réglage de l'appareil changé
+  // choice made in another tab; automatic mode: device setting changed
   window.addEventListener("storage", rerender);
   DARK_MQ.addEventListener("change", rerender);
 

@@ -1,14 +1,14 @@
-/* weewx-live — page « Réglages → Unités » : choix des unités d'affichage par le visiteur,
- * une unité par grandeur, valable pour toutes les pages (WXU, nav.js ; localStorage). Unité
- * par défaut : celle du site (skin.conf [LiveJSON] [[units]]). */
+/* weewx-live — "Settings → Units" page: choice of the display units by the visitor,
+ * one unit per quantity, valid for all pages (WXU, nav.js; localStorage). Default
+ * unit: that of the site (skin.conf [LiveJSON] [[units]]). */
 (function () {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  // valeur d'exemple de chaque grandeur (unité métrique) et ses décimales
+  // example value of each quantity (metric unit) and its decimals
   const SAMPLE = { temp: [20, 1], wind: [25, 0], rain: [12.4, 1], rainRate: [8.2, 1], press: [1013.2, 1], alt: [1500, 0], snow: [15, 0] };
-  // textes de la langue choisie (i18n.js) : noms des unités ([[Units]], clés anglaises)
+  // texts of the chosen language (i18n.js): unit names ([[Units]], English keys)
   const tu = WXL.ctx("Units");
   const NAMES = { "°C": "degrees Celsius", "°F": "degrees Fahrenheit", "km/h": "kilometres per hour",
     "m/s": "metres per second", "mph": "miles per hour", "kn": "knots", "mm": "millimetres",

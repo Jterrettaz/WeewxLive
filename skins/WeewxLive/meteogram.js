@@ -1,14 +1,14 @@
-/* weewx-live — page « Météogramme » (meteogram.html).
- * Données : data/meteogram.json, produit par weewx (livejson.meteogram_data) à partir de
- * l'API de prévision d'Open-Meteo pour chaque modèle de [LiveJSON] [[meteogram]] models
- * (liste déroulante de la page, choix mémorisé par le navigateur) : valeurs horaires au sol
- * et, pour chaque niveau de pression, altitude géopotentielle, température, nébulosité et vent.
- * Panneaux (axe du temps commun, réticule et infobulle partagés) :
- *   pictogrammes du temps · température à 2 m (min. / max. de chaque jour) ·
- *   couverture nuageuse selon l'altitude · précipitations horaires (dont averses) et cumul
- *   · neige · température et vent en altitude (isotherme 0 °C) · vent moyen et rafales au sol.
- * Les coupes en altitude sont interpolées entre les niveaux de pression (et la valeur au
- * sol), puis dessinées pixel par pixel ; les isothermes par « marching squares ». */
+/* weewx-live — "Meteogram" page (meteogram.html).
+ * Data: data/meteogram.json, produced by weewx (livejson.meteogram_data) from the
+ * Open-Meteo forecast API for each model of [LiveJSON] [[meteogram]] models
+ * (drop-down list of the page, choice remembered by the browser): hourly values at ground
+ * level and, for each pressure level, geopotential height, temperature, cloud cover and wind.
+ * Panels (common time axis, shared crosshair and tooltip):
+ *   weather symbols · 2 m temperature (min. / max. of each day) ·
+ *   cloud cover by altitude · hourly precipitation (including showers) and total
+ *   · snow · temperature and wind aloft (0 °C isotherm) · mean wind and gusts at ground level.
+ * The cross-sections are interpolated between the pressure levels (and the ground
+ * value), then drawn pixel by pixel; the isotherms with "marching squares". */
 (function () {
   "use strict";
 
@@ -18,35 +18,35 @@
 
   const isNum = (v) => v !== null && v !== undefined && !isNaN(v);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  // textes de la langue choisie (i18n.js) ; « tg » : HTML échappé
+  // texts of the chosen language (i18n.js); "tg": escaped HTML
   const tg = WXL.ctx("Meteogram"), tc = WXL.ctx("Common");
   const th = (k, v) => esc(tg(k, v));
   const fmt = (v, d = 1) => (isNum(v) ? Number(v).toLocaleString(WXL.locale, { minimumFractionDigits: d, maximumFractionDigits: d }) : "—");
-  // unités d'affichage (WXU, nav.js) : données métriques, conversion à l'affichage seulement
+  // display units (WXU, nav.js): metric data, conversion for display only
   const ufmt = (g, v, d) => (isNum(v) ? WXU.fmt(g, v, d) : "—");
   const uval = (g, v, d) => (isNum(v) ? `${WXU.fmt(g, v, d)} ${WXU.get(g)}` : "—");
-  const ZERO_T = () => `${WXU.fmt("temp", 0, 0)} ${WXU.get("temp")}`;   // « 0 °C » dans l'unité choisie
-  // décimales d'une graduation selon son pas
+  const ZERO_T = () => `${WXU.fmt("temp", 0, 0)} ${WXU.get("temp")}`;   // "0 °C" in the chosen unit
+  // decimals of a gridline according to its step
   const stepDec = (step) => (step >= 1 ? 0 : step >= 0.1 ? 1 : 2);
   const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const dirName = (d) => (isNum(d) ? WXL.dir(d) : "");
   const dark = () => (window.TempScale ? TempScale.darkMode() : matchMedia("(prefers-color-scheme: dark)").matches);
-  const L = 50, R = 44, TOP = 8, BOT = 20;      // marges des graphiques (px ; à droite : axe du cumul de pluie)
+  const L = 50, R = 44, TOP = 8, BOT = 20;      // chart margins (px; on the right: axis of the rain total)
 
-  let ALL = null, D = null, S = null, N = 0, T0 = 0;   // ALL : fichier ; D : modèle affiché
+  let ALL = null, D = null, S = null, N = 0, T0 = 0;   // ALL: file; D: displayed model
   const store = {
     get() { try { return localStorage.getItem("weewx-mg-model"); } catch (e) { return null; } },
-    set(v) { try { localStorage.setItem("weewx-mg-model", v); } catch (e) { /* stockage indisponible */ } },
+    set(v) { try { localStorage.setItem("weewx-mg-model", v); } catch (e) { /* storage unavailable */ } },
   };
   const panels = [];
-  // éléments masqués par le visiteur (clic sur la légende, jusqu'au rechargement de la
-  // page) : identifiant du panneau -> clés (pr, sh, cum, gu, ws…)
+  // items hidden by the visitor (click on the legend, until the page is
+  // reloaded): panel identifier -> keys (pr, sh, cum, gu, ws…)
   const OFF = {};
   const shown = (p, k) => !(OFF[p.el.id] && OFF[p.el.id].has(k));
-  let hover = null, raf = 0;                     // hover : { i, panel, y, cx, cy }
+  let hover = null, raf = 0;                     // hover: { i, panel, y, cx, cy }
 
   // ------------------------------------------------------------------
-  // Échelles de couleur
+  // Colour scales
   // ------------------------------------------------------------------
   const hex = (c) => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   function ramp(stops, v) {
@@ -56,15 +56,15 @@
     const [v0, c0] = stops[i], [v1, c1] = stops[i + 1], f = (v - v0) / (v1 - v0);
     return c0.map((x, k) => x + (c1[k] - x) * f);
   }
-  // température en altitude : bleus sous 0 °C, du jaune pâle au rouge au-dessus (pivot 0 °C)
+  // temperature aloft: blues below 0 °C, from pale yellow to red above (pivot 0 °C)
   const T_STOPS = [[-40, "#24125e"], [-28, "#3a2fa3"], [-16, "#2f63c9"], [-8, "#4f97e3"], [-2, "#a9d3f2"],
     [0, "#e9f1f4"], [2, "#f7ecb8"], [8, "#f5cc63"], [14, "#f19a3e"], [22, "#df5a2c"], [30, "#a51d22"]].map(([v, c]) => [v, hex(c)]);
 
   // ------------------------------------------------------------------
-  // Profils verticaux (interpolation entre niveaux de pression)
+  // Vertical profiles (interpolation between pressure levels)
   // ------------------------------------------------------------------
   const elev = () => (isNum(D.elevation) ? D.elevation : 0);
-  // points d'une heure : sol (2 m / 10 m) puis niveaux au-dessus du sol, triés par altitude
+  // points of an hour: ground (2 m / 10 m) then levels above the ground, sorted by altitude
   function column(i) {
     const s = D.surface, pts = [];
     const uv = (ws, wd) => (isNum(ws) && isNum(wd) ? [-ws * Math.sin(wd * Math.PI / 180), -ws * Math.cos(wd * Math.PI / 180)] : [null, null]);
@@ -86,9 +86,9 @@
     for (let j = 1; j < p.length; j++) {
       if (z <= p[j].z) { const a = p[j - 1], b = p[j], f = (z - a.z) / (b.z - a.z); return a[k] + f * (b[k] - a[k]); }
     }
-    return null;                                 // au-dessus du dernier niveau
+    return null;                                 // above the last level
   }
-  // grille [ligne d'altitude][heure] pour une liste de variables
+  // grid [altitude row][hour] for a list of variables
   function grid(keys, top, rows) {
     const z0 = elev(), zs = [];
     for (let r = 0; r < rows; r++) zs.push(z0 + (top - z0) * r / (rows - 1));
@@ -100,7 +100,7 @@
     }
     return { zs, g: out };
   }
-  // valeur bilinéaire (r, c fractionnaires) d'une grille
+  // bilinear value (fractional r, c) of a grid
   function bilin(G, r, c) {
     const r0 = Math.floor(r), c0 = Math.floor(c), r1 = Math.min(r0 + 1, G.length - 1), c1 = Math.min(c0 + 1, G[0].length - 1);
     const fr = r - r0, fc = c - c0;
@@ -110,7 +110,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Panneaux (canvas) : fond mis en cache, réticule redessiné au survol
+  // Panels (canvas): cached background, crosshair redrawn on hover
   // ------------------------------------------------------------------
   class Panel {
     constructor(el, o) {
@@ -124,7 +124,7 @@
         const x = p.clientX - r.left, y = p.clientY - r.top;
         const i = Math.round(((x - L) / this.pw) * (N - 1));
         hover = i >= 0 && i < N ? { i, panel: this, y, cx: p.clientX, cy: p.clientY } : null;
-        // un seul dessin par image (requestAnimationFrame)
+        // a single drawing per frame (requestAnimationFrame)
         if (!raf) raf = requestAnimationFrame(() => { raf = 0; redrawAll(); showTip(); });
       };
       this.canvas.addEventListener("mousemove", move);
@@ -147,7 +147,7 @@
       b.font = "11px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
       this.o.draw(b, this);
       timeAxis(b, this);
-      this.cross = css("--text");                // couleur du réticule (lue une fois par rendu)
+      this.cross = css("--text");                // crosshair colour (read once per rendering)
       this.overlay();
     }
     overlay() {
@@ -168,12 +168,12 @@
   }
   function redrawAll() { panels.forEach((p) => p.overlay()); }
 
-  // axe du temps : minuit (trait plein, nom du jour), toutes les 6 h (tirets)
+  // time axis: midnight (solid line, day name), every 6 h (dashes)
   function timeAxis(ctx, p) {
     const muted = css("--text-3"), grid = css("--grid"), text = css("--text-2");
     ctx.textBaseline = "top"; ctx.textAlign = "center";
     for (let i = 0; i < N; i++) {
-      const t = T0 + i * 3600, hh = WXT.parts(t).h;    // heure de la station (WXT, nav.js)
+      const t = T0 + i * 3600, hh = WXT.parts(t).h;    // station time (WXT, nav.js)
       if (hh % 6) continue;
       const x = Math.round(p.X(i)) + 0.5;
       ctx.strokeStyle = hh === 0 ? muted : grid; ctx.lineWidth = 1;
@@ -193,8 +193,8 @@
     const raw = range / Math.max(1, target), pw = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / pw;
     return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * pw;
   }
-  // axe Y (valeurs métriques) : graduations rondes dans l'unité affichée (opts.g : grandeur
-  // WXU) ; renvoie Y(v) pour une valeur métrique
+  // Y axis (metric values): round gridlines in the displayed unit (opts.g: WXU
+  // quantity); returns Y(v) for a metric value
   function yAxis(ctx, p, lo, hi, opts = {}) {
     const cv = (v) => (opts.g ? WXU.conv(opts.g, v) : v);
     lo = cv(lo); hi = cv(hi);
@@ -214,7 +214,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Dessins des panneaux
+  // Drawing of the panels
   // ------------------------------------------------------------------
   function drawTemp(ctx, p) {
     const t = S.temperature_2m;
@@ -227,7 +227,7 @@
       ctx.strokeStyle = window.TempScale ? TempScale.lineColor((t[i - 1] + t[i]) / 2) : css("--temp");
       ctx.beginPath(); ctx.moveTo(p.X(i - 1), Y(t[i - 1])); ctx.lineTo(p.X(i), Y(t[i])); ctx.stroke();
     }
-    // min. et max. de chaque jour (journée complète ou partielle affichée)
+    // min. and max. of each day (full or partial day shown)
     ctx.font = "600 12px system-ui, sans-serif"; ctx.textAlign = "center";
     const days = {};
     for (let i = 0; i < N; i++) {
@@ -239,7 +239,7 @@
     }
     for (const d of Object.values(days)) {
       for (const [i, up] of [[d.max, true], [d.min, false]]) {
-        if (i === 0 || i === N - 1) continue;           // extrémité de la prévision : pas un extrême
+        if (i === 0 || i === N - 1) continue;           // end of the forecast: not an extreme
         ctx.fillStyle = window.TempScale ? TempScale.textColor(Math.round(t[i] * 10) / 10) : css("--text");
         ctx.textBaseline = up ? "bottom" : "top";
         const y = Y(t[i]) + (up ? -5 : 5);
@@ -248,7 +248,7 @@
     }
   }
 
-  // coupe verticale dessinée pixel par pixel ; pix(r, c) -> [r, g, b, a] ou null
+  // vertical cross-section drawn pixel by pixel; pix(r, c) -> [r, g, b, a] or null
   function raster(ctx, p, rows, pix) {
     const w = Math.max(1, Math.round(p.pw)), h = Math.max(1, Math.round(p.ph));
     const img = ctx.createImageData(w, h);
@@ -268,8 +268,8 @@
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(tmp, L, TOP, p.pw, p.ph);
   }
-  // axe des altitudes : sol (altitude du modèle) puis multiples ronds de « step » (m ; pas
-  // arrondi dans l'unité affichée) ; tirets discrets (pas de quadrillage sur les coupes colorées)
+  // altitude axis: ground (model altitude) then round multiples of "step" (m; step
+  // rounded in the displayed unit); discreet dashes (no grid on the coloured cross-sections)
   function altAxis(ctx, p, top, step) {
     const z0 = elev();
     const Y = (z) => TOP + (1 - (z - z0) / (top - z0)) * p.ph;
@@ -286,12 +286,12 @@
     return { Y };
   }
 
-  // grilles interpolées du modèle affiché (calculées au premier dessin, gardées au redimensionnement)
+  // interpolated grids of the displayed model (computed at the first drawing, kept on resize)
   let CLD = null, TMP = null;
-  // couverture nuageuse : gris d'autant plus opaque que le ciel est couvert (≥ 5 %)
+  // cloud cover: grey, more opaque as the sky is more overcast (≥ 5 %)
   const cloudRGB = () => (dark() ? [205, 205, 200] : [92, 92, 90]);
   function drawClouds(ctx, p) {
-    const top = D.top.clouds || D.top.humidity || 12000;   // sommet du panneau (option top_clouds ; humidity : fichier antérieur à 1.68)
+    const top = D.top.clouds || D.top.humidity || 12000;   // top of the panel (top_clouds option; humidity: file older than 1.68)
     CLD = CLD || grid(["cc"], top, 110);
     const cloud = cloudRGB();
     if (shown(p, "cc")) raster(ctx, p, CLD.zs.length, (r, c) => {
@@ -301,7 +301,7 @@
     });
     const { Y } = altAxis(ctx, p, top, top - elev() > 8000 ? 2000 : 1000);
     p.o.yOf = (y) => elev() + (1 - (y - TOP) / p.ph) * (top - elev());
-    // isotherme 0 °C (altitude du gel) en tirets
+    // 0 °C isotherm (freezing level) dashed
     if (!shown(p, "fz")) return;
     const fz = S.freezing_level_height;
     ctx.strokeStyle = css("--wind"); ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
@@ -315,7 +315,7 @@
     ctx.stroke(); ctx.setLineDash([]);
   }
 
-  // isolignes (marching squares) d'une grille ; seg(x1, y1, x2, y2)
+  // contour lines (marching squares) of a grid; seg(x1, y1, x2, y2)
   function contours(G, level, seg) {
     const R2 = G.length, C = G[0].length;
     const lerp = (a, b) => (level - a) / (b - a);
@@ -350,7 +350,7 @@
     const { Y } = altAxis(ctx, p, top, top - elev() > 6000 ? 2000 : 500);
     p.o.yOf = (y) => elev() + (1 - (y - TOP) / p.ph) * (top - elev());
     const gx = (c) => p.X(c), gy = (r) => Y(TMP.zs[0] + (TMP.zs[rows - 1] - TMP.zs[0]) * r / (rows - 1));
-    // isothermes tous les 2 °C (fines), 0 °C en trait épais
+    // isotherms every 2 °C (thin), 0 °C as a thick line
     ctx.save();
     ctx.beginPath(); ctx.rect(L, TOP, p.pw, p.ph); ctx.clip();
     for (let lv = -40; lv <= 40; lv += 2) {
@@ -361,7 +361,7 @@
       ctx.lineWidth = lv === 0 ? 2.2 : 0.8;
       ctx.stroke();
     }
-    // vecteurs vent : un tous les k pas horaires et tous les 500 m (vers où souffle le vent)
+    // wind vectors: one every k hourly steps and every 500 m (where the wind blows to)
     const k = Math.max(1, Math.ceil(26 / (p.pw / (N - 1))));
     const step = top - elev() > 6000 ? 1000 : 500;
     ctx.strokeStyle = "rgba(15, 15, 15, .78)"; ctx.fillStyle = "rgba(15, 15, 15, .78)"; ctx.lineWidth = 1.2;
@@ -375,9 +375,9 @@
     }
     ctx.restore();
   }
-  // flèche centrée en (x, y), direction (dx, dy) écran, longueur selon la vitesse (km/h)
-  // flèche centrée en (x, y), dans la direction (dx, dy) ; longueur selon la vitesse, ou
-  // fixée par o.len ; o.head : longueur de la pointe (sa demi-largeur en vaut 0,6)
+  // arrow centred on (x, y), screen direction (dx, dy), length according to the speed (km/h)
+  // arrow centred on (x, y), in the direction (dx, dy); length according to the speed, or
+  // set by o.len; o.head: length of the tip (its half width is 0.6 of it)
   function arrow(ctx, x, y, dx, dy, speed, o = {}) {
     if (speed < 0.5) { ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 7); ctx.fill(); return; }
     const len = o.len || Math.min(26, 6 + speed * 0.45), n = Math.hypot(dx, dy), ux = dx / n, uy = dy / n;
@@ -401,7 +401,7 @@
       ctx.fill();
     });
   }
-  // cumul des précipitations depuis le début de la prévision (calculé dans show())
+  // precipitation total since the start of the forecast (computed in show())
   let CUM = [];
   const cumul = () => { let c = 0; return S.precipitation.map((v) => (c += isNum(v) ? v : 0)); };
   function drawRain(ctx, p) {
@@ -410,7 +410,7 @@
     const { Y } = yAxis(ctx, p, 0, mx, { floor: 0, ticks: 3, g: "rain" });
     if (shown(p, "pr")) bars(ctx, p, Y, pr, css("--rain"));
     if (shown(p, "sh")) bars(ctx, p, Y, sh.map((v, i) => (isNum(v) && isNum(pr[i]) ? Math.min(v, pr[i]) : v)), css("--text-3"), 0.5);
-    // cumul : courbe, échelle de droite (graduations dans l'unité de pluie affichée)
+    // total: curve, right scale (gridlines in the displayed rain unit)
     const cu = CUM, cmax = WXU.conv("rain", Math.max(1, cu[cu.length - 1] || 0));
     const step = niceStep(cmax, 3), hi = Math.ceil(cmax / step) * step;
     const Yd = (v) => TOP + (1 - v / hi) * p.ph, Yc = (v) => Yd(WXU.conv("rain", v));
@@ -436,7 +436,7 @@
   }
   function drawWind(ctx, p) {
     const ws = S.wind_speed_10m, gu = S.wind_gusts_10m, wd = S.wind_direction_10m;
-    // échelle : rafales comprises seulement si elles sont affichées
+    // scale: gusts included only if they are shown
     const mx = Math.max(10, ...(shown(p, "gu") ? gu : []).filter(isNum), ...ws.filter(isNum));
     const { Y } = yAxis(ctx, p, 0, mx * 1.08, { floor: 0, ticks: 3, g: "wind" });
     const line = (vals, col, w) => {
@@ -447,8 +447,8 @@
     };
     if (shown(p, "gu")) line(gu, css("--bad"), 2);
     if (shown(p, "ws")) line(ws, css("--text"), 2);
-    // direction : flèche (vers où souffle le vent) sur la courbe du vent moyen, avec un
-    // liseré couleur de fond pour rester lisible sur les courbes
+    // direction: arrow (where the wind blows to) on the mean wind curve, with a
+    // background-coloured outline to stay readable over the curves
     const k = Math.max(1, Math.ceil(28 / (p.pw / (N - 1))));
     const AR = { len: 19, head: 8 };
     ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -459,11 +459,11 @@
         if (!isNum(wd[i]) || !isNum(ws[i])) continue;
         const a = wd[i] * Math.PI / 180;
         arrow(ctx, p.X(i), Y(ws[i]) - 1, -Math.sin(a), Math.cos(a), 14, AR);
-        if (halo) ctx.stroke();       // contour de la pointe (dernier tracé de arrow)
+        if (halo) ctx.stroke();       // outline of the tip (last path of arrow)
       }
     }
     ctx.lineCap = "butt";
-    // plus forte rafale de chaque jour
+    // strongest gust of each day
     if (!shown(p, "gu")) return;
     ctx.font = "600 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillStyle = css("--bad");
     const days = {};
@@ -476,7 +476,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Pictogrammes du temps (une case toutes les k heures)
+  // Weather symbols (one box every k hours)
   // ------------------------------------------------------------------
   function icons() {
     const row = $("mg-icons");
@@ -485,7 +485,7 @@
     const k = [1, 2, 3, 6].find((s) => (pw / (N - 1)) * s >= 26) || 6;
     let html = "";
     for (let i = 0; i < N; i += k) {
-      // pluie : 1 à 3 gouttes selon la quantité de l'heure (« Couvert » si elle est nulle)
+      // rain: 1 to 3 drops according to the amount of the hour ("Overcast" if it is zero)
       const code = WxIcons.rainCode(S.weather_code[i], S.precipitation[i], "hour");
       if (!isNum(code)) continue;
       const [label, ic] = WxIcons.WMO[code] || ["—", "cloud"];
@@ -497,7 +497,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Infobulle
+  // Tooltip
   // ------------------------------------------------------------------
   function showTip() {
     const tip = $("tip");
@@ -513,7 +513,7 @@
     if (S.snowfall[i] > 0 || S.snow_depth[i] > 0) rows.push([tg("Snow"), tg("{fall} · on the ground {depth}", { fall: uval("snow", S.snowfall[i], 1), depth: uval("snow", (S.snow_depth[i] || 0) * 100, 0) }), css("--wind")]);
     rows.push([tg("Wind"), tg("{speed} {dir} · gusts {gust}", { speed: uval("wind", S.wind_speed_10m[i], 0), dir: dirName(S.wind_direction_10m[i]), gust: uval("wind", S.wind_gusts_10m[i], 0) }), css("--bad")]);
     if (isNum(S.freezing_level_height[i])) rows.push([tg("Freezing level {temp}", { temp: ZERO_T() }), uval("alt", S.freezing_level_height[i], 0), "#1d3fb8"]);
-    // valeur sous le curseur dans les coupes en altitude
+    // value under the cursor in the cross-sections
     const p = hover.panel;
     if (p && p.o.yOf && hover.y > TOP && hover.y < TOP + p.ph) {
       const z = p.o.yOf(hover.y), pts = column(i);
@@ -548,7 +548,7 @@
         ${legend ? `<ul class="legend">${legend}</ul>` : ""}
       </section>`;
     const u = (g) => esc(WXU.get(g)), z0 = esc(ZERO_T());
-    // k : clé de l'élément du panneau (clic sur la légende : masquer / réafficher)
+    // k: key of the panel item (click on the legend: hide / show again)
     const li = (c, t, cls = "", k = "") => `<li${k ? ` data-k="${k}"` : ""}><i class="${cls}" style="background:${c}"></i>${t}</li>`;
     root.innerHTML = `
       ${D.stale ? `<p class="en-warn">${th("Previous forecast kept (download failed: {error}).", { error: D.warning || "" })}</p>` : ""}
@@ -582,7 +582,7 @@
     renderAll();
   }
 
-  // légendes cliquables : masquer / réafficher un élément d'un panneau
+  // clickable legends: hide / show again an item of a panel
   const panelOf = (ul) => { const c = ul.closest(".mg-panel").querySelector(".mg-c"); return c ? c.id : ""; };
   function syncLegend(ul) {
     const off = OFF[panelOf(ul)] || new Set();
@@ -608,8 +608,8 @@
   root.addEventListener("keydown", onLegend);
   function renderAll() { icons(); panels.forEach((p) => p.render()); }
 
-  // liste déroulante des modèles (modèles en erreur : désactivés), reconstruite à chaque
-  // relecture du fichier seulement (le focus reste sur la liste au changement de modèle)
+  // drop-down list of the models (models in error: disabled), rebuilt only when the
+  // file is reloaded (the focus stays on the list when the model changes)
   function modelBar() {
     const bar = $("mg-bar");
     if (!bar) return;
@@ -617,7 +617,7 @@
       <select id="mg-model">${ALL.models.map((m) => `<option value="${esc(m.id)}"${m.error ? " disabled" : ""}>${esc(m.label)}${m.error ? " " + esc(tc("(unavailable)")) : ""}</option>`).join("")}</select>`;
     $("mg-model").addEventListener("change", (e) => { store.set(e.target.value); show(e.target.value); });
   }
-  // affiche un modèle (identifiant) ; à défaut : modèle par défaut, puis premier disponible
+  // shows a model (identifier); failing that: default model, then first available one
   function show(id) {
     const ok = ALL.models.filter((m) => !m.error && m.n > 1 && m.surface);
     D = ok.find((m) => m.id === id) || ok.find((m) => m.id === ALL.default) || ok[0] || null;
@@ -636,7 +636,7 @@
   }
 
   async function load() {
-    // seuils d'intensité de la pluie ([[forecast]], config.json) lus avant le premier dessin
+    // rain intensity thresholds ([[forecast]], config.json) read before the first drawing
     if (!ALL && window.weewxConfig) await window.weewxConfig.catch(() => null);
     try {
       const r = await fetch("data/meteogram.json?_=" + Math.floor(Date.now() / 600000), { cache: "no-store" });
@@ -644,7 +644,7 @@
       const all = await r.json();
       if (all.error) throw new Error(all.error);
       if (!Array.isArray(all.models) || !all.models.length) throw new Error(tc("no model"));
-      if (ALL && all.generated && all.generated === ALL.generated) return;   // fichier inchangé
+      if (ALL && all.generated && all.generated === ALL.generated) return;   // file unchanged
       ALL = all;
     } catch (e) {
       if (!ALL) root.innerHTML = `<p class="muted">${th("Meteogram unavailable ({error}).", { error: e.message })}</p>`;
@@ -652,11 +652,11 @@
     }
     if ($("gen") && ALL.version) $("gen").textContent = " · " + tc("computed by weewx-live {version}", { version: ALL.version });
     modelBar();
-    // modèle : celui déjà affiché, sinon ?model= dans l'adresse, sinon le dernier choisi
+    // model: the one already shown, otherwise ?model= in the address, otherwise the last one chosen
     show((D && D.id) || new URLSearchParams(location.search).get("model") || store.get());
   }
 
-  // largeur modifiée : panneaux redessinés (pas de nouveau calcul des grilles)
+  // width changed: panels redrawn (no new computation of the grids)
   let rt = 0, rw = root.clientWidth;
   new ResizeObserver(() => {
     if (root.clientWidth === rw) return;

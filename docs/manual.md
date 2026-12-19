@@ -54,13 +54,16 @@ and does not need to be reachable from the internet. Version 1.2.
   **24 h, 7 days, 30 days, 365 days and 730 days**, one below the other.
 - **One page per period** ("History" menu): last 24 hours, last 7, 30 and 365 days,
   with one section per parameter (statistics and chart).
-- **Archives** (`archive/day-YYYY-MM-DD.html`, `month-YYYY-MM.html`, `year-YYYY.html`): one
-  page per day (all dashboard panels; **disabled by default**, `day = true` to enable them),
-  per month and per year (one section per parameter), with a date picker and previous / next
-  navigation (each page type can be disabled).
-- **Climatology** ("Climatology" menu): **monthly** table (`archive/climato-YYYY-MM.html`, one
+- **Archives** (`archive.html?day=YYYY-MM-DD`, `?month=YYYY-MM`, `?year=YYYY`): one view per
+  day (all dashboard panels; **enabled by default**, `day = false` to disable them), per
+  month and per year (one section per parameter), with a date picker and previous / next
+  navigation (each type can be disabled). A single page reads the data of the period
+  (`archive/day-YYYY-MM-DD.json`…); the past periods are produced in the background by a
+  weewx service, without delaying the reports. Following the first run of the skin, it may take 
+  several hours (depending on the size of the database) to complete the genaration (in background)  of all archive files.
+- **Climatology** ("Climatology" menu): **monthly** table (`archive.html?climato=YYYY-MM`, one
   row per day: temperatures, wind, sector, rain, humidity, pressure; link to each day's
-  archive page) and **yearly** table (`archive/climato-YYYY.html`, one row per month:
+  archive) and **yearly** table (`archive.html?climato=YYYY`, one row per month:
   temperatures and numbers of frost / ice / hot days, rain, wind; link to each month's
   table). Coloured cells.
 - **Meteogram** ("Forecasts" → "Meteogram" menu, `meteogram.html`): hourly forecast at ground
@@ -141,11 +144,11 @@ See skin [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 | `skins/WeewxLive/panels.inc` | parameter panels, shared by the dashboard and the "day" archive pages |
 | `skins/WeewxLive/astro.inc`, `forecast.inc`, `maps.inc`, `climate.inc` | "Sun and Moon", "Forecasts", "Radar and satellite", "This day and this month over the years" frames of the dashboard |
 | `skins/WeewxLive/layout.js` | order and hiding of the dashboard frames and measurement panels ("Rearrange" button) |
-| `skins/WeewxLive/archive/day-%Y-%m-%d.html.tmpl` | "day" archive page (one per day) |
-| `skins/WeewxLive/archive/month-%Y-%m.html.tmpl`, `year-%Y.html.tmpl` | "month" and "year" archive pages |
-| `skins/WeewxLive/archive/header.inc`, `skins/WeewxLive/archive.js` | common archive header: menu, date picker, previous / next |
-| `skins/WeewxLive/archive/brand.inc` | brand (logo, name) and menu of the pages in the `archive/` folder |
-| `skins/WeewxLive/archive/climato-%Y-%m.html.tmpl`, `climato-%Y.html.tmpl`, `skins/WeewxLive/climato.js` | monthly and yearly climatological tables |
+| `skins/WeewxLive/archive.html.tmpl`, `archview.js` | archives page (day, month, year, climatology): reads the data of the period in `archive/` and shows it |
+| `skins/WeewxLive/archive/day-%Y-%m-%d.json.tmpl` | data of a "day" archive (one file per day) |
+| `skins/WeewxLive/archive/month-%Y-%m.json.tmpl`, `year-%Y.json.tmpl` | data of the "month" and "year" archives |
+| `skins/WeewxLive/archive.js` | archive header: date picker, previous / next |
+| `skins/WeewxLive/archive/climato-%Y-%m.json.tmpl`, `climato-%Y.json.tmpl`, `skins/WeewxLive/climato.js` | monthly and yearly climatological tables |
 | `skins/WeewxLive/index.html.tmpl`, `app.js` | dashboard: Cheetah template (one panel per parameter of `[[parameters]]`, configuration embedded in the page) and real-time script |
 | `skins/WeewxLive/extras.js` | dashboard forecasts, radar and satellite |
 | `skins/WeewxLive/climate.js` | "This day and this month over the years" |
@@ -197,13 +200,16 @@ weewx writes to the root of the report's `HTML_ROOT` folder (see
 | `data/ensembles.json` | Open-Meteo ensemble forecasts (members) | every 30 min, download at most once every 3 h per model |
 | `data/reanalysis.json` | climate analysis (ERA5 reanalysis of Open-Meteo) | every 30 min; history downloaded once, then the last days every 6 h |
 | `data/warnings.json` | weather warnings of each location (MeteoAlarm, NWS, ECCC) | at each archive, download at most once every 5 min per source (MeteoAlarm: per country) |
-| `archive/day-…`, `month-…`, `year-…`, `climato-…html` | archive pages | current period at each archive; past periods once |
+| `archive.html` | archives page (day, month, year, climatology) | at each archive |
+| `archive/day-…`, `month-…`, `year-…`, `climato-….json` | archive data (`.json.gz` with `compress = true`) | current period at each archive; past periods once, in the background (`LiveArchiveService`) |
 | `NOAA/NOAA-YYYY-MM.txt`, `NOAA-YYYY.txt` | NOAA reports ([NOAA reports](#noaa-reports)) | current period at each archive; past periods once |
 | `*.js`, `style.css`, `theme.css`, `img/`, `vendor/` | copied files | at each archive (FTP only uploads changed files) |
 
-Archive pages of past periods are generated only once: after a weewx-live update they keep
-the old layout (they remain usable). To rebuild them, delete the `archive/`
-folder of `HTML_ROOT`: weewx regenerates it over the following archives (this can take several minutes with many years of data).
+Archive data of past periods are generated only once. The page that shows them
+(`archive.html`) is generated at each archive, so it always follows the installed version,
+the language and the configuration. To rebuild the data (after changing `climato_method`,
+for example), delete the `archive/` folder of `HTML_ROOT`: the service produces it again in
+the background (see [Archives](#archives-day-month-year)).
 
 The extremes of the day come from the weewx daily summaries (they include peaks measured
 between two archives). Units are converted by weewx itself, whatever the unit system of the
@@ -700,8 +706,7 @@ guidelines: `fr.conf` (French), `en.conf` (English), `de.conf` (German), `it.con
   English (key); the browser console lists them: `window.WXL_MISSING`.
 - The language file is replaced at each reinstallation (like `skin.conf`): keep a copy of
   your changes.
-- Changing the language does not rebuild the archive pages of past periods: delete the
-  `archive/` folder of `HTML_ROOT` to regenerate them in the new language. The `data/` files
+- The archives switch to the new language at once (their data contain no text). The `data/` files
   refreshed less often (meteogram, ensembles: model names) switch to the new language at
   their next generation (`stale_age`, 30 min to 1 h).
 
@@ -731,8 +736,7 @@ The `lang` of `skin.conf` is therefore only used if the other two are absent:
 2. in `weewx.conf`, delete the line `lang = fr` from `[[WeewxLive]]`;
 3. in `weewx.conf`, comment out `lang = en` in `[[Defaults]]` (`#lang = en`); the other
    reports (Seasons…) then use the language of their own `skin.conf`;
-4. restart weewx (or `weectl report run WeewxLive`); delete the `archive/` folder of
-   `HTML_ROOT` to rebuild past archive pages in the new language.
+4. restart weewx (or `weectl report run WeewxLive`).
 
 **After each update of the extension**, this setting is lost: reinstalling replaces
 `skin.conf` (back to `lang = fr`) and adds `lang = fr` to `[[WeewxLive]]` again. Steps 1 and
@@ -1424,19 +1428,20 @@ period (statistics then chart), with quick links to each section at the top of t
 The title of each section leads to the parameter's detail page. The data come from the same
 files `data/p24h.json`… (only one file read per page).
 
-### Archives (day, month, year pages)
+### Archives (day, month, year)
 
-Static pages generated in `archive/` (sections `[[SummaryByDay]]`, `[[SummaryByMonth]]` and
-`[[SummaryByYear]]` of `skin.conf`), reached through the **"Archives"** entry of the "History"
-menu (page of the current day, or of the month / year if day pages are disabled):
+A single page, `archive.html`, shows the archives from data files generated in `archive/`
+(sections `[[SummaryByDay]]`, `[[SummaryByMonth]]` and `[[SummaryByYear]]` of `skin.conf`). It
+is reached through the **"Archives"** entry of the "History" menu (current day, or month /
+year if day archives are disabled):
 
-| Page | Template | Content |
+| Address | Data (template) | Content |
 |---|---|---|
-| `archive/day-YYYY-MM-DD.html` | `archive/day-%Y-%m-%d.html.tmpl` | all dashboard panels for that day: min. and max. with time, totals, chart from 0:00 to 24:00, wind rose; large values: daily means (temperature, wind, humidity, pressure, added parameters such as radiation), prevailing wind of the day (most frequent direction, calm excluded), daily totals; no 1 h / 24 h changes, instantaneous gust or rain rate, or pressure trend |
-| `archive/month-YYYY-MM.html` | `archive/month-%Y-%m.html.tmpl` | one section per parameter (statistics then day-by-day chart), like the period pages |
-| `archive/year-YYYY.html` | `archive/year-%Y.html.tmpl` | same, over the year |
+| `archive.html?day=YYYY-MM-DD` | `archive/day-YYYY-MM-DD.json` (`archive/day-%Y-%m-%d.json.tmpl`) | all dashboard panels for that day: min. and max. with time, totals, chart from 0:00 to 24:00, wind rose; large values: daily means (temperature, wind, humidity, pressure, added parameters such as radiation), prevailing wind of the day (most frequent direction, calm excluded), daily totals; no 1 h / 24 h changes, instantaneous gust or rain rate, or pressure trend |
+| `archive.html?month=YYYY-MM` | `archive/month-YYYY-MM.json` (`archive/month-%Y-%m.json.tmpl`) | one section per parameter (statistics then day-by-day chart), like the period pages |
+| `archive.html?year=YYYY` | `archive/year-YYYY.json` (`archive/year-%Y.json.tmpl`) | same, over the year |
 
-On these pages, panel and section titles are not links to the detail pages (`detail.html`),
+`archive.html` without parameters opens the current day (or month). In the archives, panel and section titles are not links to the detail pages (`detail.html`),
 which show the current period and not the archived date; the common menu remains
 available.
 
@@ -1444,43 +1449,83 @@ At the top of each page: **"Station history — pick a date:"** (calendar in the
 keyboard-usable: arrows, Page Up / Page Down, Home / End, Esc) and **Day / Month /
 Year** buttons that open the page of the day, month or year containing the chosen date
 (Enter: same page type as the page shown). The picker is limited to the period covered by
-the database; a date without a "day" page (older than the `days` limit) shows a message
-suggesting "Month" or "Year". Then previous / next links. No real time, no "Sun and Moon",
-no forecasts and no maps.
+the database; a date without a "day" archive (older than the `days` limit) shows a message
+suggesting "Month" or "Year", and a period without data says so. Then previous / next links.
+No real time, no "Sun and Moon", no forecasts and no maps.
 
-The data are embedded in each page (no JSON file to read). The page of the current period is
-regenerated at each archive; those of past periods are produced only once (if the file does
-not already exist).
+**Generation.** The data of the current period are generated by the report at each archive;
+those of past periods only once (if the file does not already exist). They contain no text
+(only numbers and units), so the page always shows them in the current language and with the
+installed version of the skin.
+
+**Background service.** The installer adds `user.livejson.LiveArchiveService` to
+`report_services` of `weewx.conf` (`[Engine]` → `[[Services]]`). With this service, the report
+only produces the current period, and a separate thread of weewx produces the missing past
+periods (archives and NOAA reports), most recent first: it starts 2 minutes after weewx,
+pauses while a report is running and between two files (`fill_pause`), then checks again
+once a day. A first installation on a database of many years therefore no longer delays the
+reports: the archives appear little by little (log: `livejson: N archive file(s) to produce in
+the background`, then progress every 10 minutes). Without the service (line removed from
+`weewx.conf`), the report produces all the missing files itself, as before.
 
 ```ini
     [[archives]]
-        day = false       # "day" pages (disabled by default; true to enable them)
+        compress = true   # data compressed (archive/*.json.gz, default); false: plain .json
+        fill_pause = 1    # seconds between two files produced by the service (0 to 60)
+```
+
+**Compression** (`compress = true` by default): each data file is written compressed
+(`archive/….json.gz`, about 4 times smaller) instead of the `.json` file: the generator
+does not produce again a past period whose `.json.gz` exists (to redo one, delete its
+`.json.gz`). The browser decompresses it (recent browsers; an older browser shows a
+message). Going back to `compress = false` restores the `.json` files at the next report and
+removes the `.gz` files. With FTP, the `.gz` files are uploaded once.
+
+**Upgrading from 1.42 or earlier:** the old pages `archive/day-….html`, `month-….html`,
+`year-….html` and `climato-….html` are no longer produced (the installer removes their
+templates). Those already on the server still work and link to the new page, but they can be
+deleted. The JSON files of past periods are produced by the service in the background. To
+redirect old addresses (bookmarks, search engines) on an Apache server, for example, in the
+`.htaccess` of `HTML_ROOT`:
+
+```apache
+RewriteEngine On
+RewriteRule ^archive/(day|month|year|climato)-([0-9-]+)\.html$ archive.html?$1=$2 [R=301,L]
+```
+
+```ini
+    [[archives]]
+        day = true        # "day" archives (enabled by default; false to disable them)
         month = true      # "month" pages (all, since the start of the database)
         year = true       # "year" pages (all)
         climato = true    # monthly and yearly climatological tables (all)
         noaa = true       # NOAA reports, monthly and yearly (all), see "NOAA reports"
         climato_method = civil   # civil (0:00 to 24:00) or omm (WMO UTC windows), see below
-        days = 0          # "day" pages produced going back from today (0 = all, default)
+        days = 0          # "day" archives produced going back from today (0 = all, default)
+        compress = true   # data compressed (archive/*.json.gz), see above
+        fill_pause = 1    # pause of the background service between two files (s)
 ```
 
-**"Day" pages disabled by default**: with `day = false`, the "Archives" entry
+**"Day" pages enabled by default**. If `day = false`, the "Archives" entry
 opens the page of the current month, the date picker offers "Month" and "Year", and the day
-icon of the monthly climatological table does not appear. To enable them, set `day = true`
+icon of the monthly climatological table does not appear. To disable them, set `day = false`
 in `[[archives]]`, preferably in `weewx.conf` (`[[WeewxLive]]` → `[[[LiveJSON]]]` →
 `[[[[archives]]]]`, see
 [Keeping your settings](#keeping-your-settings-across-updates-weewxconf)), otherwise the next
-update disables them again. "Day" pages already generated stay in `HTML_ROOT` and on the
+update enables them again. "Day" pages already generated stay in `HTML_ROOT` and on the
 server.
 
-With `day = true` and `days = 0`, the first generation produces a page for every day in the database
-(several thousand for a database of several years, about 40 to 90 KB each): it can take
-some time and the first FTP upload will be large; later generations only produce the page of
-the day. To limit it, for example, to the last 365 days: `days = 365`. These options are
+With `day = true` and `days = 0`, a file is produced for every day in the database (several
+thousand for a database of several years, a few tens of KB each, about 4 times less
+compressed): the
+background service produces them little by little, and the first FTP uploads will be large;
+then only the day's file is produced. To limit it, for example, to the last 365 days: `days = 365`. These options are
 applied by the skin generator (`user.livejson.LiveCheetahGenerator`, the weewx Cheetah
 generator with these options), declared in `[Generators]` of `skin.conf`.
 
-**Large database: generate the "day" pages once by hand.** Instead of letting weewx produce
-them during its normal cycle, you can stop weewx and run the skin alone, then restart weewx:
+**Without the background service: generate the past archives once by hand.** If
+`LiveArchiveService` is not declared, the report produces all the missing files during its
+normal cycle. You can instead stop weewx and run the skin alone, then restart weewx:
 
 ```bash
 sudo systemctl stop weewx
@@ -1491,16 +1536,17 @@ sudo systemctl start weewx
 - While weewx is stopped, it records no new data. A station with its own memory (Davis
   Vantage data logger, for example) is read again at restart and nothing is lost; with other
   stations, the readings of that period are missing.
-- `weectl report run WeewxLive` only generates the pages: they are uploaded by the FTP /
+- `weectl report run WeewxLive` only generates the files: they are uploaded by the FTP /
   RSYNC report at the next normal cycle after the restart (one large upload).
 - If `weewx.conf` is not in the default place, add `--config=/path/to/weewx.conf`.
 - weewx 4: `sudo wee_reports` runs **all** reports (FTP and RSYNC included) once, with the
   same effect.
-- Afterwards, each cycle only produces the page of the current day.
+- Afterwards, each cycle only produces the files of the current period.
 
 ### Monthly climatology
 
-`archive/climato-YYYY-MM.html` (template `archive/climato-%Y-%m.html.tmpl`, section
+`archive.html?climato=YYYY-MM` (data `archive/climato-YYYY-MM.json`, template
+`archive/climato-%Y-%m.json.tmpl`, section
 `[[SummaryByMonth]]`, option `climato` of `[[archives]]`), **"Climatology"** → **"Monthly
 climatology"** menu (current month). One table per month, one row per day (from 0:00 to
 24:00):
@@ -1551,12 +1597,13 @@ month (or year) that has just ended is regenerated once, after the 1st at 06:00 
 record the final values of its last day (weewx never rebuilds the page of a past period by
 itself).
 
-Pages of past months and years are generated only once: after changing the method, delete
-the `archive/climato-*.html` files of `HTML_ROOT` to rebuild them.
+Data of past months and years are generated only once: after changing the method, delete
+the `archive/climato-*` files of `HTML_ROOT`; the service rebuilds them in the background.
 
 ### Yearly climatology
 
-`archive/climato-YYYY.html` (template `archive/climato-%Y.html.tmpl`, section
+`archive.html?climato=YYYY` (data `archive/climato-YYYY.json`, template
+`archive/climato-%Y.json.tmpl`, section
 `[[SummaryByYear]]`, same option `climato`), **"Climatology"** → **"Yearly climatology"**
 menu (current year). Three tables, one row per month (months without data show "—") and a
 "Year" row; the icon to the left of the month opens the monthly table:
@@ -1595,8 +1642,9 @@ year** of the database: `NOAA/NOAA-YYYY-MM.txt` and `NOAA/NOAA-YYYY.txt` (templa
   for the station's elevation in the header), metric if not set. Degree days on a base of 18.3 °C (65 °F).
 - Days from 0:00 to 24:00 (station time), computed from the weewx daily summaries. Column
   headings stay in English, as in the NOAA format.
-- The first generation produces the reports of all past months and years (small files); then
-  only the current month and year are regenerated, at each archive.
+- The reports of past months and years are produced once (small files), in the background
+  by `LiveArchiveService` if it is declared; then only the current month and year are
+  regenerated, at each archive.
 - To disable them: `noaa = false` in `[[archives]]`. The menu entry then disappears.
 
 ### Climate analysis (`reanalysis.html`)
@@ -1636,7 +1684,7 @@ weewx does all the calculations and publishes `data/reanalysis.json` (about 30 K
 ```ini
     [[reanalysis]]
         enable = true           # false: no page, no menu entry, no download
-        model = era5            # era5 (since 1940), era5_land (0.1°, since 1950)…
+        model = era5            # era5 (0.25°, since 1940) or era5_seamless (see below)
         start_year = 1940       # first year downloaded
         normal_start = 1991     # reference period of the normals
         normal_end = 2020
@@ -1646,6 +1694,19 @@ weewx does all the calculations and publishes `data/reanalysis.json` (about 30 K
         # cache_dir = /var/lib/weewx
         # latitude / longitude: by default those of [[forecast]] or [Station]
 ```
+
+**Choice of the reanalysis** (`model`):
+
+| `model` | Temperature | Precipitation | Since |
+|---|---|---|---|
+| `era5` (default) | ERA5, 0.25° (about 25 km) | ERA5, 0.25° | 1940 |
+| `era5_seamless` | ERA5-Land, 0.1° (about 10 km) | ERA5, 0.25° | 1950 |
+
+ERA5-Land describes the temperature better near relief and lakes. On Open-Meteo it has no
+precipitation: `era5_land` is therefore replaced by `era5_seamless` (message in the log), whose
+rain is that of ERA5. Before 1950, `era5_seamless` only has the ERA5 temperature: the series
+starts in 1950 so as not to mix the two grids. Changing `model` (or `start_year`) creates a new
+cache file and downloads the whole history again.
 
 The full history is downloaded **only once** and kept on disk
 (`weewx-live-reanalysis-….json` in `cache_dir`, otherwise the folder of the weewx database),
@@ -1887,12 +1948,12 @@ duration; the others are generated at each archive period.
 
 | Files | Generated |
 |---|---|
-| Pages (`index.html`, `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `climatology.html`, `reanalysis.html`, `noaa.html`, `units.html`, `appearance.html`, `admin.html`, `webcam.html`, `vigilance.html`), `config.json`, `wxtime.js`, `i18n.js`, `theme.js` | at each archive |
+| Pages (`index.html`, `archive.html`, `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `climatology.html`, `reanalysis.html`, `noaa.html`, `units.html`, `appearance.html`, `admin.html`, `webcam.html`, `vigilance.html`), `config.json`, `wxtime.js`, `i18n.js`, `theme.js` | at each archive |
 | `data/history.json`, `data/p24h.json`, `data/astro.json`, `data/forecast.json`, `data/warnings.json` | at each archive (downloads limited by the caches above) |
 | `data/climate.json` | 15 min (`stale_age = 900`) |
 | `data/p7d.json`, `data/meteogram.json`, `data/ensembles.json`, `data/reanalysis.json` | 30 min (`stale_age = 1800`) |
 | `data/extremes.json`, `data/climatology.json`, `data/p30d.json`, `data/p365d.json`, `data/p730d.json` | 1 h (`stale_age = 3600`) |
-| `archive/day-…`, `month-…`, `year-…`, `climato-…html`, `NOAA/NOAA-….txt` | current period at each archive; past periods only once |
+| `archive/day-…`, `month-…`, `year-…`, `climato-….json`, `NOAA/NOAA-….txt` | current period at each archive; past periods only once, in the background (`LiveArchiveService`, pause `fill_pause` between two files, then a new check once a day) |
 | `*.js`, `style.css`, `theme.css`, `img/`, `vendor/` | copied at each archive (`copy_always`) |
 
 ### Browser side (page scripts)

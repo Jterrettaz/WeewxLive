@@ -1,7 +1,9 @@
-/* weewx-live — sélecteur de date des pages d'archives (archive/day-AAAA-MM-JJ.html,
- * month-AAAA-MM.html, year-AAAA.html) : ouvre la page du jour, du mois ou de l'année qui
- * contient la date choisie, après avoir vérifié qu'elle existe. Calendrier dans la langue
- * du site (WXL.locale) à la place du sélecteur natif du navigateur. */
+/* weewx-live — date picker of the archives page (archive.html: day, month, year; header
+ * built by archview.js): opens the day, month or year containing the chosen date, after
+ * checking that its data exist (archive/….json).
+ * Calendar in the site language (WXL.locale) instead of the browser's native picker. Also
+ * works in the old HTML archive pages (archive/ folder, data-base="../"), which then lead
+ * to archive.html. */
 (function () {
   "use strict";
 
@@ -17,15 +19,17 @@
     return new Date(y, m - 1, d).toLocaleDateString(WXL.locale, { day: "numeric", month: "long", year: "numeric" });
   };
 
-  function fileFor(kind, iso) {
+  // pages in a subfolder (old archive pages: archive/): prefix of the links
+  const BASE = document.body.dataset.base || "";
+  // key of the period containing the date: YYYY-MM-DD, YYYY-MM or YYYY
+  function keyFor(kind, iso) {
     const [y, m, d] = iso.split("-").map(Number);
-    if (kind === "day") return `day-${y}-${pad(m)}-${pad(d)}.html`;
-    if (kind === "month") return `month-${y}-${pad(m)}.html`;
-    return `year-${y}.html`;
+    if (kind === "day") return `${y}-${pad(m)}-${pad(d)}`;
+    return kind === "month" ? `${y}-${pad(m)}` : String(y);
   }
 
   function say(text) { msg.textContent = text; }
-  // textes de la langue choisie (i18n.js)
+  // texts of the chosen language (i18n.js)
   const ta = WXL.ctx("Archives");
 
   async function go(kind) {
@@ -37,22 +41,24 @@
     if (kind === "day" && iso < dayFirst) {
       return say(ta("Day pages available from {date}; try “Month” or “Year”.", { date: fmtDate(dayFirst) }));
     }
-    const url = fileFor(kind, iso);
+    const key = keyFor(kind, iso), data = `archive/${kind}-${key}.json`;
     say("");
     try {
-      // la page existe-t-elle sur le serveur ? (journée pas encore générée, etc.)
-      const r = await fetch(url, { method: "HEAD", cache: "no-store" });
-      if (!r.ok) return say(WXL.t("Common", "Page not available ({url}).", { url }));
-    } catch (e) { /* hors ligne ou HEAD refusé : on tente l'ouverture */ }
-    location.href = url;
+      // do the data exist on the server? (day not yet produced, etc.; compressed data:
+      // ….json.gz, the other form is tried too, see archview.js)
+      const A = (window.WEEWX_CONFIG || {}).archives || {};
+      const head = async (p) => (await fetch(BASE + p, { method: "HEAD", cache: "no-store" })).ok;
+      const [p1, p2] = A.compress ? [data + ".gz", data] : [data, data + ".gz"];
+      if (!(await head(p1)) && !(await head(p2))) return say(ta("Archive not available ({file}).", { file: data }));
+    } catch (e) { /* offline or HEAD refused: try to open it anyway */ }
+    location.href = `${BASE}archive.html?${kind}=${key}`;
   }
 
   // ------------------------------------------------------------------
-  // Calendrier dans la langue du site : le sélecteur natif (<input type="date">) suit la
-  // langue du navigateur, pas celle des pages ; il est remplacé par un bouton (date en toutes
-  // lettres) et un calendrier (noms des mois et des jours selon WXL.locale). Le champ reste
-  // dans la page (masqué) et garde la date choisie (AAAA-MM-JJ). Les pages d'archives déjà
-  // générées en profitent aussi (archive.js est recopié à chaque archive).
+  // Calendar in the site language: the native picker (<input type="date">) follows the
+  // browser language, not that of the pages; it is replaced by a button (date in full
+  // words) and a calendar (month and day names according to WXL.locale). The field stays
+  // in the page (hidden) and keeps the chosen date (YYYY-MM-DD).
   // ------------------------------------------------------------------
   const L = WXL.locale;
   const utc = (y, m, d) => new Date(Date.UTC(y, m - 1, d));
@@ -60,9 +66,9 @@
   const parse = (iso) => iso.split("-").map(Number);
   const fmt = (o) => new Intl.DateTimeFormat(L, Object.assign({ timeZone: "UTC" }, o));
   const monthName = (m) => fmt({ month: "long" }).format(utc(2024, m, 1));
-  // premier jour de la semaine : dimanche pour l'anglais des États-Unis, lundi sinon
+  // first day of the week: Sunday for US English, Monday otherwise
   const weekStart = /^en-US$|^en$/i.test(L) ? 0 : 1;
-  const wd = [...Array(7)].map((_, i) => fmt({ weekday: "short" }).format(utc(2024, 1, 7 + ((weekStart + i) % 7))));   // 7 janv. 2024 : dimanche
+  const wd = [...Array(7)].map((_, i) => fmt({ weekday: "short" }).format(utc(2024, 1, 7 + ((weekStart + i) % 7))));   // 7 Jan 2024: Sunday
   const wdLong = [...Array(7)].map((_, i) => fmt({ weekday: "long" }).format(utc(2024, 1, 7 + ((weekStart + i) % 7))));
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const tx = (k) => ta(k);
@@ -97,7 +103,7 @@
   selY.innerHTML = [...Array(y1 - y0 + 1)].map((_, i) => `<option>${y1 - i}</option>`).join("");
   wrap.querySelector("thead tr").innerHTML = wd.map((w, i) => `<th scope="col" abbr="${wdLong[i]}">${w}</th>`).join("");
 
-  let view = parse(input.value || today);     // [année, mois] affichés
+  let view = parse(input.value || today);     // [year, month] shown
   let focusIso = input.value || today;
   const showValue = () => { val.textContent = input.value ? fmtDate(input.value) : tx("Pick a date."); };
 
@@ -124,7 +130,7 @@
     }
   }
   function open() {
-    // date du champ, ramenée dans la période des archives (page « année » : 1er janvier)
+    // date of the field, brought back into the archive period ("year" page: 1 January)
     focusIso = input.value || today;
     if (focusIso < first) focusIso = first; if (focusIso > today) focusIso = today;
     view = parse(focusIso);
@@ -173,7 +179,7 @@
   showValue();
 
   bar.querySelectorAll("button[data-kind]").forEach((b) => b.addEventListener("click", () => go(b.dataset.kind)));
-  // double-clic sur un jour du calendrier : même type de page que la page affichée
+  // double click on a day of the calendar: same page type as the page shown
   wrap.querySelector("tbody").addEventListener("dblclick", (e) => {
     const b = e.target.closest("button[data-iso]");
     if (!b || b.disabled) return;

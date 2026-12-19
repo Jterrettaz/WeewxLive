@@ -1,28 +1,28 @@
-/* weewx-live — page « Extrêmes » : records de la station, classements (jours, mois,
- * averses) et plus longues périodes de gel, de sécheresse et de pluie (data/extremes.json). */
+/* weewx-live — "Extremes" page: station records, rankings (days, months,
+ * showers) and longest frost, dry and wet spells (data/extremes.json). */
 (function () {
   "use strict";
 
   const REFRESH = 30 * 60 * 1000;
   const isNum = (v) => v !== null && v !== undefined && !isNaN(v);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  // dates et heures : fuseau de la station (WXT, nav.js)
+  // dates and times: station time zone (WXT, nav.js)
   const day = (t) => (t ? WXT.fmt(t, { day: "2-digit", month: "2-digit", year: "numeric" }) : "");
   const hm = WXT.hm;
   const month = (y, m) => new Date(y, m - 1, 1).toLocaleDateString(WXL.locale, { month: "long", year: "numeric" });
-  // textes de la langue choisie (i18n.js)
+  // texts of the chosen language (i18n.js)
   const tx = WXL.ctx("Extremes"), tc = WXL.ctx("Common");
   const $ = (id) => document.getElementById(id);
 
-  // valeurs métriques affichées dans les unités choisies (WXU, nav.js)
+  // metric values shown in the chosen units (WXU, nav.js)
   const U = (g) => WXU.get(g);
-  // températures colorées comme sur le tableau de bord (paliers de 3 °C, minichart.js : en °C)
+  // temperatures coloured as on the dashboard (3 °C steps, minichart.js: in °C)
   const temp = (v) => {
     const c = window.TempScale && isNum(v) ? ` style="color:${TempScale.textColor(Math.round(v * 10) / 10)}"` : "";
     return `<b${c}>${WXU.fmt("temp", v, 1)} ${U("temp")}</b>`;
   };
   const mm = (v) => `<b>${WXU.fmt("rain", v, 1)} ${U("rain")}</b>`;
-  // durée « 13 j et 17 h » (arrondie à l'heure)
+  // duration "13 d and 17 h" (rounded to the hour)
   const dur = (s) => {
     const H = Math.round(s / 3600), d = Math.floor(H / 24), h = H % 24;
     return d ? WXL.fill(WXL.loc("duration_d_and_h", "{d} d {h} h"), { d, h }) : WXL.fill(WXL.loc("duration_h", "{h} h"), { h });
@@ -90,7 +90,7 @@
     $("gen").textContent = d.generated ? " · " + tc("generated (records) {when}", { when: WXT.fmt(d.generated, { weekday: "short", hour: "2-digit", minute: "2-digit" }) }) : "";
   }
 
-  let last = null;   // dernières données (redessin au changement de thème)
+  let last = null;   // latest data (redrawn when the theme changes)
   async function load() {
     try {
       const res = await fetch("data/extremes.json?_=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
@@ -100,19 +100,19 @@
       last = d;
       render(d);
     } catch (e) {
-      // relecture en échec : records déjà affichés conservés
+      // reload failed: records already shown are kept
       if (!last) $("x-root").innerHTML = `<p class="banner">${esc(tx("Records unavailable (data/extremes.json: {error}).", { error: e.message }))}</p>`;
     }
   }
 
   (async () => {
-    // nom, sous-titre et logo : nav.js ; ici le titre de l'onglet
+    // name, subtitle and logo: nav.js; here the tab title
     let cfg = null;
-    try { cfg = await window.weewxConfig; } catch (e) { /* facultatif */ }
+    try { cfg = await window.weewxConfig; } catch (e) { /* optional */ }
     if (cfg && cfg.stationName) document.title = tx("Records — {station}", { station: cfg.stationName });
     load();
   })();
   setInterval(load, REFRESH);
-  // thème clair / sombre : couleurs des températures recalculées
+  // light / dark theme: temperature colours recomputed
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => last && render(last));
 })();

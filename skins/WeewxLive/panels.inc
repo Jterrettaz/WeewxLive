@@ -1,15 +1,15 @@
-## weewx-live : panneaux des paramètres (tableau de bord et pages « jour »)
-## Variable $day_page (#set global avant l'#include) : vrai sur une page « jour »
-## Panneaux : un par paramètre de skin.conf [[parameters]], dans l'ordre configuré.
-## Paramètres standard : panneau spécialisé ; autres : panneau générique (min-max, max, sum).
-## Titre lien vers la page de détail sur le tableau de bord ; texte simple sur une page « jour ».
-## $hrs : fenêtre des graphiques et cumuls glissants ([LiveJSON] hours ; 24 h sur une page « jour »)
+## weewx-live: parameter panels (dashboard and "day" pages)
+## Variable $day_page (#set global before the #include): true on a "day" page
+## Panels: one per parameter of skin.conf [[parameters]], in the configured order.
+## Standard parameters: specialised panel; others: generic panel (min-max, max, sum).
+## Title linking to the detail page on the dashboard; plain text on a "day" page.
+## $hrs: window of the charts and rolling totals ([LiveJSON] hours; 24 h on a "day" page)
 #set $hrs = 24 if $day_page else $livejson_hours
-## fin des descriptions des graphiques : « sur la journée » / « sur 24 heures »
+## end of the chart descriptions: "over the day" / "over 24 hours"
 #set $span_txt = $lt("Panels", "over the day") if $day_page else $lt("Panels", "over {hours} hours", hours=$hrs)
 #for $p in $livejson_params
 #if $p.builtin and $p.id == "outTemp"
-    <!-- Température -->
+    <!-- Temperature -->
     <article#if $p.admin# data-admin="1"#end if# class="card" data-param="outTemp" style="--c: var(--temp)">
       <div class="card-main">
         <header><h2>#if $day_page#$p.title#else#<a class="more" data-detail="outTemp" href="detail.html?p=outTemp">$p.title</a>#end if#</h2><span class="hint">#if $day_page#$lt("Panels", "daily mean")#else#$lt("Panels", "outside")#end if#</span></header>
@@ -40,7 +40,7 @@
       </div>
     </article>
 #elif $p.builtin and $p.id == "wind"
-    <!-- Vent -->
+    <!-- Wind -->
     <article#if $p.admin# data-admin="1"#end if# class="card" data-param="wind" style="--c: var(--wind)">
       <div class="card-main">
         <header><h2>#if $day_page#$p.title#else#<a class="more" data-detail="wind" href="detail.html?p=wind">$p.title</a>#end if#</h2><span class="hint">#if $day_page#$lt("Panels", "daily mean · prevailing direction")#else#$lt("Panels", "mean · gusts")#end if#</span></header>
@@ -70,7 +70,7 @@
       </div>
     </article>
 #elif $p.builtin and $p.id == "windDir"
-    <!-- Direction du vent -->
+    <!-- Wind direction -->
     <article#if $p.admin# data-admin="1"#end if# class="card" data-param="windDir" style="--c: var(--wind)">
       <div class="card-main">
         <header><h2>$p.title</h2><span class="hint">#if $day_page#$lt("Panels", "prevailing wind of the day")#else#$lt("Panels", "last {hours} hours", hours=$hrs)#end if#</span></header>
@@ -93,7 +93,7 @@
       </div>
     </article>
 #elif $p.builtin and $p.id == "rain"
-    <!-- Pluie -->
+    <!-- Rain -->
     <article#if $p.admin# data-admin="1"#end if# class="card" data-param="rain" style="--c: var(--rain)">
       <div class="card-main">
         <header><h2>#if $day_page#$p.title#else#<a class="more" data-detail="rain" href="detail.html?p=rain">$p.title</a>#end if#</h2><span class="hint">$lt("Panels", "today's total")</span></header>
@@ -113,7 +113,7 @@
       </div>
     </article>
 #elif $p.builtin and $p.id == "outHumidity"
-    <!-- Humidité -->
+    <!-- Humidity -->
     <article#if $p.admin# data-admin="1"#end if# class="card" data-param="outHumidity" style="--c: var(--hum)">
       <div class="card-main">
         <header><h2>#if $day_page#$p.title#else#<a class="more" data-detail="outHumidity" href="detail.html?p=outHumidity">$p.title</a>#end if#</h2><span class="hint">#if $day_page#$lt("Panels", "daily mean")#else#$lt("Panels", "outside")#end if#</span></header>
@@ -128,7 +128,7 @@
       </div>
     </article>
 #elif $p.builtin and $p.id == "barometer"
-    <!-- Pression -->
+    <!-- Pressure -->
     <article#if $p.admin# data-admin="1"#end if# class="card" data-param="barometer" style="--c: var(--press)">
       <div class="card-main">
         <header><h2>#if $day_page#$p.title#else#<a class="more" data-detail="barometer" href="detail.html?p=barometer">$p.title</a>#end if#</h2><span class="hint">#if $day_page#$lt("Panels", "sea level · daily mean")#else#$lt("Panels", "sea level")#end if#</span></header>
@@ -146,7 +146,7 @@
       </div>
     </article>
 #elif $p.type == "group"
-    <!-- $p.title (panneau groupé : $len($p.members) mesures, agrégat $p.aggregate) -->
+    <!-- $p.title (grouped panel: $len($p.members) measurements, aggregate $p.aggregate) -->
     <article#if $p.admin# data-admin="1"#end if# class="card group-card" data-param="$p.id" data-generic="1" data-group="1" style="--c: var($p.members[0].color)">
       <div class="card-main">
         <header><h2>#if $day_page#$p.title#else#<a class="more" data-detail="$p.id" href="detail.html?p=$p.id_url">$p.title</a>#end if#</h2><span class="hint">$p.hint</span></header>
@@ -172,7 +172,7 @@
       </div>
     </article>
 #else
-    <!-- $p.title (paramètre ajouté : agrégat $p.aggregate) -->
+    <!-- $p.title (added parameter: aggregate $p.aggregate) -->
     <article#if $p.admin# data-admin="1"#end if# class="card" data-param="$p.id" data-generic="1" style="--c: var($p.color)">
       <div class="card-main">
         <header><h2>#if $day_page#$p.title#else#<a class="more" data-detail="$p.id" href="detail.html?p=$p.id_url">$p.title</a>#end if#</h2><span class="hint">#if $day_page and $p.aggregate != "sum"##if $p.hint#$p.hint · #end if#$lt("Panels", "daily mean")#else#$p.hint#end if#</span></header>
