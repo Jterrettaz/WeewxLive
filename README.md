@@ -184,7 +184,7 @@ Copy only the options you change. Example with the most common settings:
                 theme = classic        # classic, navy, alpage, slate, forest
 
             [[[[archives]]]]
-                day = false            # no "day" archives (on by default)
+                day = true            # one archive page per day (off by default)
 ```
 
 Restart weewx after each change to `weewx.conf`.

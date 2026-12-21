@@ -189,7 +189,7 @@ Ne copiez que les options que vous modifiez. Exemple avec les réglages les plus
                 theme = classic        # classic, navy, alpage, slate, forest
 
             [[[[archives]]]]
-                day = false            # pas d'archives « jour » (activées par défaut)
+                day = true            # pas d'archives « jour » (activées par défaut)
 ```
 
 Redémarrez weewx après chaque modification de `weewx.conf`.

@@ -16,7 +16,7 @@ def loader():
 class WeewxLiveInstaller(ExtensionInstaller):
     def __init__(self):
         super(WeewxLiveInstaller, self).__init__(
-            version="1.43",
+            version="1.44",
             name="weewx-live",
             description="Real-time weather dashboard (MQTT or archive), detail pages, archives, "
                         "records and Open-Meteo forecasts, as static JSON",

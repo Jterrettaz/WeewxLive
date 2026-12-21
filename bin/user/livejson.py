@@ -54,6 +54,7 @@ published in the database unit).
 
 import bisect
 import calendar
+import contextlib
 import datetime
 import gzip
 import hashlib
@@ -94,7 +95,7 @@ except ImportError:                                  # weewx 4 and 5.0 to 5.3
 
 log = logging.getLogger(__name__)
 
-VERSION = "1.43"
+VERSION = "1.44"
 
 # Periods of the detail pages: name -> (number of calendar days, resolution of the series)
 PERIODS = {
@@ -4735,8 +4736,9 @@ class LiveCheetahGenerator(CheetahGenerator):
 # (frozen dashboard). With this service, the report only produces the current
 # period; the missing past periods are produced here, in a weewxd thread, most
 # recent first, while the report is not running, with a pause between two
-# files ([[archives]] fill_pause). The skin templates are evaluated as by the
-# report (same files; data compressed if compress = true). Then, at each new
+# files ([[archives]] fill_pause). Every template of the SummaryByDay, SummaryByMonth
+# and SummaryByYear sections is evaluated as by the report, those of the skin as well
+# as those added to it (same files; data compressed if compress = true). Then, at each new
 # archive, check for missing files (period just closed whose report was
 # skipped, climatological table deleted by _refresh_closed, erased files…).
 # ----------------------------------------------------------------------
@@ -4749,6 +4751,8 @@ try:
     _SPANS = {"SummaryByDay": genDaySpans, "SummaryByMonth": genMonthSpans, "SummaryByYear": genYearSpans}
     # weewx 5: build_skin_dict; weewx 4: _build_skin_dict
     _build_skin = getattr(weewx.reportengine, "build_skin_dict", None) or getattr(weewx.reportengine, "_build_skin_dict")
+    # weewx 5: the report's locale, under a lock; older: process locale, unchanged
+    _set_locale = getattr(weewx.reportengine, "set_locale", None) or (lambda name: contextlib.nullcontext())
 except (ImportError, AttributeError) as _e:      # weewx too old: service unavailable
     _build_skin = None
     log.debug("livejson: archive filling service unavailable: %s", _e)
@@ -4852,8 +4856,10 @@ class ArchiveFillThread(threading.Thread):
                 pass
 
     def _jobs(self, gen, sd, a):
-        """Missing files: [(start, path, section, TimeSpan)], most recent first;
-        None if the database is empty."""
+        """Missing files: [(start, path, section, TimeSpan, archive data)], most recent
+        first; None if the database is empty. Every template of the SummaryBy… sections;
+        those of the archive data and NOAA reports (day-, month-, year-, climato-, NOAA-…)
+        follow the options day, month, year, climato, noaa and compress of [[archives]]."""
         cg = sd.get("CheetahGenerator") or {}
         jobs = []
         for by, spans in _SPANS.items():
@@ -4865,7 +4871,7 @@ class ArchiveFillThread(threading.Thread):
                 if "template" not in s:
                     continue
                 m = ARCH_TEMPLATE_RE.match(os.path.basename(str(s["template"])))
-                if not m or not a[m.group(1).lower()]:
+                if m and not a[m.group(1).lower()]:
                     continue
                 rd = accumulateLeaves(s)
                 rd["summarize_by"] = by
@@ -4874,7 +4880,7 @@ class ArchiveFillThread(threading.Thread):
                 start, stop = dbm.firstGoodStamp(), dbm.lastGoodStamp()
                 if not start or not stop:
                     return None
-                if by == "SummaryByDay" and a["days"]:
+                if by == "SummaryByDay" and a["day"] and a["days"]:
                     # same limit as the generator (day of the report and the days - 1 before it)
                     first = datetime.date.fromtimestamp(stop - 1) - datetime.timedelta(days=a["days"] - 1)
                     start = max(start, int(time.mktime(first.timetuple())))
@@ -4884,7 +4890,7 @@ class ArchiveFillThread(threading.Thread):
                     path = os.path.join(dest_dir, getFileName(template, sp.start))
                     if _arch_done(path) or time.time() - self.failed.get(path, 0) < self.RETRY:
                         continue
-                    jobs.append((sp.start, path, rd, sp, m.group(1) in ARCH_DATA))
+                    jobs.append((sp.start, path, rd, sp, bool(m) and m.group(1) in ARCH_DATA))
         jobs.sort(key=lambda j: -j[0])
         return jobs
 
@@ -4899,8 +4905,15 @@ class ArchiveFillThread(threading.Thread):
         template, _dest, encoding, binding = gen._prepGen(rd)
         sl = gen._getSearchList(encoding, span, binding, rd["summarize_by"],
                                 os.path.join(os.path.dirname(rd["template"]), os.path.basename(path)))
-        text = Cheetah.Template.Template(file=template, searchList=sl, filter="AssureUnicode",
-                                         filtersLib=weewx.cheetahgenerator).respond()
+        t = Cheetah.Template.Template(file=template, searchList=sl, filter="AssureUnicode",
+                                      filtersLib=weewx.cheetahgenerator)
+        # relative paths (#include) taken from the skin folder, where weewx goes for a
+        # report; the service does not change the current folder, shared with the report
+        skin_dir = os.path.join(gen.config_dict["WEEWX_ROOT"], gen.config_dict["StdReport"]["SKIN_ROOT"], rd["skin"])
+        ssp = t.serverSidePath
+        t.serverSidePath = lambda path=None, *args, **kw: ssp(
+            os.path.join(skin_dir, path) if path and not os.path.isabs(path) else path, *args, **kw)
+        text = t.respond()
         if encoding == "html_entities":
             data = text.encode("ascii", "xmlcharrefreplace")
         elif encoding == "strict_ascii":
@@ -4932,7 +4945,11 @@ class ArchiveFillThread(threading.Thread):
                 continue
             t1 = time.time()
             try:
-                self._render(gen, rd, span, path)
+                # locale of the report (option lang, otherwise the system's), for the month
+                # and day names (%B, %A…): process-wide setting, taken under the weewx lock
+                # that a report holds for its whole duration
+                with _set_locale(sd.get("lang", "")):
+                    self._render(gen, rd, span, path)
                 if data and a["compress"]:
                     _pack_file(path, True)
                 done += 1
