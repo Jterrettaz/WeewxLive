@@ -84,7 +84,7 @@ et n'a pas besoin d'être joignable depuis internet. Version 1.2.
   5 minutes.
 - **Pages en français, anglais, allemand, italien ou polonais** (option `lang`, fichiers `lang/fr.conf`,
   `en.conf`, `de.conf`,`it.conf` et `pl.conf` du skin, selon les directives weewx) ; une autre langue
-  s'ajoute avec un fichier de plus (voir [Langue des pages](#langue-des-pages-lang)).
+  s'ajoute avec un fichier de plus (voir [Langue des pages](#language)).
 - **Climatologie globale** (« Climatologie » → « Climatologie globale », `climatology.html`) :
   une ligne par année pour un jour, un mois, une saison météorologique ou l'année entière
   (journées de 0 h à 24 h, résumés journaliers weewx ; durée de gel : somme des intervalles
@@ -120,18 +120,20 @@ Voir [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 
 ![Page de détail de la température : 24 heures, 7, 30, 365 et 730 jours](../images/detail-temperature.jpg)
 
-**Sommaire** : [Contenu](#contenu) · [1. Installer](#1-installer-lextension) ·
-[2. Envoi](#2-envoi-vers-lhébergement-web) · [3. MQTT](#3-temps-réel--mqtt-facultatif) ·
-[4. Configurer la page](#4-configurer-la-page) ·
-[5. Paramètres affichés](#5-paramètres-affichés-parameters) ·
-[6. Soleil et Lune, prévisions, cartes](#6-soleil-et-lune-prévisions-radar-et-satellite-tableau-de-bord) ·
-[7. Au fil des ans](#7-ce-jour-et-ce-mois-au-fil-des-ans) ·
-[8. Détail, archives, climatologie](#8-pages-de-détail) ·
-[9. Extrêmes](#9-page--extrêmes--records-de-la-station) ·
-[10. Ensembles](#10-prévisions-densemble-ensembleshtml) ·
-[11. Météogramme](#11-météogramme-meteogramhtml) ·
-[12. Couleurs](#12-couleurs-des-températures) · [Notes](#notes) ·
-[Caches](#caches-et-fréquences-de-mise-à-jour-récapitulatif)
+**Sommaire** : [Contenu](#contents) · [1. Installer](#install) ·
+[2. Envoi](#upload) · [3. MQTT](#mqtt) ·
+[4. Configurer la page](#configure) ·
+[5. Paramètres affichés](#parameters) ·
+[6. Soleil et Lune, prévisions, cartes](#dashboard-extras) ·
+[7. Au fil des ans](#over-the-years) ·
+[8. Détail, archives, climatologie](#detail-pages) ·
+[9. Extrêmes](#extremes) ·
+[10. Ensembles](#ensembles) ·
+[11. Météogramme](#meteogram) ·
+[12. Couleurs](#temperature-colours) · [Notes](#notes) ·
+[Caches](#caches)
+
+<a id="contents"></a>
 
 ## Contenu
 
@@ -144,7 +146,7 @@ Voir [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 | `bin/user/livejson.py` | extension weewx (SearchList) : calcule tous les fichiers JSON et les valeurs du gabarit |
 | `skins/WeewxLive/skin.conf` | configuration du rapport : paramètres affichés, MQTT, prévisions, cartes, extrêmes |
 | `skins/WeewxLive/skin.fr.conf` | copie de `skin.conf` aux commentaires en français (référence, non lue par weewx) |
-| `skins/WeewxLive/lang/fr.conf`, `en.conf`, `de.conf`, `it.conf` | textes des pages en français, anglais, allemand et italien ([Langue des pages](#langue-des-pages-lang)) |
+| `skins/WeewxLive/lang/fr.conf`, `en.conf`, `de.conf`, `it.conf` | textes des pages en français, anglais, allemand et italien ([Langue des pages](#language)) |
 | `skins/WeewxLive/i18n.js.tmpl` | textes de la langue choisie pour les scripts des pages (`i18n.js`) |
 | `skins/WeewxLive/panels.inc` | panneaux des paramètres, partagés par le tableau de bord et les pages d'archives « jour » |
 | `skins/WeewxLive/astro.inc`, `forecast.inc`, `maps.inc`, `climate.inc` | cadres « Soleil et Lune », « Prévisions », « Radar et satellite », « Ce jour et ce mois au fil des ans » du tableau de bord |
@@ -165,33 +167,33 @@ Voir [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 | `skins/WeewxLive/meteogram.html.tmpl`, `meteogram.js` | page « Météogramme » |
 | `skins/WeewxLive/wxtime.js.tmpl` | fuseau horaire de la station (les fonctions de date de toutes les pages sont dans `nav.js`) |
 | `skins/WeewxLive/units.html.tmpl`, `units.js` | page « Réglages → Unités » (unités choisies par le visiteur) |
-| `skins/WeewxLive/appearance.html.tmpl`, `appearance.js` | page « Réglages → Apparence » (mode clair / sombre et thème de couleurs choisis par le visiteur, [Apparence](#apparence--mode-clair--sombre-et-thèmes-de-couleurs-appearance)) |
-| `skins/WeewxLive/noaa.html.tmpl`, `noaa.js`, `NOAA/*.txt.tmpl` | page « Climatologie → Rapports NOAA » et gabarits des rapports NOAA ([Rapports NOAA](#rapports-noaa)) |
+| `skins/WeewxLive/appearance.html.tmpl`, `appearance.js` | page « Réglages → Apparence » (mode clair / sombre et thème de couleurs choisis par le visiteur, [Apparence](#appearance)) |
+| `skins/WeewxLive/noaa.html.tmpl`, `noaa.js`, `NOAA/*.txt.tmpl` | page « Climatologie → Rapports NOAA » et gabarits des rapports NOAA ([Rapports NOAA](#noaa)) |
 | `skins/WeewxLive/theme.js.tmpl` | apparence par défaut du site, appliquée dans le `<head>` de chaque page (`theme.js`) |
 | `skins/WeewxLive/webcam.html.tmpl`, `webcam.js` | page « Webcam » (images et vidéos de `[[webcam]]`) |
-| `skins/WeewxLive/about.html` | exemple de page « À propos », à adapter ([Page « À propos »](#page--à-propos--about)) |
-| `skins/WeewxLive/vigilance.html.tmpl`, `warnings.js` | vigilance météo MeteoAlarm : pastilles du tableau de bord et page « Vigilance météo » ([Vigilance météo](#vigilance-météo-meteoalarm-nws-eccc)) |
-| `skins/WeewxLive/admin.html.tmpl`, `admin.js` | page « Réglages → Admin » (entrée et sortie du [mode admin](#mode-admin-paramètres-réservés)) |
+| `skins/WeewxLive/about.html` | exemple de page « À propos », à adapter ([Page « À propos »](#about)) |
+| `skins/WeewxLive/vigilance.html.tmpl`, `warnings.js` | vigilance météo MeteoAlarm : pastilles du tableau de bord et page « Vigilance météo » ([Vigilance météo](#warnings)) |
+| `skins/WeewxLive/admin.html.tmpl`, `admin.js` | page « Réglages → Admin » (entrée et sortie du [mode admin](#admin-mode)) |
 | `skins/WeewxLive/wxicons.js` | codes météo WMO et pictogrammes (prévisions du tableau de bord, météogramme) |
-| `skins/WeewxLive/nav.js` | heure de la station (fonctions de date), unités, mode admin, menu commun ([ajouter un menu ou une entrée](#menu--ajouter-un-menu-ou-une-entrée-navjs)), pied de page, bouton « Haut de page » ; nom, sous-titre et logo des pages statiques |
+| `skins/WeewxLive/nav.js` | heure de la station (fonctions de date), unités, mode admin, menu commun ([ajouter un menu ou une entrée](#menu)), pied de page, bouton « Haut de page » ; nom, sous-titre et logo des pages statiques |
 | `skins/WeewxLive/minichart.js` | moteur de graphiques canvas + échelles de couleur des températures |
 | `skins/WeewxLive/style.css` | styles des pages |
 | `skins/WeewxLive/theme.css` | thèmes de couleurs, clairs et sombres (importé par `style.css`) |
 | `skins/WeewxLive/data/*.json.tmpl`, `config.json.tmpl` | gabarits des fichiers JSON |
 | `skins/WeewxLive/vendor/leaflet/` | bibliothèque de cartes Leaflet 1.9.4 (RainViewer / EUMETSAT) |
 | `skins/WeewxLive/images/logo.png` | logo d'exemple, affiché par défaut ([Logo](#logo)) |
-| `skins/WeewxLive/img/`, `vendor/mqtt.min.js` | à créer soi-même : logo ([Logo](#logo)) et copie locale de mqtt.js ([mqtt.js en local](#mqttjs-en-local-recommandé)) |
+| `skins/WeewxLive/img/`, `vendor/mqtt.min.js` | à créer soi-même : logo ([Logo](#logo)) et copie locale de mqtt.js ([mqtt.js en local](#mqtt-js)) |
 
 weewx produit à la racine du dossier `HTML_ROOT` du rapport (voir
-[Dossier de sortie](#dossier-de-sortie-html_root)) :
+[Dossier de sortie](#html-root)) :
 
 | Fichier | Contenu | Régénération |
 |---|---|---|
 | `index.html` | tableau de bord | à chaque archive |
 | `config.json` | configuration de la page | à chaque archive |
-| `wxtime.js` | fuseau horaire de la station ([Heure de la station](#heure-de-la-station)) | à chaque archive |
-| `i18n.js` | textes de la langue choisie ([Langue des pages](#langue-des-pages-lang)) | à chaque archive |
-| `theme.js` | apparence par défaut ([Apparence](#apparence--mode-clair--sombre-et-thèmes-de-couleurs-appearance)) | à chaque archive |
+| `wxtime.js` | fuseau horaire de la station ([Heure de la station](#station-time)) | à chaque archive |
+| `i18n.js` | textes de la langue choisie ([Langue des pages](#language)) | à chaque archive |
+| `theme.js` | apparence par défaut ([Apparence](#appearance)) | à chaque archive |
 | `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `units.html`, `appearance.html`, `noaa.html`, `reanalysis.html`, `admin.html`, `webcam.html`, `vigilance.html` | pages traduites (gabarits) | à chaque archive |
 | `data/history.json` | séries 24 h, extrêmes et cumuls du jour | à chaque archive |
 | `data/p24h.json` | page de détail, 24 h | à chaque archive |
@@ -207,20 +209,22 @@ weewx produit à la racine du dossier `HTML_ROOT` du rapport (voir
 | `data/warnings.json` | vigilance météo de chaque lieu (MeteoAlarm, NWS, ECCC) | à chaque archive, téléchargement au plus une fois par 5 min et par source (MeteoAlarm : par pays) |
 | `archive.html` | page des archives (jour, mois, année, climatologie) | à chaque archive |
 | `archive/day-…`, `month-…`, `year-…`, `climato-….json` | données des archives (`.json.gz` avec `compress = true`) | période en cours à chaque archive ; périodes passées une fois, en arrière-plan (`LiveArchiveService`) |
-| `NOAA/NOAA-AAAA-MM.txt`, `NOAA-AAAA.txt` | rapports NOAA ([Rapports NOAA](#rapports-noaa)) | période en cours à chaque archive ; périodes passées une fois |
+| `NOAA/NOAA-AAAA-MM.txt`, `NOAA-AAAA.txt` | rapports NOAA ([Rapports NOAA](#noaa)) | période en cours à chaque archive ; périodes passées une fois |
 | `*.js`, `style.css`, `theme.css`, `img/`, `vendor/` | fichiers copiés | à chaque archive (le FTP n'envoie que les fichiers modifiés) |
 
 Les données d'archives des périodes passées ne sont générées qu'une fois. La page qui les
 affiche (`archive.html`) est générée à chaque archive : elle suit donc toujours la version
 installée, la langue et la configuration. Pour refaire les données (après un changement de
 `climato_method`, par exemple), supprimez le dossier `archive/` de `HTML_ROOT` : le service le
-reproduit en arrière-plan (voir [Archives](#archives-jour-mois-année)).
+reproduit en arrière-plan (voir [Archives](#archives)).
 
 Les extrêmes du jour viennent des résumés journaliers de weewx (ils incluent les pics
 mesurés entre deux archives). Les unités sont converties par weewx lui-même, quel que soit
 le système d'unités de la base (US, METRIC, METRICWX) : °C, km/h, mm, mm/h, hPa, W/m², %,
 µg/m³, h (durées), hPa/h, cm, °C·j, Wh, lx… (groupes d'unités de `GROUP_TARGET` dans
 `livejson.py` ; les autres mesures restent dans l'unité de la base).
+
+<a id="install"></a>
 
 ## 1. Installer l'extension
 
@@ -249,13 +253,15 @@ avec weewx 4, déplacez la section à la main.
 
 **Mise à jour** : la réinstallation remplace `skin.conf` et les fichiers du skin (dont
 `minichart.js`). Placez vos réglages dans `weewx.conf` (voir
-[Conserver ses réglages](#conserver-ses-réglages-lors-des-mises-à-jour-weewxconf)).
+[Conserver ses réglages](#keep-settings)).
 Avant de copier le nouveau `skin.conf`, l'installeur renomme l'ancien en
 `skin.conf.AAAAMMJJHHMM` (date et heure de l'installation) s'il diffère du nouveau : les
 réglages précédents ne sont jamais perdus ; comparez les deux fichiers et reportez les
 réglages utiles (de préférence dans `weewx.conf`). Les anciennes copies ne sont pas
 supprimées, pas même par `weectl extension uninstall`, qui laisse aussi `skin.conf` dans
 `skins/WeewxLive/` : supprimez-les à la main quand elles ne servent plus.
+
+<a id="upload"></a>
 
 ## 2. Envoi vers l'hébergement web
 
@@ -293,6 +299,8 @@ ou
 `FTP`/`RSYNC` envoient tout le contenu de `HTML_ROOT` (celui de `[StdReport]`), donc le
 dossier de WeewxLive avec le reste (skin Seasons, etc.).
 
+<a id="html-root"></a>
+
 ### Dossier de sortie (`HTML_ROOT`)
 
 Les fichiers du skin sont à la racine de `skins/WeewxLive/` : weewx génère donc les pages **à la racine du `HTML_ROOT` du
@@ -328,6 +336,8 @@ fréquence (ex. toutes les 10 min) — à reporter aussi sur `[[FTP]]` pour rest
 
 La page affiche un bandeau si `data/history.json` a plus de 30 minutes (génération ou envoi
 interrompu).
+
+<a id="mqtt"></a>
 
 ## 3. Temps réel : MQTT (facultatif)
 
@@ -396,6 +406,8 @@ de ». Dès qu'il pleut de nouveau, la ligne « Intensité » revient.
 Créez deux comptes sur le broker : `weewx` (écriture sur `weather/#`) et un compte
 **lecture seule** pour la page — ses identifiants sont publics puisque lus par le navigateur.
 
+<a id="mqtt-js"></a>
+
 ### mqtt.js en local (recommandé)
 
 Sans copie locale, la page charge `mqtt.js` depuis unpkg.com. Pour l'héberger avec la page :
@@ -426,6 +438,8 @@ affiche « Archive weewx » et l'âge du dernier enregistrement (« Pas de donn�
 Ce fonctionnement sert aussi de **repli** si l'adresse du broker est vide, si mqtt.js ne peut
 pas être chargé ou si la connexion ne peut pas être créée ; un bandeau l'indique.
 
+<a id="station-time"></a>
+
 ### Heure de la station
 
 Toutes les dates et heures des pages (horloge, heures des extrêmes, graphiques, prévisions,
@@ -441,6 +455,8 @@ indiquez alors `timezone`.
 
 Les extrêmes et cumuls du jour suivent donc le **jour de la station** : `history.json`
 publie le minuit suivant de la station et la page change de jour à ce moment-là.
+
+<a id="configure"></a>
 
 ## 4. Configurer la page
 
@@ -470,6 +486,8 @@ les données étant de toute façon relues par la page.
 Le sous-titre des pages est le modèle de station déclaré par weewx (`[Station]`, ex.
 « Vantage · weewx »).
 
+<a id="logo"></a>
+
 ### Logo
 
 Un logo peut s'afficher à gauche du nom de la station (toutes les pages). Par défaut,
@@ -482,6 +500,8 @@ Un logo peut s'afficher à gauche du nom de la station (toutes les pages). Par d
     logo_alt = Logo de la station
     logo_height = 48           # hauteur en pixels (16 à 200)
 ```
+
+<a id="footer"></a>
 
 ### Pied de page (`[[footer]]`)
 
@@ -522,6 +542,8 @@ clause de non-responsabilité, avertissement final, copyright et contact.
   inutile de les refaire. Pour garder vos textes lors des mises à jour, placez-les dans
   `weewx.conf` (`[[WeewxLive]]` → `[[[LiveJSON]]]` → `[[[[footer]]]]`).
 
+<a id="about"></a>
+
 ### Page « À propos » (`[[about]]`)
 
 Un menu **« À propos »**, non affiché par défaut, ouvre une page d'information sur la station
@@ -548,6 +570,8 @@ site, contact), à adapter selon vos besoins.
   `weewx.conf` (`[[WeewxLive]]` → `[[[LiveJSON]]]` → `[[[[about]]]]`, et `[[[CopyGenerator]]]`
   pour `copy_always`).
 - `about.html` est publiée même quand le menu est désactivé (elle n'est simplement pas liée).
+
+<a id="menu"></a>
 
 ### Menu : ajouter un menu ou une entrée (`nav.js`)
 
@@ -599,6 +623,8 @@ données »…).
 
 `?demo` à la fin de l'adresse du tableau de bord ou d'une page de détail : données simulées,
 sans broker.
+
+<a id="frame-order"></a>
 
 ### Ordre des cadres du tableau de bord
 
@@ -690,6 +716,8 @@ du même nom. Une fois copié, il ne suit plus `skin.conf` (un changement ultér
 les nouveaux visiteurs), et son nom reste dans la langue du site au moment de la copie. Les identifiants inconnus sont signalés dans le journal de weewx et
 ignorés.
 
+<a id="language"></a>
+
 ### Langue des pages (`lang`)
 
 Les textes des pages sont dans le dossier `lang/` du skin, un fichier par langue, selon les
@@ -707,7 +735,7 @@ directives de weewx : `fr.conf` (français), `en.conf` (anglais), `de.conf` (all
 - L'installeur ajoute `lang = fr` à cette section (aussi lors d'une mise à jour, si l'option
   manque). Ce réglage l'emporte sur `[StdReport] [[Defaults]] lang` (`en` dans le
   `weewx.conf` créé par weewx 5) et sur `lang = fr` de `skin.conf` (voir
-  [Régler la langue dans skin.conf](#régler-la-langue-dans-skinconf)).
+  [Régler la langue dans skin.conf](#language-skin-conf)).
 - Tout est traduit : menus, titres, panneaux, graphiques et infobulles, tableaux, messages,
   noms des jours et des mois, directions du vent (O / W pour l'ouest), phases de la lune,
   temps prévu, noms des modèles de prévision et messages d'erreur. Les nombres et les dates
@@ -730,6 +758,8 @@ directives de weewx : `fr.conf` (français), `en.conf` (anglais), `de.conf` (all
 - Les archives passent aussitôt à la nouvelle langue (leurs données ne contiennent aucun
   texte). Les fichiers `data/` actualisés moins souvent (météogramme, ensembles : noms des modèles)
   passent à la nouvelle langue à leur prochaine génération (`stale_age`, 30 min à 1 h).
+
+<a id="language-skin-conf"></a>
 
 #### Régler la langue dans `skin.conf`
 
@@ -764,6 +794,8 @@ Le `lang` de `skin.conf` n'est donc utilisé que si les deux autres sont absents
 refaire les étapes 1 et 2. C'est pourquoi le réglage recommandé reste `lang` dans
 `[[WeewxLive]]` de `weewx.conf`, conservé lors des mises à jour.
 
+<a id="units"></a>
+
 ### Unités affichées (`[[units]]`)
 
 Les données restent en unités métriques (°C, km/h, mm, mm/h, hPa, m, cm) ; la conversion se
@@ -794,6 +826,8 @@ et les couleurs des températures restent calculés sur les valeurs métriques.
 Les 6 paramètres standard sont toujours publiés dans ces unités métriques : leur unité par
 défaut se règle uniquement ici, par `[[units]]` (une option `units` sur un paramètre standard
 est ignorée et signalée dans le journal).
+
+<a id="appearance"></a>
 
 ### Apparence : mode clair / sombre et thèmes de couleurs (`[[appearance]]`)
 
@@ -874,6 +908,8 @@ converties par weewx et le libellé affiché suit l'unité :
 - Groupe inconnu, groupe converti dans le navigateur, unité étrangère au groupe : réglage
   ignoré, message dans le journal de weewx (`livejson:`).
 
+<a id="parameters"></a>
+
 ## 5. Paramètres affichés (`[[parameters]]`)
 
 La liste des paramètres du tableau de bord, des pages de détail et du menu « Données » se
@@ -907,7 +943,7 @@ d'affichage**.
 
 - Les 6 paramètres standard (`outTemp`, `wind`, `windDir`, `rain`, `outHumidity`,
   `barometer`) gardent leur panneau spécialisé tant que leur agrégat n'est pas
-  modifié ; leurs `title` (par défaut : titre de la [langue](#langue-des-pages-lang)), `column`
+  modifié ; leurs `title` (par défaut : titre de la [langue](#language)), `column`
   et `mqtt` sont modifiables. Changer leur agrégat les
   transforme en panneau générique.
 - Supprimer une sous-section (ou `enable = false`) retire le paramètre partout. Sans aucune
@@ -930,6 +966,8 @@ d'affichage**.
   peut contenir « _ » (`pm2_5`) ; plusieurs paramètres peuvent lire la même mesure.
 - Une mesure sans résumé journalier dans la base (type calculé par weewx) est agrégée par
   weewx pour les pages 30 / 365 jours (plus lent).
+
+<a id="admin-mode"></a>
 
 ### Mode admin (paramètres réservés)
 
@@ -960,7 +998,7 @@ dans `[[admin]]` :
 - Mot de passe contenant une virgule : l'écrire entre guillemets (`password = "a,b"`).
 - Pour ne pas le perdre à la réinstallation, le placer dans `weewx.conf`
   (`[[WeewxLive]]` → `[[[LiveJSON]]]` → `[[[[admin]]]]`, voir
-  [Conserver ses réglages](#conserver-ses-réglages-lors-des-mises-à-jour-weewxconf)).
+  [Conserver ses réglages](#keep-settings)).
 - **Il s'agit d'un masquage à l'affichage, pas d'une protection** : un site statique ne peut
   pas contrôler l'accès aux fichiers. Les mesures des paramètres réservés restent lisibles
   dans les fichiers publiés (`data/*.json`, `config.json`, pages d'archives) et dans les
@@ -968,7 +1006,9 @@ dans `[[admin]]` :
   choisissez-en un long, différent de vos autres mots de passe. Pour une vraie protection,
   utilisez celle de l'hébergeur (`.htaccess`, accès protégé par mot de passe).
 - Les pages d'archives des périodes passées, générées une seule fois, gardent les réglages
-  `admin` du moment de leur génération (voir [Archives](#archives-pages-jour-mois-année)).
+  `admin` du moment de leur génération (voir [Archives](#archives)).
+
+<a id="grouped-panels"></a>
 
 ### Panneaux groupés (plusieurs mesures dans un panneau)
 
@@ -1002,6 +1042,8 @@ moyennes — ou maxima pour `aggregate = max` — journalières au-delà).
   doublon est signalé dans le journal de weewx et ignoré.
 - Couleurs par défaut, dans l'ordre : bleu, orange, vert, jaune, violet.
 - `aggregate = sum` n'est pas proposé pour un groupe.
+
+<a id="keep-settings"></a>
 
 ### Conserver ses réglages lors des mises à jour (`weewx.conf`)
 
@@ -1053,6 +1095,8 @@ Ne copier que les options modifiées, pas la section entière.
 - Redémarrer weewx après modification de `weewx.conf`.
 - `weectl extension uninstall` supprime la section `[[WeewxLive]]` de `weewx.conf`.
 
+<a id="dashboard-extras"></a>
+
 ## 6. Soleil et Lune, prévisions, radar et satellite (tableau de bord)
 
 ### Soleil et Lune
@@ -1084,7 +1128,7 @@ la température et de la pression actuelles (réfraction). Ils sont publiés dan
 de la veille, phase de la lune, hauteurs et azimuts toutes les 10 minutes, courses du soleil
 aux solstices et à l'équinoxe (calculées une fois par an) et passage de la lune ; la page en
 déduit la position actuelle. Les journées et les heures sont celles de la station
-(voir [Heure de la station](#heure-de-la-station)).
+(voir [Heure de la station](#station-time)).
 
 PyEphem est installé avec weewx 5 (dépendance du paquet et de l'installation pip). Sans lui,
 l'almanach de weewx ne fournit que le lever et le coucher du soleil et la phase de la lune :
@@ -1095,6 +1139,8 @@ Pour masquer le panneau :
     [[astro]]
         enable = false
 ```
+
+<a id="forecasts"></a>
 
 ### Prévisions, radar et satellite
 
@@ -1244,6 +1290,8 @@ Depuis l'été 2026, CARTO exige une clé d'API pour ses fonds de carte (sans cl
 Les noms des couches EUMETView peuvent évoluer : liste à jour dans le
 [GetCapabilities](https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetCapabilities).
 
+<a id="webcam"></a>
+
 ### Webcam (`[[webcam]]`)
 
 Le menu **« Webcam »** ouvre la page `webcam.html` : images (jpg, png, gif, webp) et vidéos
@@ -1269,7 +1317,7 @@ Le menu **« Webcam »** ouvre la page `webcam.html` : images (jpg, png, gif, we
 
 - `url` : adresse `https://…`, chemin absolu (`/webcam/lac.jpg`) ou relatif au site.
 - `type = image | video` : facultatif, déduit de l'extension (`.mp4`, `.webm`, `.mov`… : vidéo).
-- `admin = true` : élément affiché seulement en [mode admin](#mode-admin-paramètres-réservés)
+- `admin = true` : élément affiché seulement en [mode admin](#admin-mode)
   (badge « admin »). Le menu « Webcam » n'apparaît que si le visiteur peut voir au moins un
   élément ; sans sous-section, pas de menu.
 - Images rechargées toutes les `refresh` secondes (option de l'élément ou de `[[webcam]]`),
@@ -1280,6 +1328,8 @@ Le menu **« Webcam »** ouvre la page `webcam.html` : images (jpg, png, gif, we
   pour être lu par tous les navigateurs.
 - Simple masquage pour les éléments admin : leurs adresses restent lisibles dans
   `config.json`.
+
+<a id="lightning"></a>
 
 ### Éclairs (`[[lightning]]`)
 
@@ -1294,6 +1344,8 @@ Le menu **« Éclairs »** ouvre dans un nouvel onglet la carte des éclairs en 
         enable = true     # false : pas de menu « Éclairs »
         zoom = 7          # niveau de zoom de la carte (2 à 12)
 ```
+
+<a id="warnings"></a>
 
 ### Vigilance météo (MeteoAlarm, NWS, ECCC)
 
@@ -1408,6 +1460,8 @@ sources différentes peuvent être mélangés.
   « Wind Chill Advisory » : grand froid). Deux types n'existent que pour ces sources :
   tornade et cyclone tropical (ouragan, tempête tropicale).
 
+<a id="over-the-years"></a>
+
 ## 7. Ce jour et ce mois au fil des ans
 
 En bas du tableau de bord, deux panneaux pour la date du jour et le mois en cours : records
@@ -1417,6 +1471,8 @@ venteux), la valeur actuelle en regard (mise en évidence si elle bat le record,
 pour une moyenne en cours), et des graphiques par année (barres Hi-Low colorées selon la
 moyenne, précipitations). Données : `data/climate.json` (résumés journaliers) ; les valeurs
 du jour sont complétées par les mesures en cours.
+
+<a id="detail-pages"></a>
 
 ## 8. Pages de détail
 
@@ -1462,6 +1518,8 @@ période (statistiques puis graphique), avec des liens rapides vers chaque secti
 page. Le titre de chaque section mène à la page de détail du paramètre. Les données viennent
 des mêmes fichiers `data/p24h.json`… (un seul fichier lu par page).
 
+<a id="archives"></a>
+
 ### Archives (jour, mois, année)
 
 Une seule page, `archive.html`, affiche les archives d'après des fichiers de données générés
@@ -1503,6 +1561,20 @@ base de nombreuses années ne retarde donc plus les rapports : les archives appa
 peu (journal : `livejson: N archive file(s) to produce in the background`, puis avancement
 toutes les 10 minutes). Sans le service (ligne retirée de `weewx.conf`), le rapport produit
 lui-même tous les fichiers manquants, comme avant.
+
+Les **gabarits personnalisés** ajoutés aux sections `[[SummaryByDay]]`, `[[SummaryByMonth]]` ou
+`[[SummaryByYear]]` de `[CheetahGenerator]` sont eux aussi produits pour les périodes passées,
+évalués comme dans le rapport : même liste de recherche (`$day`, `$month`, extensions du skin),
+même locale (option `lang`, sinon celle du système), `#include` relatifs depuis le dossier du
+skin. `days` limite aussi les gabarits personnalisés par jour ; `compress` ne s'applique
+qu'aux données des archives. Exemple :
+
+```ini
+[CheetahGenerator]
+    [[SummaryByDay]]
+        [[[mon_resume]]]
+            template = perso/resume-%Y-%m-%d.txt.tmpl
+```
 
 ```ini
     [[archives]]
@@ -1547,7 +1619,7 @@ RewriteRule ^archive/(day|month|year|climato)-([0-9-]+)\.html$ archive.html?$1=$
 « Année », et l'icône des jours du tableau climatologique mensuel n'apparaît pas. Pour les
 désactiver, mettre `day = false` dans `[[archives]]`, de préférence dans `weewx.conf`
 (`[[WeewxLive]]` → `[[[LiveJSON]]]` → `[[[[archives]]]]`, voir
-[Conserver ses réglages](#conserver-ses-réglages-lors-des-mises-à-jour-weewxconf)), sinon
+[Conserver ses réglages](#keep-settings)), sinon
 la prochaine mise à jour les activera de nouveau. Les pages « jour » déjà générées restent
 dans `HTML_ROOT` et sur le serveur.
 
@@ -1661,6 +1733,8 @@ climatologique de l'année ». Les seuils sont dans `livejson.py` (`CLIMATO_ICE_
 `CLIMATO_HEAT_C`, `CLIMATO_HEAVY_MM`, `FROST_C`, `RAIN_DAY_MM`) et s'appliquent en °C et
 en mm quelles que soient les unités affichées.
 
+<a id="noaa"></a>
+
 ### Rapports NOAA
 
 Rapports texte au format des résumés climatologiques de la NOAA, **pour tous les mois et
@@ -1696,7 +1770,7 @@ téléchargement. `noaa.html#2026-11` ou `noaa.html#2026` ouvre un rapport donn�
 **Analyse climatique désactivée par défaut**. Pour l'activer, mettre `enable = true` dans `[[reanalysis]]`, 
 de préférence dans `weewx.conf`
 (`[[WeewxLive]]` → `[[[LiveJSON]]]` → `[[[[reanalysis]]]]`, voir
-[Conserver ses réglages](#conserver-ses-réglages-lors-des-mises-à-jour-weewxconf)) sinon la prochaine mise à jour les désactive de nouveau.
+[Conserver ses réglages](#keep-settings)) sinon la prochaine mise à jour les désactive de nouveau.
 
 Menu **« Climatologie » → « Analyse climatique »** (dernière entrée) : le climat de l'année en
 cours au point de la station, comparé aux normales et à toutes les années depuis 1940, à
@@ -1760,6 +1834,8 @@ appels pour l'historique (une fois) et environ 30 par rafraîchissement. Téléc
 la raison est écrite dans le journal de weewx. Changer `model`, `start_year` ou les
 coordonnées crée un nouveau fichier de cache.
 
+<a id="extremes"></a>
+
 ## 9. Page « Extrêmes » (records de la station)
 
 **Historique → Extrêmes** (`extremes.html`) : calculs faits par weewx sur **toute la base**
@@ -1784,6 +1860,8 @@ coordonnées crée un nouveau fichier de cache.
         rain_day_threshold = 0.2    # mm (valeur incluse) : jour d'une période de pluie
         min_day_coverage = 0.75     # fraction du jour mesurée (0 à 1 ; « 75 » = 75 %)
 ```
+
+<a id="ensembles"></a>
 
 ## 10. Prévisions d'ensemble (`ensembles.html`)
 ![Ensembles](../images/Ensembles.jpg)
@@ -1863,6 +1941,8 @@ Usage gratuit de l'API d'Open-Meteo réservé aux usages non commerciaux (une re
 modèle et par période de cache). Pour les modèles au pas de 6 h, les min. / max. journaliers
 sont calculés sur 4 valeurs et sont donc moins précis.
 
+<a id="meteogram"></a>
+
 ## 11. Météogramme (`meteogram.html`)
 
 Menu **« Prévisions » → « Météogramme »** : prévision horaire d'un modèle de l'API de
@@ -1914,6 +1994,8 @@ huit appels environ dans le quota gratuit d'Open-Meteo (environ 80 variables), s
 1 000 appels par jour pour 5 modèles avec le cache d'une heure (limite gratuite : 10 000 par
 jour). `data/meteogram.json` pèse environ 150 Ko pour 5 modèles sur 4 jours.
 
+<a id="temperature-colours"></a>
+
 ## 12. Couleurs des températures
 
 Les échelles sont définies une seule fois dans **`minichart.js`** (`window.TempScale`) :
@@ -1952,6 +2034,8 @@ const TEMP_STEPS = {
   graduations des légendes (`legend()`, `stepLegend()`).
 - Une réinstallation de l'extension remplace `minichart.js` : noter ses modifications.
 
+<a id="notes"></a>
+
 ## Notes
 
 - Versions de weewx : **weewx 4.6.0 au minimum**, sous Python 3. weewx 4.5 et antérieurs ne conviennent pas
@@ -1963,6 +2047,8 @@ const TEMP_STEPS = {
 - Les valeurs de configuration hors limites sont ramenées dans leurs bornes (ex. `top`,
   `zoom`, `frame_delay`) ; les erreurs de configuration sont écrites dans le journal de weewx
   (`livejson:`).
+
+<a id="caches"></a>
 
 ## Caches et fréquences de mise à jour (récapitulatif)
 
