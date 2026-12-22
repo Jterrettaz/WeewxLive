@@ -76,6 +76,9 @@ et n'a pas besoin d'être joignable depuis internet. Version 1.2.
   les membres des modèles d'ensemble d'Open-Meteo (ECMWF, GFS, ICON, GEM, Google…), moyenne
   groupée, pluie et probabilité par jour, comparaison des modèles, tableau jour après jour ;
   modèles et horizons configurables.
+- **Vérification des prévisions** (menu « Prévisions », `verification.html`) : température min. / max.
+  et pluie prévues par chaque modèle la veille et trois jours avant, comparées aux mesures de la
+  station : erreur moyenne, biais, pluie annoncée et fausses alarmes ([détails](#verification)).
 - **Vigilance météo** (menu « Prévisions » → « Vigilance météo », `vigilance.html`) :
   avertissements des services météorologiques nationaux par MeteoAlarm (Europe), le National
   Weather Service (États-Unis) et Environnement et Changement climatique Canada, pour un ou
@@ -163,6 +166,7 @@ Voir [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 | `skins/WeewxLive/detail.html.tmpl`, `detail.js` | pages de détail par paramètre |
 | `skins/WeewxLive/extremes.html.tmpl`, `extremes.js` | page « Extrêmes » |
 | `skins/WeewxLive/ensembles.html.tmpl`, `ensembles.js` | page « Prévisions - Ensembles » |
+| `skins/WeewxLive/verification.html.tmpl`, `verification.js` | page « Vérification des prévisions » |
 | `skins/WeewxLive/reanalysis.html.tmpl`, `reanalysis.js` | page « Analyse climatique » |
 | `skins/WeewxLive/meteogram.html.tmpl`, `meteogram.js` | page « Météogramme » |
 | `skins/WeewxLive/wxtime.js.tmpl` | fuseau horaire de la station (les fonctions de date de toutes les pages sont dans `nav.js`) |
@@ -194,7 +198,7 @@ weewx produit à la racine du dossier `HTML_ROOT` du rapport (voir
 | `wxtime.js` | fuseau horaire de la station ([Heure de la station](#station-time)) | à chaque archive |
 | `i18n.js` | textes de la langue choisie ([Langue des pages](#language)) | à chaque archive |
 | `theme.js` | apparence par défaut ([Apparence](#appearance)) | à chaque archive |
-| `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `units.html`, `appearance.html`, `noaa.html`, `reanalysis.html`, `admin.html`, `webcam.html`, `vigilance.html` | pages traduites (gabarits) | à chaque archive |
+| `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `units.html`, `appearance.html`, `noaa.html`, `reanalysis.html`, `verification.html`, `admin.html`, `webcam.html`, `vigilance.html` | pages traduites (gabarits) | à chaque archive |
 | `data/history.json` | séries 24 h, extrêmes et cumuls du jour | à chaque archive |
 | `data/p24h.json` | page de détail, 24 h | à chaque archive |
 | `data/p7d.json` | 7 jours | 30 min max. |
@@ -205,6 +209,7 @@ weewx produit à la racine du dossier `HTML_ROOT` du rapport (voir
 | `data/astro.json` | soleil et lune du jour (almanach weewx) | à chaque archive |
 | `data/meteogram.json` | météogramme Open-Meteo (sol et niveaux de pression, 5 modèles) | toutes les 30 min, téléchargement au plus une fois par heure et par modèle |
 | `data/ensembles.json` | prévisions d'ensemble Open-Meteo (membres) | toutes les 30 min, téléchargement au plus une fois par 3 h et par modèle |
+| `data/verification.json` | vérification des prévisions : scores de chaque modèle | à chaque archive, calcul une fois par jour (`[[verification]] time`) |
 | `data/reanalysis.json` | analyse climatique (réanalyse ERA5 d'Open-Meteo) | toutes les 30 min ; historique téléchargé une fois, puis les derniers jours toutes les 6 h |
 | `data/warnings.json` | vigilance météo de chaque lieu (MeteoAlarm, NWS, ECCC) | à chaque archive, téléchargement au plus une fois par 5 min et par source (MeteoAlarm : par pays) |
 | `archive.html` | page des archives (jour, mois, année, climatologie) | à chaque archive |
@@ -1941,6 +1946,46 @@ Usage gratuit de l'API d'Open-Meteo réservé aux usages non commerciaux (une re
 modèle et par période de cache). Pour les modèles au pas de 6 h, les min. / max. journaliers
 sont calculés sur 4 valeurs et sont donc moins précis.
 
+<a id="verification"></a>
+
+### Vérification des prévisions (`verification.html`)
+
+En bas du menu **« Prévisions »**. La page compare aux mesures de la station les prévisions
+faites **la veille (J-1)** et **trois jours avant (J-3)** par les modèles de
+`[[forecast]] models` :
+
+| Tableaux | Colonnes |
+|---|---|
+| Température min., température max., pluie (J-1 et J-3) | erreur moyenne (écart sans le signe), biais (prévu moins mesuré), nombre de jours ; modèles classés par erreur croissante |
+| Annonce de la pluie (J-1 et J-3) | % des jours de pluie mesurée qui étaient annoncés, % des annonces de pluie restées sans pluie (fausses alarmes), nombre de jours ; modèles classés selon le total « % de pluie non annoncée + % de fausses alarmes », croissant |
+
+Pour la pluie, seuls comptent les jours où la valeur prévue **ou** mesurée dépasse
+`rain_threshold` (0,2 mm).
+
+```ini
+    [[verification]]
+        enable = true             # false : ni archivage des prévisions, ni page
+        admin = false             # true : page visible seulement en mode admin
+        days = 90                 # scores sur les … derniers jours (7 à 390)
+        time = 23:30              # archivage et calcul, une fois par jour, avant minuit
+        rain_threshold = 0.2      # mm
+        # cache_dir = /chemin     # dossier de l'historique (par défaut : celui de la base)
+```
+
+- **Chaque soir à `time`**, le premier rapport archive les prévisions du jour pour J+1 et J+3,
+  puis recalcule les tableaux. Un modèle en échec à ce moment est réessayé jusqu'à minuit. Si
+  weewx est arrêté de `time` à minuit, ces prévisions manquent : elles ne se retrouvent pas.
+- **Les tableaux se remplissent peu à peu** : premier résultat J-1 le lendemain du premier
+  archivage, J-3 trois jours après, 90 jours au bout de trois mois.
+- **Historique** : `weewx-live-verification.json`, dans le dossier de la base SQLite (400 jours
+  au plus). À sauvegarder avec la base ; l'effacer remet les tableaux à zéro.
+- Les journées mesurées à moins de 80 % sont ignorées. La journée en cours est comprise dans
+  le calcul du soir avec ses valeurs de `time`, corrigées au calcul du lendemain.
+- J-3 demande `[[forecast]] days = 4` au moins (7 par défaut), et un modèle qui va jusque-là.
+- `[[forecast]] enable = false` désactive aussi la vérification.
+- `admin = true` : page et entrée de menu affichées seulement en [mode admin](#admin-mode). Les
+  données restent lisibles dans `data/verification.json` : seul l'affichage est masqué.
+
 <a id="meteogram"></a>
 
 ## 11. Météogramme (`meteogram.html`)
@@ -2070,6 +2115,7 @@ signalée comme ancienne.
 | Ensembles (`data/ensembles.json`) | API Ensemble d'Open-Meteo, une requête par modèle | 3 h (`[[ensembles]] cache`, 1 800 à 86 400 s) | mémoire | 15 min |
 | Vigilance météo (`data/warnings.json`) | MeteoAlarm (une requête par pays), NWS, ECCC | 5 min (`[[meteoalarm]] cache`, 60 à 3 600 s) | mémoire | après la durée du cache |
 | Analyse climatique (`data/reanalysis.json`) | API d'archives d'Open-Meteo (ERA5) | historique une seule fois, puis les 400 derniers jours (`refresh_days`) toutes les 6 h (`[[reanalysis]] cache`, 3 600 s à 30 jours) | disque (`weewx-live-reanalysis-….json` dans `cache_dir`, sinon le dossier de la base weewx) et mémoire | 15 min |
+| Vérification des prévisions (`data/verification.json`) | prévisions du tableau de bord et résumés journaliers de weewx | archivage et calcul une fois par jour (`[[verification]] time`, 23:30) | disque : historique de 400 jours, `weewx-live-verification.json` dans `cache_dir`, sinon le dossier de la base weewx (**à sauvegarder** : il ne peut pas être reconstitué) | au rapport suivant, jusqu'à minuit |
 | Courses du soleil (21 juin, équinoxe, 21 décembre) de `data/astro.json` | almanach de weewx | calculées une fois par an et par lieu | mémoire | — |
 | Séries d'archive de `data/history.json` et `data/p24h.json` | base weewx | lues une fois par rapport (communes aux deux fichiers) | mémoire | — |
 
@@ -2085,8 +2131,8 @@ cette durée ; les autres sont générés à chaque période d'archive.
 
 | Fichiers | Générés |
 |---|---|
-| Pages (`index.html`, `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `climatology.html`, `reanalysis.html`, `noaa.html`, `units.html`, `appearance.html`, `admin.html`, `webcam.html`, `vigilance.html`), `config.json`, `wxtime.js`, `i18n.js`, `theme.js` | à chaque archive |
-| `data/history.json`, `data/p24h.json`, `data/astro.json`, `data/forecast.json`, `data/warnings.json` | à chaque archive (téléchargements limités par les caches ci-dessus) |
+| Pages (`index.html`, `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `climatology.html`, `reanalysis.html`, `verification.html`, `noaa.html`, `units.html`, `appearance.html`, `admin.html`, `webcam.html`, `vigilance.html`), `config.json`, `wxtime.js`, `i18n.js`, `theme.js` | à chaque archive |
+| `data/history.json`, `data/p24h.json`, `data/astro.json`, `data/forecast.json`, `data/warnings.json`, `data/verification.json` | à chaque archive (téléchargements et calcul limités par les caches ci-dessus) |
 | `data/climate.json` | 15 min (`stale_age = 900`) |
 | `data/p7d.json`, `data/meteogram.json`, `data/ensembles.json`, `data/reanalysis.json` | 30 min (`stale_age = 1800`) |
 | `data/extremes.json`, `data/climatology.json`, `data/p30d.json`, `data/p365d.json`, `data/p730d.json` | 1 h (`stale_age = 3600`) |
@@ -2118,6 +2164,7 @@ servent une ancienne copie.
 | Météogramme | `data/meteogram.json` | 30 min |
 | Ensembles | `data/ensembles.json` | 30 min |
 | Analyse climatique | `data/reanalysis.json` | 1 h |
+| Vérification des prévisions | `data/verification.json` | 1 h |
 | Webcam | images | `refresh` de chaque source (`[[webcam]]`, 60 s), pas quand l'onglet est masqué |
 | Toutes les pages | `config.json` | à chaque chargement de page (et après connexion / déconnexion du mode admin) |
 

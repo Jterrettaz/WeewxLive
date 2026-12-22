@@ -1,0 +1,42 @@
+## weewx-live — "Forecast verification" page (models compared with the measurements; texts: language file, $lt)
+<!doctype html>
+<html lang="$livejson_lang">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$lt("Verification", "Forecast verification")</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23eda100'/%3E%3C/svg%3E">
+</head>
+<body class="detail vf-page">
+  <header class="top">
+    <div class="brand">
+      <img class="brand-logo" id="brand-logo" alt="" hidden>
+      <div class="brand-text">
+        <h1 id="station-name">$lt("Common", "Weather station")</h1>
+        <p class="subtitle" id="subtitle">weewx</p>
+      </div>
+    </div>
+  </header>
+  <nav id="menu" class="menu" aria-label="$lt("Common", "Pages")"></nav>
+
+  <main class="page" id="page">
+    <section class="page-head">
+      <div>
+        <h2 class="p-title"><span class="sw" style="background:var(--temp)"></span>$lt("Verification", "Forecast verification")</h2>
+        <p id="vf-sub" class="p-last">$lt("Verification", "Forecasts of the models compared with the station's measurements")</p>
+      </div>
+    </section>
+    <!-- content: verification.js (data/verification.json, computed by weewx) -->
+    <div id="vf-root"><p class="muted">$lt("Verification", "Loading…")</p></div>
+  </main>
+
+  <footer class="foot">$lt("Verification", "Forecasts {source} (CC BY 4.0), measurements of the station", source='<a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>')<span id="gen"></span></footer>
+
+  <script src="i18n.js"></script>
+  <script src="wxtime.js"></script>
+  <script src="nav.js"></script>
+  <script src="verification.js"></script>
+</body>
+</html>

@@ -11,6 +11,7 @@ Provides the Cheetah templates of the "WeewxLive" skin with:
                            1 h by default)
   $livejson_meteogram      JSON: multi-model Open-Meteo meteogram (ground and pressure levels)
   $livejson_ensembles      JSON: Open-Meteo ensemble forecasts (members of each model)
+  $livejson_verification   JSON: forecast verification, scores of each model (data/verification.json)
   $livejson_reanalysis     JSON: climate analysis (ERA5 reanalysis of Open-Meteo, data/reanalysis.json)
   $livejson_climate        JSON: "this day / this month over the years"
   $livejson_extremes       JSON: station records ("Extremes" page)
@@ -473,9 +474,10 @@ def _parse_params(opts, L):
 ADMIN_SALT = "weewx-live:"     # prefix of the password before computing the hash
 
 
-def _admin_hash(opts, params):
+def _admin_hash(opts, params, verification=False):
     """[[admin]] password: SHA-256 hash (hexadecimal) of ADMIN_SALT + password,
-    published in wxtime.js instead of the password; None if there is no password."""
+    published in wxtime.js instead of the password; None if there is no password.
+    verification: "Forecast verification" page reserved for the administrator."""
     adm = opts.get("admin", {}) or {}
     pw = adm.get("password", "")
     if isinstance(pw, (list, tuple)):         # configobj: commas -> list
@@ -486,6 +488,9 @@ def _admin_hash(opts, params):
         if n_admin:
             log.error("livejson: admin-only parameters (%s) without [[admin]] password: "
                       "they are shown to no one", ", ".join(n_admin))
+        if verification:
+            log.error("livejson: [[verification]] admin = true without [[admin]] password: "
+                      "the page is shown to no one")
         return None
     return hashlib.sha256((ADMIN_SALT + pw).encode("utf-8")).hexdigest()
 
@@ -1769,6 +1774,8 @@ class LiveJSON(SearchList):
         self.basemap_cfg = self._basemap()        # validated once (errors logged once)
         self.astro = dict(opts.get("astro", {}))
         self.ensembles = dict(opts.get("ensembles", {}))
+        # forecast verification (page verification.html): scores of the [[forecast]] models
+        self.verification = dict(opts.get("verification", {}) or {})
         # climate analysis (page reanalysis.html, ERA5 reanalysis of Open-Meteo)
         self.reanalysis = dict(opts.get("reanalysis", {}))
         self.meteogram = dict(opts.get("meteogram", {}))
@@ -1797,7 +1804,8 @@ class LiveJSON(SearchList):
         self._setup_params(opts)
         # layout profiles offered by the station (index.html.tmpl, data-profiles)
         self.dash_profiles = _dash_profiles(opts, [p["id"] for p in self.params], self.L)
-        self.admin_hash = _admin_hash(opts, self.params)
+        self.admin_hash = _admin_hash(opts, self.params,
+                                      self._vf_on() and to_bool(self.verification.get("admin", False)))
 
     def _setup_params(self, opts):
         """Prepares the columns, units and aggregates to compute according to [[parameters]]."""
@@ -1873,6 +1881,8 @@ class LiveJSON(SearchList):
             "livejson_astro": _Lazy(lambda: self._dump(self.astro_data(stop, db_lookup))),
             # Open-Meteo ensemble forecasts (data/ensembles.json)
             "livejson_ensembles": _Lazy(lambda: self._dump(self.ensembles_data())),
+            # forecast verification (data/verification.json)
+            "livejson_verification": _Lazy(lambda: self._dump(self.verification_data(db_lookup))),
             # climate analysis (data/reanalysis.json, ERA5 reanalysis of Open-Meteo)
             "livejson_reanalysis": _Lazy(lambda: self._dump(self.reanalysis_data())),
             # MeteoAlarm weather warnings (data/warnings.json)
@@ -2010,6 +2020,8 @@ class LiveJSON(SearchList):
             "dashboard": {"order": self.dash_order},
             # ensemble forecasts ("Forecasts" menu, page ensembles.html)
             "ensembles": {"enable": to_bool(self.ensembles.get("enable", True))},
+            # forecast verification ("Forecasts" menu, page verification.html)
+            "verification": {"enable": self._vf_on(), "admin": to_bool(self.verification.get("admin", False))},
             # climate analysis ("Climatology" menu, page reanalysis.html)
             "reanalysis": {"enable": to_bool(self.reanalysis.get("enable", True))},
             "meteogram": {"enable": to_bool(self.meteogram.get("enable", True))},
@@ -2251,6 +2263,176 @@ class LiveJSON(SearchList):
                        daily=first["daily"], hourly=first["hourly"],
                        utc_offset_seconds=first["utc_offset_seconds"])
         return res
+
+    # ------------------------------------------------------------------
+    # Forecast verification (data/verification.json, page verification.html).
+    # Once a day, before midnight ([[verification]] time), the forecasts of each model of
+    # [[forecast]] for the next day (D-1) and in 3 days (D-3) are added to the file
+    # weewx-live-verification.json (folder of the database), then the scores of the last
+    # "days" days are computed from the daily summaries of the station. This file is a
+    # history (it cannot be rebuilt), not a mere cache. Taken from weewx-meteosciez.
+    # ------------------------------------------------------------------
+    VF_LEADS = (1, 3)
+    VF_KEEP = 400            # days of forecasts kept
+    VF_COVER = 0.8           # fraction of the day that must be measured
+
+    def _vf_on(self):
+        return to_bool(self.verification.get("enable", True)) and to_bool(self.forecast.get("enable", True))
+
+    def _vf_due(self, now, dbm):
+        """Has the time of the daily run been reached? Also true at the last report before
+        midnight, if the archive interval is longer than the time left."""
+        opt = self.verification.get("time", "23:30")
+        m = re.match(r"^(\d{1,2}):(\d\d)$", str(opt).strip())
+        h, mi = (int(m.group(1)), int(m.group(2))) if m else (24, 0)
+        if h > 23 or mi > 59:
+            log.error("livejson: verification: invalid time = '%s' (HH:MM), using 23:30", opt)
+            h, mi = 23, 30
+        try:
+            r = dbm.getSql("SELECT `interval` FROM %s ORDER BY dateTime DESC LIMIT 1" % dbm.table_name)
+            interval = int(r[0]) * 60
+        except Exception:
+            interval = 300
+        d = datetime.datetime.fromtimestamp(now)
+        midnight = time.mktime((d.date() + datetime.timedelta(days=1)).timetuple())
+        return (d.hour, d.minute) >= (h, mi) or now + interval >= midnight
+
+    @staticmethod
+    def _vf_load(path):
+        """Forecast history {"forecasts": {target day: {"1" | "3": {model: [min, max, rain]}}},
+        "result", "sig"}; an unreadable file is set aside, never overwritten."""
+        try:
+            with open(path, encoding="utf-8") as f:
+                st = json.load(f)
+            if not isinstance(st, dict) or not isinstance(st.get("forecasts"), dict):
+                raise ValueError("unexpected content")
+            return st
+        except FileNotFoundError:
+            pass
+        except ValueError as e:
+            log.error("livejson: %s unreadable (%s): renamed to .bad", os.path.basename(path), e)
+            os.replace(path, path + ".bad")
+        return {"format": 1, "forecasts": {}}
+
+    def _vf_capture(self, st, today, models):
+        """Adds the forecasts of the day that are still missing; True if the history has
+        changed. Only forecasts downloaded today are kept."""
+        fcs = st["forecasts"]
+        days = {k: (today + datetime.timedelta(days=k)).isoformat() for k in self.VF_LEADS}
+
+        def have(m, k):
+            return m in fcs.get(days[k], {}).get(str(k), {})
+        if all(have(m, k) for m in models for k in self.VF_LEADS):
+            return False
+        changed = False
+        for item in self.forecast_data().get("models", []):
+            d = item.get("daily") or {}
+            if not d.get("time") or datetime.date.fromtimestamp(item.get("fetched", 0)) != today:
+                continue
+            for k in self.VF_LEADS:
+                if have(item["id"], k) or days[k] not in d["time"]:
+                    continue
+                i = d["time"].index(days[k])
+                vals = [(d.get(n) or [])[i:i + 1] for n in ("temperature_2m_min", "temperature_2m_max", "precipitation_sum")]
+                vals = [v[0] if v else None for v in vals]
+                if any(v is not None for v in vals):
+                    fcs.setdefault(days[k], {}).setdefault(str(k), {})[item["id"]] = vals
+                    changed = True
+        return changed
+
+    def _vf_observed(self, dbm, first, last):
+        """Measurements {day: [min, max, rain]} (°C, mm) of the sufficiently measured days."""
+        lo, hi = time.mktime(first.timetuple()), time.mktime(last.timetuple())
+        obs = {}
+        rows, conv = self._day_table(dbm, "outTemp", ("min", "max", "sumtime"))
+        for ts, mn, mx, st in rows:
+            if lo <= ts <= hi and mn is not None and (st or 0) >= self.VF_COVER * 86400:
+                obs[datetime.date.fromtimestamp(ts).isoformat()] = [conv(mn), conv(mx), None]
+        rows, conv = self._day_table(dbm, "rain", ("sum", "count", "sumtime"))
+        for ts, sm, n, st in rows:
+            if lo <= ts <= hi and n and (st or 0) >= self.VF_COVER * 86400:
+                obs.setdefault(datetime.date.fromtimestamp(ts).isoformat(), [None] * 3)[2] = round(conv(sm) or 0.0, 2)
+        return obs
+
+    def _vf_scores(self, st, obs, models, thr):
+        """Tables: mean error (absolute value), bias (forecast - measured) and number of days
+        per model, ranked by increasing error; rain: days when the forecast or measured rain
+        exceeds thr. detect: per lead time, rain forecast (% of the rainy days) and false
+        alarms (% of the forecasts of rain), ranked by the total "missed + false alarms"."""
+        pairs = {}           # (lead time, model, index) -> [(forecast, measured)]
+        for day, o in obs.items():
+            for k in self.VF_LEADS:
+                for m, f in st["forecasts"].get(day, {}).get(str(k), {}).items():
+                    for j in range(3):
+                        if f[j] is not None and o[j] is not None:
+                            pairs.setdefault((k, m, j), []).append((round(f[j], 2), o[j]))
+        tables, detect = {}, {str(k): [] for k in self.VF_LEADS}
+        for j, name in enumerate(("tmin", "tmax", "rain")):
+            tables[name] = {}
+            for k in self.VF_LEADS:
+                rows = []
+                for m in models:
+                    p = pairs.get((k, m, j), [])
+                    if name == "rain":
+                        p = [(f, o) for f, o in p if f > thr or o > thr]
+                        wet, said = sum(1 for f, o in p if o > thr), sum(1 for f, o in p if f > thr)
+                        hits = sum(1 for f, o in p if f > thr and o > thr)
+                        detect[str(k)].append({
+                            "id": m, "n": len(p),
+                            "hit": round(100.0 * hits / wet, 1) if wet else None,
+                            "false": round(100.0 * (said - hits) / said, 1) if said else None})
+                    n = len(p)
+                    rows.append({"id": m, "n": n,
+                                 "mae": round(sum(abs(f - o) for f, o in p) / n, 3) if n else None,
+                                 "bias": round(sum(f - o for f, o in p) / n, 3) if n else None})
+                rows.sort(key=lambda r: (r["mae"] is None, r["mae"] or 0))
+                tables[name][str(k)] = rows
+
+        def rank(d):         # % of missed rain + % of false alarms (None: no rainy day,
+            missed = 0 if d["hit"] is None else 100 - d["hit"]        # or rain never forecast)
+            return not d["n"], round(missed + (d["false"] or 0), 1)
+        for rows in detect.values():
+            rows.sort(key=rank)
+        return tables, detect
+
+    def verification_data(self, db_lookup):
+        """Scores of the models (data/verification.json): forecasts saved and scores computed
+        once a day, last result otherwise."""
+        if not self._vf_on():
+            return {"enable": False}
+        dbm = db_lookup(self.binding)
+        now = time.time()
+        today = datetime.date.fromtimestamp(now)
+        models, _default = self._fc_models()
+        ndays = _int(self.verification.get("days"), 90, 7, self.VF_KEEP - 10)
+        thr = max(0.0, _to_float(self.verification.get("rain_threshold"), RAIN_DAY_MM))
+        path = os.path.join(self._cache_dir(self.verification.get("cache_dir")), "weewx-live-verification.json")
+        try:
+            st = self._vf_load(path)
+            due = self._vf_due(now, dbm)
+            changed = due and self._vf_capture(st, today, models)
+            if changed:
+                old = (today - datetime.timedelta(days=self.VF_KEEP)).isoformat()
+                st["forecasts"] = {d: v for d, v in st["forecasts"].items() if d >= old}
+            sig = [models, ndays, thr, VERSION]
+            res = st.get("result")
+            # current day: included only in the evening (daily run)
+            if changed or not res or st.get("sig") != sig or (due and res.get("to") != today.isoformat()):
+                last = today if due else today - datetime.timedelta(days=1)
+                first = last - datetime.timedelta(days=ndays - 1)
+                tables, detect = self._vf_scores(st, self._vf_observed(dbm, first, last), models, thr)
+                res = {"computed": int(now), "from": first.isoformat(), "to": last.isoformat(),
+                       "tables": tables, "detect": detect}
+                st.update(sig=sig, result=res)
+                with open(path + ".tmp", "w", encoding="utf-8") as f:
+                    json.dump(st, f, separators=(",", ":"))
+                os.replace(path + ".tmp", path)
+        except Exception as e:
+            log.error("livejson: forecast verification: %s", e)
+            return {"enable": True, "error": self.L("Errors", "computation failed ({error})", error=e)}
+        return dict(res, enable=True, version=VERSION, days=ndays, threshold=thr,
+                    since=min(st["forecasts"], default=None),
+                    models={m: self._model_label(m) for m in models})
 
     # ------------------------------------------------------------------
     # Open-Meteo ensemble forecasts (data/ensembles.json, page ensembles.html).
@@ -2790,10 +2972,9 @@ class LiveJSON(SearchList):
                 "sources": sorted({l["source"] for l in o["locations"]}),
                 "cache": o["cache"], "min_level": o["min_level"], "locations": out}
 
-    def _ra_cache_file(self, lat, lon, model, start):
-        """Cache file of the reanalysis: cache_dir option, otherwise folder of the weewx
-        SQLite database (SQLITE_ROOT), otherwise temporary folder."""
-        d = self.reanalysis.get("cache_dir")
+    def _cache_dir(self, d=None):
+        """Folder of the files kept on disk: d (cache_dir option), otherwise folder of the
+        weewx SQLite database (SQLITE_ROOT), otherwise temporary folder."""
         if not d:
             cd = getattr(self.generator, "config_dict", {}) or {}
             root = cd.get("WEEWX_ROOT", "")
@@ -2802,6 +2983,11 @@ class LiveJSON(SearchList):
         if not d or not os.path.isdir(d):
             import tempfile
             d = tempfile.gettempdir()
+        return d
+
+    def _ra_cache_file(self, lat, lon, model, start):
+        """Cache file of the reanalysis (see _cache_dir)."""
+        d = self._cache_dir(self.reanalysis.get("cache_dir"))
         key = "%.3f_%.3f_%s_%s" % (lat, lon, model, start)
         return os.path.join(d, "weewx-live-reanalysis-%s.json" % hashlib.sha1(key.encode()).hexdigest()[:10])
 

@@ -1206,3 +1206,20 @@ html:not(.wx-admin) [data-admin] { display: none !important; }
 .ra-table tr.ra-gap td { text-align: center; color: var(--text-3); padding: 2px; }
 .ra-bar { width: 32%; }
 .ra-bar span { display: block; height: 6px; border-radius: 3px; background: var(--rain); min-width: 2px; }
+
+/* ---------- Forecast verification (verification.html, verification.js) ---------- */
+.vf-grid { margin-top: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.vf-card { display: block; padding: 14px 16px; }
+.vf-card h3 { margin: 0 0 8px; font-size: 16px; }
+.vf-card h3 span { color: var(--text-3); font-weight: 500; }
+.vf-scroll { overflow-x: auto; }
+.vf-table { font-variant-numeric: tabular-nums; }
+.vf-table thead th { text-transform: none; letter-spacing: 0; white-space: normal; vertical-align: bottom; }
+.vf-table tbody th { white-space: normal; font-weight: 500; }
+.vf-table thead th:first-child { text-align: left; }
+.vf-table tbody tr:last-child > * { border-bottom: 0; }
+.vf-notes { margin: 16px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+@media (max-width: 820px) {
+  .vf-grid { grid-template-columns: minmax(0, 1fr); }
+  .vf-table th, .vf-table td { padding: 7px 5px; }
+}
