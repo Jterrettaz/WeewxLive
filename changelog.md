@@ -4,6 +4,7 @@
 
 ## 1.44
 
+- Forecasts, hour-by-hour detail of a day: the precipitation chart also shows the running total of the day (curve, scale on the right), and the rain expected between 23:00 and midnight, which was missing
 - If custom templates are added to the [[SummaryByDay]], [[SummaryByMonth]] or [[SummaryByYear]] sections of [CheetahGenerator], they are also produced in background for the past periods; but are not compressed even if `[[archives]] compress = true`
 
 ## 1.43

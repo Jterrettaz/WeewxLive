@@ -324,8 +324,9 @@
         series: [{ type: "line", fill: true, tempScale: true, label: tf("Temperature"), color: "--temp", endDot: false, data: [] }],
       }),
       rain: new MiniChart($("fh-rain"), {
-        unit: "mm", decimals: 1, floor: 0, minRange: 1, xTicks: "h6", tipHead: dayTip, sync: "fc-day",
-        series: [{ type: "bar", label: tf("Precipitation"), color: "--rain", bucket: 3600, data: [] }],
+        unit: "mm", decimals: 1, floor: 0, minRange: 1, y2: { floor: 0, minRange: 1 }, xTicks: "h6", tipHead: dayTip, sync: "fc-day",
+        series: [{ type: "bar", label: tf("Precipitation"), color: "--rain", bucket: 3600, data: [] },
+          { type: "line", label: WXL.ctx("Common")("Total"), color: "--rainsum", axis: "right", tipEnd: true, maxGap: 1e9, data: [] }],
       }),
     };
     return fc.charts;
@@ -344,15 +345,22 @@
     $("fh-title").textContent = tf("{day} — hour by hour", { day: WXT.fmt(WXT.iso(day), { weekday: "long", day: "numeric", month: "long" })
       .replace(/^./, (c) => c.toUpperCase()) });
 
-    // Charts (temperature; precipitation, total of the past hour)
+    // Charts (temperature; precipitation, total of the past hour, and running total of the
+    // day on the right scale). Each precipitation value is that of the past hour: the day
+    // goes from the 01:00 value to that of 00:00 the next day (missing on the last day)
     const panel = $("fc-hours");
     panel.hidden = false;
     const ch = hourlyCharts();
     if (ch && idx.length) {
       const t0 = WXT.iso(day), t1 = WXT.addDays(t0, 1);
       ch.temp.setSeries([Object.assign(ch.temp.series[0], { data: idx.map((k) => [ts(k), h.temperature_2m[k]]).filter((p) => p[1] !== null) })], { range: [t0, t1] });
-      ch.rain.setSeries([Object.assign(ch.rain.series[0], { data: idx.map((k) => [ts(k) - 3600, h.precipitation[k] || 0, ts(k)]) })], { range: [t0, t1] });
-      $("fh-rainbox").classList.toggle("no-rain", !idx.some((k) => h.precipitation[k] > 0));
+      const wet = h.time.map((_, k) => k).filter((k) => ts(k) > t0 && ts(k) <= t1);
+      let sum = 0;
+      ch.rain.setSeries([
+        Object.assign(ch.rain.series[0], { data: wet.map((k) => [ts(k) - 3600, h.precipitation[k] || 0, ts(k)]) }),
+        Object.assign(ch.rain.series[1], { data: [[t0, 0]].concat(wet.map((k) => [ts(k), (sum += h.precipitation[k] || 0)])) }),
+      ], { range: [t0, t1] });
+      $("fh-rainbox").classList.toggle("no-rain", !wet.some((k) => h.precipitation[k] > 0));
       ch.temp.draw(); ch.rain.draw();
     }
 

@@ -19,6 +19,8 @@
  *   alpha (line): opacity of the curve; tipRank: order in the tooltip (ascending)
  *   tempScale: true colours the curve according to the value, in 3 °C steps (TempScale,
  *   TEMP_STEPS) — vertical gradient on the Y axis. A null value breaks the curve.
+ *   tipEnd: true (line next to bars, e.g. running total): the tooltip takes the point at the
+ *   end of the hovered time slot instead of the closest one (limit: maxGap of the series)
  * Units: the data are in metric units; if "unit" (or y2.unit) is a convertible unit
  * (°C, km/h, mm, mm/h, hPa, m, cm: WXU.groupOf, nav.js), the chart shows the unit chosen by
  * the visitor (converted copy of the series, data untouched); floor, ceil and minRange
@@ -673,7 +675,7 @@
         const ht = synced ? this._syncT : t0 + ((hx - g.l) / pw) * (t1 - t0);
         for (const s of this.series) {
           if (s.noTip) continue;     // decorative series (background, marker): neither crosshair nor tooltip
-          const p = nearest(s, ht, Math.max(this.o.maxGap || 0, s.bucket || 0));
+          const p = nearest(s, ht, Math.max(this.o.maxGap || 0, s.bucket || 0, (s.tipEnd && s.maxGap) || 0));
           if (p) this._hits.push({ s, p });
         }
         if (this._hits.some((h) => h.s.tipRank !== undefined)) {
@@ -818,7 +820,9 @@
       const m = (lo + hi) >> 1;
       if (a[m][0] < t) lo = m; else hi = m;
     }
-    const p = Math.abs(a[lo][0] - t) <= Math.abs(a[hi][0] - t) ? a[lo] : a[hi];
+    // tipEnd (running total next to bars): point at the end of the hovered time slot
+    const p = s.tipEnd ? (a[lo][0] > t ? a[lo] : a[hi])
+      : Math.abs(a[lo][0] - t) <= Math.abs(a[hi][0] - t) ? a[lo] : a[hi];
     return maxGap && Math.abs(p[0] - t) > maxGap ? null : p;
   }
 

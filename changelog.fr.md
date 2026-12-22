@@ -4,6 +4,7 @@
 
 ## 1.44
 
+- Prévisions, détail heure par heure d'une journée : le graphique des précipitations affiche aussi le cumul du jour (courbe, échelle à droite), ainsi que la pluie prévue entre 23 h et minuit, qui manquait
 - Si des gabarits personnalisés sont ajoutés aux sections [[SummaryByDay]], [[SummaryByMonth]] ou [[SummaryByYear]] de [CheetahGenerator], ils sont eux aussi produits en arrière plan pour les périodes passées, mais ne sont pas compressés, même si `[[archives]] compress = true` .
 
 ## 1.43
