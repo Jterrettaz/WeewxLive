@@ -1929,7 +1929,8 @@ For rain, only the days when the forecast **or** measured value exceeds `rain_th
   midnight. If weewx is stopped from `time` to midnight, these forecasts are missing: they
   cannot be recovered.
 - **The tables fill up little by little**: first D-1 result the day after the first saving, D-3
-  three days later, 90 days after three months.
+  three days later, 90 days after three months. The top of the page shows the period really
+  compared (first and last day, number of days).
 - **History**: `weewx-live-verification.json`, in the folder of the SQLite database (400 days at
   most). Back it up with the database; deleting it resets the tables.
 - Days measured less than 80 % of the time are ignored. The current day is included in the

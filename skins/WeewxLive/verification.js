@@ -46,12 +46,20 @@
     [[tr("Rain forecast"), "%"], [tr("False alarms"), "%"], [tr("Days")]],
     D.detect[n], (r) => [num(r.hit, 0), num(r.false, 0), r.n]);
 
+  // period really compared, not the one requested by "days" (count = 0: no date)
+  function period() {
+    if (!D.count) return tr("Forecasts of the models compared with the station's measurements");
+    const end = day(D.last), n = { count: D.count, n: D.days };
+    return D.first === D.last
+      ? tr("Forecasts of the models compared with the station's measurements, on {day} (days compared: {count}, at most {n})", { day: end, ...n })
+      : tr("Forecasts of the models compared with the station's measurements, from {start} to {end} (days compared: {count}, at most {n})", { start: day(D.first), end, ...n });
+  }
+
   function render() {
     const t = `${WXU.fmt("rain", D.threshold, 1)} ${esc(WXU.get("rain"))}`;
     const b = (key) => `<b>${esc(tr(key))}</b>`;
     const any = Object.values(D.tables).some((x) => Object.values(x).some((rows) => rows.some((r) => r.n)));
-    $("vf-sub").textContent = tr("Forecasts of the models compared with the station's measurements, from {start} to {end} (at most {n} days)",
-      { start: day(D.from), end: day(D.to), n: D.days });
+    $("vf-sub").textContent = period();
     root.innerHTML = `${any ? "" : `<p class="banner">${esc(D.since
       ? tr("Forecasts saved; first results once the forecast days have been measured (the next day for D-1, three days later for D-3).")
       : tr("No forecast saved yet: this is done once a day, before midnight."))}</p>`}

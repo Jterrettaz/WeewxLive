@@ -1976,7 +1976,8 @@ Pour la pluie, seuls comptent les jours où la valeur prévue **ou** mesurée d�
   puis recalcule les tableaux. Un modèle en échec à ce moment est réessayé jusqu'à minuit. Si
   weewx est arrêté de `time` à minuit, ces prévisions manquent : elles ne se retrouvent pas.
 - **Les tableaux se remplissent peu à peu** : premier résultat J-1 le lendemain du premier
-  archivage, J-3 trois jours après, 90 jours au bout de trois mois.
+  archivage, J-3 trois jours après, 90 jours au bout de trois mois. Le haut de la page
+  indique la période réellement comparée (premier et dernier jour, nombre de jours).
 - **Historique** : `weewx-live-verification.json`, dans le dossier de la base SQLite (400 jours
   au plus). À sauvegarder avec la base ; l'effacer remet les tableaux à zéro.
 - Les journées mesurées à moins de 80 % sont ignorées. La journée en cours est comprise dans

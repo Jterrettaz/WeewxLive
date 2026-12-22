@@ -2358,14 +2358,18 @@ class LiveJSON(SearchList):
         """Tables: mean error (absolute value), bias (forecast - measured) and number of days
         per model, ranked by increasing error; rain: days when the forecast or measured rain
         exceeds thr. detect: per lead time, rain forecast (% of the rainy days) and false
-        alarms (% of the forecasts of rain), ranked by the total "missed + false alarms"."""
+        alarms (% of the forecasts of rain), ranked by the total "missed + false alarms".
+        Last value: days compared (at least one forecast with its measurement), in order."""
         pairs = {}           # (lead time, model, index) -> [(forecast, measured)]
+        compared = set()
         for day, o in obs.items():
             for k in self.VF_LEADS:
                 for m, f in st["forecasts"].get(day, {}).get(str(k), {}).items():
                     for j in range(3):
                         if f[j] is not None and o[j] is not None:
                             pairs.setdefault((k, m, j), []).append((round(f[j], 2), o[j]))
+                            if m in models:
+                                compared.add(day)
         tables, detect = {}, {str(k): [] for k in self.VF_LEADS}
         for j, name in enumerate(("tmin", "tmax", "rain")):
             tables[name] = {}
@@ -2393,7 +2397,7 @@ class LiveJSON(SearchList):
             return not d["n"], round(missed + (d["false"] or 0), 1)
         for rows in detect.values():
             rows.sort(key=rank)
-        return tables, detect
+        return tables, detect, sorted(compared)
 
     def verification_data(self, db_lookup):
         """Scores of the models (data/verification.json): forecasts saved and scores computed
@@ -2417,11 +2421,15 @@ class LiveJSON(SearchList):
             sig = [models, ndays, thr, VERSION]
             res = st.get("result")
             # current day: included only in the evening (daily run)
-            if changed or not res or st.get("sig") != sig or (due and res.get("to") != today.isoformat()):
+            if changed or not res or "count" not in res or st.get("sig") != sig or (
+                    due and res.get("to") != today.isoformat()):
                 last = today if due else today - datetime.timedelta(days=1)
                 first = last - datetime.timedelta(days=ndays - 1)
-                tables, detect = self._vf_scores(st, self._vf_observed(dbm, first, last), models, thr)
+                tables, detect, compared = self._vf_scores(st, self._vf_observed(dbm, first, last), models, thr)
                 res = {"computed": int(now), "from": first.isoformat(), "to": last.isoformat(),
+                       # days really compared: first, last, number (null, null, 0: none)
+                       "first": compared[0] if compared else None,
+                       "last": compared[-1] if compared else None, "count": len(compared),
                        "tables": tables, "detect": detect}
                 st.update(sig=sig, result=res)
                 with open(path + ".tmp", "w", encoding="utf-8") as f:
