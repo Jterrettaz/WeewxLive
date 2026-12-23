@@ -1199,7 +1199,7 @@ modèle accepté par Open-Meteo fonctionne aussi, affiché sous son identifiant 
 - Les modèles d'ensemble ont leurs propres identifiants : voir [Ensembles](#ensembles).
 
 <details>
-<summary><b>Liste complète (102 identifiants) (décembre 2026)</b></summary>
+<summary><b>Liste complète (102 identifiants)</b> (décembre 2026)</summary>
 
 | Identifiant (`models`) | Nom affiché | Échéance | Altitude |
 |---|---|---|---|
