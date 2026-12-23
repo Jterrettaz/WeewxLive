@@ -5,7 +5,7 @@
 ## 1.44
 
 - New "Forecast verification" page (`verification.html`), at the bottom of the "Forecasts" menu: min. / max. temperature and rain forecast by each model the day before (D-1) and three days before (D-3), compared with the station's measurements (mean error, bias, rain forecast, false alarms). Forecasts are saved once a day, at 23:30: the tables fill up from the day after the installation. Options in the new `[[verification]]` section (`enable = true`, `admin = false`, `days`, `time`, `rain_threshold`). The history `weewx-live-verification.json`, in the folder of the weewx database, should be backed up with it.
-- Forecasts, hour-by-hour detail of a day: the precipitation chart also shows the running total of the day (curve, scale on the right), and the rain expected between 23:00 and midnight, which was missing
+- Forecasts, hour-by-hour detail of a day: the precipitation chart also shows the running total of the day (curve, scale on the right), and the rain expected between 23:00 and midnight, which was missing; in the tooltip shared with the temperature chart, each value has its own time (hour for the temperature, one-hour slot for the rain)
 - If custom templates are added to the [[SummaryByDay]], [[SummaryByMonth]] or [[SummaryByYear]] sections of [CheetahGenerator], they are also produced in background for the past periods; but are not compressed even if `[[archives]] compress = true`
 
 ## 1.43

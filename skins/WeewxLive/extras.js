@@ -320,11 +320,11 @@
     const dayTip = (t, s) => (s.type === "bar" ? `${hm(t - 1800)} – ${hm(t + 1800)}` : hm(t));
     fc.charts = {
       temp: new MiniChart($("fh-temp"), {
-        unit: "°C", decimals: 1, minRange: 4, xTicks: "h6", maxGap: 7200, tipHead: dayTip, sync: "fc-day",
+        unit: "°C", decimals: 1, minRange: 4, xTicks: "h6", maxGap: 7200, tipHead: dayTip, sync: "fc-day", syncHead: true,
         series: [{ type: "line", fill: true, tempScale: true, label: tf("Temperature"), color: "--temp", endDot: false, data: [] }],
       }),
       rain: new MiniChart($("fh-rain"), {
-        unit: "mm", decimals: 1, floor: 0, minRange: 1, y2: { floor: 0, minRange: 1 }, xTicks: "h6", tipHead: dayTip, sync: "fc-day",
+        unit: "mm", decimals: 1, floor: 0, minRange: 1, y2: { floor: 0, minRange: 1 }, xTicks: "h6", tipHead: dayTip, sync: "fc-day", syncHead: true,
         series: [{ type: "bar", label: tf("Precipitation"), color: "--rain", bucket: 3600, data: [] },
           { type: "line", label: WXL.ctx("Common")("Total"), color: "--rainsum", axis: "right", tipEnd: true, maxGap: 1e9, data: [] }],
       }),

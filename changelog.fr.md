@@ -5,7 +5,7 @@
 ## 1.44
 
 - Nouvelle page « Vérification des prévisions » (`verification.html`), en bas du menu « Prévisions » : températures min. / max. et pluie prévues par chaque modèle la veille (J-1) et trois jours avant (J-3), comparées aux mesures de la station (erreur moyenne, biais, pluie annoncée, fausses alarmes). Les prévisions sont archivées une fois par jour, à 23 h 30 : les tableaux se remplissent à partir du lendemain de l'installation. Options dans la nouvelle section `[[verification]]` (`enable = true`, `admin = false`, `days`, `time`, `rain_threshold`). L'historique `weewx-live-verification.json`, dans le dossier de la base weewx, est à sauvegarder avec elle.
-- Prévisions, détail heure par heure d'une journée : le graphique des précipitations affiche aussi le cumul du jour (courbe, échelle à droite), ainsi que la pluie prévue entre 23 h et minuit, qui manquait
+- Prévisions, détail heure par heure d'une journée : le graphique des précipitations affiche aussi le cumul du jour (courbe, échelle à droite), ainsi que la pluie prévue entre 23 h et minuit, qui manquait ; dans l'infobulle commune avec le graphique de température, chaque valeur a sa propre heure (heure pour la température, tranche d'une heure pour la pluie)
 - Si des gabarits personnalisés sont ajoutés aux sections [[SummaryByDay]], [[SummaryByMonth]] ou [[SummaryByYear]] de [CheetahGenerator], ils sont eux aussi produits en arrière plan pour les périodes passées, mais ne sont pas compressés, même si `[[archives]] compress = true` .
 
 ## 1.43

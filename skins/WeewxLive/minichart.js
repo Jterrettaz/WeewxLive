@@ -39,6 +39,8 @@
  *   the other visible charts of the group, at the same date, and a single tooltip that
  *   groups their values (one section per chart, in page order),
  *   title: title of the chart's section in that tooltip (e.g. panel title),
+ *   syncHead: true: if the times differ between these charts (e.g. one-hour slot of a bar),
+ *   each section is headed by its own time instead of a common heading,
  *   yFixed [lo, hi, step] (fixed Y axis), yFormat(v) (Y labels), valueFormat(v) (tooltip value)
  * Curves hidden (temporarily, until the page is reloaded) by a click on their
  * legend: MiniChart.linkLegend(ul, chart or [charts]); each <li data-s="0,2">
@@ -708,9 +710,11 @@
       if (cs.length < 2) el.innerHTML = `<div class="t">${this.tipHead()}</div>${this.tipRows().join("")}`;
       else {
         // one section per chart (title, values), separated by a rule; title omitted
-        // for a single value with the same label (e.g. Solar radiation)
-        el.innerHTML = `<div class="t">${this.tipHead()}</div>` + cs.map((c) => {
-          const rows = c.tipRows(), title = typeof c.o.title === "function" ? c.o.title() : c.o.title;
+        // for a single value with the same label (e.g. Solar radiation);
+        // syncHead option: if the times differ, each section has its own, without common heading
+        const head = this.tipHead(), split = !!this.o.syncHead && cs.some((c) => c.tipHead() !== head);
+        el.innerHTML = (split ? "" : `<div class="t">${head}</div>`) + cs.map((c) => {
+          const rows = c.tipRows(), title = split ? c.tipHead() : typeof c.o.title === "function" ? c.o.title() : c.o.title;
           const one = c._hits.length === 1 && c._hits[0].s.label === title;
           return `<div class="tip-sec">${title && !one ? `<div class="tip-h">${esc(title)}</div>` : ""}${rows.join("")}</div>`;
         }).join("");
@@ -818,7 +822,8 @@
     let lo = 0, hi = a.length - 1;
     while (hi - lo > 1) {
       const m = (lo + hi) >> 1;
-      if (a[m][0] < t) lo = m; else hi = m;
+      // tipEnd: a point exactly at t is the start of the slot, as for the bars
+      if (a[m][0] < t || (s.tipEnd && a[m][0] === t)) lo = m; else hi = m;
     }
     // tipEnd (running total next to bars): point at the end of the hovered time slot
     const p = s.tipEnd ? (a[lo][0] > t ? a[lo] : a[hi])
