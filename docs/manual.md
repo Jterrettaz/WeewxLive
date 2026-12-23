@@ -1167,7 +1167,7 @@ by Open-Meteo works too, shown under its identifier or under the name given in `
 - Ensemble models have their own identifiers: see [Ensembles](#ensembles).
 
 <details>
-<summary><b>Complete list (102 identifiers)</b></summary>
+<summary><b>Complete list (102 identifiers) (december 2026)</b></summary>
 
 | Identifier (`models`) | Displayed name | Range | Aloft |
 |---|---|---|---|
