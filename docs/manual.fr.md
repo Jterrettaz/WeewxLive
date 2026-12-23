@@ -1092,13 +1092,11 @@ Ne copier que les options modifiées, pas la section entière.
                         title = PM2.5
 ```
 
-- La fusion ajoute ou remplace, mais ne supprime pas : masquer un paramètre de `skin.conf`
-  avec `enable = false`.
 - Les paramètres ajoutés dans `weewx.conf` se placent après ceux de `skin.conf` ;
   `order = …` fixe l'ordre d'affichage (paramètres listés d'abord, dans cet ordre, puis
   les autres ; un identifiant inconnu est signalé dans le journal et ignoré).
 - Redémarrer weewx après modification de `weewx.conf`.
-- `weectl extension uninstall` supprime la section `[[WeewxLive]]` de `weewx.conf`.
+
 
 <a id="dashboard-extras"></a>
 

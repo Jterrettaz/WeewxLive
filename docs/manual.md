@@ -1068,13 +1068,11 @@ Copy only the options you change, not the whole section.
                         title = PM2.5
 ```
 
-- Merging adds or replaces, but does not delete: hide a parameter of `skin.conf` with
-  `enable = false`.
 - Parameters added in `weewx.conf` come after those of `skin.conf`; `order = …` sets the
   display order (listed parameters first, in that order, then the others; an unknown
   identifier is reported in the log and ignored).
 - Restart weewx after changing `weewx.conf`.
-- `weectl extension uninstall` removes the `[[WeewxLive]]` section from `weewx.conf`.
+
 
 <a id="dashboard-extras"></a>
 
