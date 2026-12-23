@@ -1073,7 +1073,6 @@ Copy only the options you change, not the whole section.
   identifier is reported in the log and ignored).
 - Restart weewx after changing `weewx.conf`.
 
-
 <a id="dashboard-extras"></a>
 
 ## 6. Sun and Moon, forecasts, radar and satellite (dashboard)
@@ -1136,9 +1135,8 @@ provide precipitation probability or UV index (values then missing).
 **Model names** (drop-down lists of the forecasts and the meteogram, Ensembles page): any
 Open-Meteo model identifier can be used in `models` (e.g. `ncep_hrrr_conus`, `kma_seamless`,
 `knmi_seamless`). Its displayed name is, in this order: the one given in `[[model_names]]`, the
-one of the language file (`[Texts] [[Models]]`), a built-in name for the models offered by
-default, otherwise the name of the Open-Meteo documentation (all the forecast and ensemble
-models, e.g. `ncep_hrrr_conus`: "NCEP HRRR U.S. Conus"), otherwise the identifier itself.
+one of the language file (`[Texts] [[Models]]`), the one of the [list below](#models) (e.g.
+`ncep_hrrr_conus`: "NCEP HRRR U.S. Conus"), otherwise the identifier itself.
 
 ```ini
 [LiveJSON]
@@ -1146,6 +1144,147 @@ models, e.g. `ncep_hrrr_conus`: "NCEP HRRR U.S. Conus"), otherwise the identifie
         ncep_hrrr_conus = HRRR Conus     # identifier = displayed name
         icon_seamless = ICON (DWD)
 ```
+
+<a id="models"></a>
+
+**Available models** for the dashboard forecasts (`[[forecast]]`), the
+[forecast verification](#verification) and the [meteogram](#meteogram). This is the only list
+of names known to the extension (`OPEN_METEO_MODELS`, livejson.py); another model accepted
+by Open-Meteo works too, shown under its identifier or under the name given in `[[model_names]]`.
+
+- **Range**: approximate length of the forecasts, observed in December 2026 in the area of
+  each model; it varies with the time of the run.
+- **Aloft**: "yes" if the model provides the temperature and altitude of the pressure levels.
+  Without them ("—"), the cross-sections of the meteogram stay empty: see
+  the [models usable for the meteogram](#meteogram-models).
+- "no data": identifier accepted by Open-Meteo, but without values in December 2026. "rain
+  only" and "aloft only": no temperature at ground level. Models not to be chosen for the
+  dashboard.
+- A **regional** model is "unavailable" outside its area (AROME: France and surroundings;
+  ICON-D2: central Europe; HRRR: United States…). The `…seamless` models chain the models of
+  the same service, from the finest to the widest. Several identifiers can refer to the same
+  model (`icon_d2` and `dwd_icon_d2`).
+- Ensemble models have their own identifiers: see [Ensembles](#ensembles).
+
+<details>
+<summary><b>Complete list (102 identifiers)</b></summary>
+
+| Identifier (`models`) | Displayed name | Range | Aloft |
+|---|---|---|---|
+| **Open-Meteo** | | | |
+| `best_match` | Best model (Open-Meteo best match) | 16 d | yes |
+| **ECMWF (Europe)** | | | |
+| `ecmwf_ifs` | ECMWF IFS HRES 9km | 15 d | — |
+| `ecmwf_ifs025` | ECMWF IFS | 15 d | yes |
+| `ecmwf_aifs025_single` | ECMWF AIFS 0.25° Single | 15.5 d | yes |
+| `ecmwf_ifs04` | ECMWF IFS 0.4° | no data | — |
+| `ecmwf_aifs025` | ECMWF AIFS 0.25° | no data | — |
+| **Météo-France** | | | |
+| `meteofrance_seamless` | Météo-France (AROME, then ARPEGE) | 5 d | yes |
+| `meteofrance_arpege_world` | Météo-France ARPEGE World | 4.5 d | yes |
+| `meteofrance_arpege_europe` | Météo-France ARPEGE | 5 d | yes |
+| `meteofrance_arome_france` | Météo-France AROME | 2.5 d | yes |
+| `meteofrance_arome_france_hd` | Météo-France AROME France HD | 2.5 d | — |
+| `meteofrance_arpege_seamless` | Météo-France ARPEGE Seamless | 5 d | yes |
+| `meteofrance_arome_seamless` | Météo-France AROME Seamless | 2.5 d | yes |
+| `meteofrance_arome_france0025` | Météo-France AROME France 0.025° | 2.5 d | yes |
+| `meteofrance_arpege_world025` | Météo-France ARPEGE World 0.25° | 4.5 d | yes |
+| `meteofrance_arome_france_15min` | Météo-France AROME France (15 min) | no data | — |
+| `meteofrance_arome_france_hd_15min` | Météo-France AROME France HD (15 min) | 1 d | — |
+| `arpege_seamless` | Météo-France ARPEGE Seamless | 5 d | yes |
+| `arpege_world` | Météo-France ARPEGE World | 4.5 d | yes |
+| `arpege_europe` | Météo-France ARPEGE Europe | 5 d | yes |
+| `arome_seamless` | Météo-France AROME Seamless | 2.5 d | yes |
+| `arome_france` | Météo-France AROME France | 2.5 d | yes |
+| `arome_france_hd` | Météo-France AROME France HD | 2.5 d | — |
+| **DWD (Germany)** | | | |
+| `icon_seamless` | DWD ICON (ICON-D2, then ICON-EU, then global) | 7.5 d | yes |
+| `dwd_icon_seamless` | DWD ICON Seamless | 7.5 d | yes |
+| `icon_global` | DWD ICON global | 7.5 d | yes |
+| `dwd_icon_global` | DWD ICON Global | 7.5 d | yes |
+| `dwd_icon_global_native` | DWD ICON Global Native | 7.5 d | yes |
+| `dwd_aicon_global_native` | DWD AICON Global Native | 8 d | — |
+| `dwd_icon_eu` | DWD ICON EU | 5.5 d | yes |
+| `dwd_icon_eu_native` | DWD ICON EU Native | 5.5 d | yes |
+| `dwd_icon_d2` | DWD ICON D2 | 2.5 d | yes |
+| `dwd_icon_d2_native` | DWD ICON D2 Native | 2.5 d | yes |
+| `dwd_icon_d2_ruc_native` | DWD ICON D2 RUC Native | 2 d | yes |
+| `icon_eu` | DWD ICON-EU | 5.5 d | yes |
+| `icon_d2` | DWD ICON-D2 | 2.5 d | yes |
+| `dwd_icon` | DWD ICON | 7.5 d | yes |
+| `dwd_icon_d2_15min` | DWD ICON D2 (15 min) | rain only | — |
+| `dwd_icon_d2_ruc_native_15min` | DWD ICON D2 RUC Native (15 min) | rain only | — |
+| `dwd_icon_d2_native_15min` | DWD ICON D2 Native (15 min) | rain only | — |
+| **Met Office (United Kingdom)** | | | |
+| `ukmo_seamless` | Met Office UKMO (UK 2 km, then global 10 km) | 7 d | yes |
+| `ukmo_global_deterministic_10km` | UK Met Office Global 10km | 7 d | yes |
+| `ukmo_uk_deterministic_2km` | UK Met Office UK 2km | 2.5 d | yes |
+| **MeteoSwiss** | | | |
+| `meteoswiss_icon_seamless` | MeteoSwiss ICON Seamless | 5.5 d | — |
+| `meteoswiss_icon_ch1` | MeteoSuisse ICON-CH1 | 2 d | — |
+| `meteoswiss_icon_ch2` | MeteoSuisse ICON-CH2 | 5.5 d | — |
+| **Other European services** | | | |
+| `italia_meteo_arpae_icon_2i` | ItaliaMeteo ARPAE ICON 2I | 3.5 d | yes |
+| `metno_seamless` | MET Norway Nordic Seamless (with ECMWF) | 15 d | yes |
+| `metno_nordic` | MET Norway Nordic | 3 d | — |
+| `knmi_seamless` | KNMI Seamless (with ECMWF) | 15 d | yes |
+| `knmi_harmonie_arome_europe` | KNMI Harmonie AROME Europe | 3 d | yes |
+| `knmi_harmonie_arome_netherlands` | KNMI Harmonie AROME Netherlands | 3 d | — |
+| `dmi_seamless` | DMI Seamless (with ECMWF) | 15 d | yes |
+| `dmi_harmonie_arome_europe` | DMI Harmonie AROME Europe | 3 d | — |
+| `geosphere_seamless` | GeoSphere Seamless (with ECMWF) | 15 d | yes |
+| `geosphere_arome_austria` | GeoSphere AROME Austria | no data | — |
+| `chmi_aladin_seamless` | CHMI Aladin Seamless | 15 d | yes |
+| `chmi_aladin_central_europe_2km` | CHMI Aladin Central Europe 2km | 3.5 d | yes |
+| `chmi_aladin_cz_1km` | CHMI Aladin CZ 1km | 3.5 d | — |
+| **NOAA / NCEP (United States)** | | | |
+| `gfs_seamless` | NOAA GFS | 16 d | yes |
+| `ncep_gfs_seamless` | NCEP GFS Seamless | 16 d | yes |
+| `ncep_gfs_global` | NCEP GFS Global 0.11°/0.25° | 16 d | yes |
+| `ncep_hrrr_conus` | NCEP HRRR U.S. Conus | 2.5 d | yes |
+| `ncep_nbm_conus` | NCEP NBM U.S. Conus | 11.5 d | — |
+| `ncep_nam_conus` | NCEP NAM U.S. Conus | no data | — |
+| `ncep_aigfs025` | NCEP AIGFS 0.25° | 16 d | yes |
+| `ncep_hgefs025_ensemble_mean` | NCEP HGEFS 0.25° Ensemble Mean | 10.5 d | yes |
+| `gfs_global` | NCEP GFS Global 0.11°/0.25° | 16 d | yes |
+| `gfs025` | NCEP GFS 0.25° | aloft only | yes |
+| `gfs013` | NCEP GFS 0.13° | 16 d | — |
+| `gfs05` | NCEP GFS 0.5° | no data | — |
+| `gfs_hrrr` | NCEP HRRR U.S. Conus | 2.5 d | yes |
+| `gfs_graphcast025` | NCEP GFS GraphCast 0.25° | no data | — |
+| `ncep_seamless` | NCEP Seamless | 16 d | yes |
+| `ncep_gfs025` | NCEP GFS 0.25° | aloft only | yes |
+| `ncep_gfs013` | NCEP GFS 0.13° | 16 d | — |
+| `ncep_gfs_graphcast025` | NCEP GFS GraphCast 0.25° | no data | — |
+| `ncep_hrrr_conus_15min` | NCEP HRRR U.S. Conus (15 min) | 1.5 d | — |
+| `ncep_rrfs_seamless` | NCEP RRFS Seamless | 4 d | yes |
+| `ncep_rrfs_conus` | NCEP RRFS U.S. Conus | 4 d | yes |
+| `ncep_rrfs_north_america` | NCEP RRFS North America | 4 d | yes |
+| `ncep_rrfs_conus_15min` | NCEP RRFS U.S. Conus (15 min) | 1.5 d | — |
+| `ncep_aigefs025_ensemble_mean` | NCEP AIGEFS 0.25° Ensemble Mean | 16 d | yes |
+| **ECCC (Canada)** | | | |
+| `gem_seamless` | ECCC GEM | 10 d | yes |
+| `cmc_gem_seamless` | GEM Seamless | 10 d | yes |
+| `cmc_gem_gdps` | GEM Global | 10 d | yes |
+| `cmc_gem_rdps` | GEM Regional | 4 d | yes |
+| `cmc_gem_hrdps` | GEM HRDPS Continental | 2.5 d | yes |
+| `cmc_gem_hrdps_west` | GEM HRDPS West | 2 d | — |
+| `gem_global` | GEM Global | 10 d | yes |
+| `gem_regional` | GEM Regional | 4 d | yes |
+| `gem_hrdps_continental` | GEM HRDPS Continental | 2.5 d | yes |
+| `gem_hrdps_west` | GEM HRDPS West | 2 d | — |
+| **Asia and Australia** | | | |
+| `cma_grapes_global` | CMA GRAPES Global | 5.5 d | yes |
+| `bom_access_global` | BOM ACCESS Global | no data | — |
+| `jma_seamless` | JMA Seamless | 11 d | yes |
+| `jma_msm` | JMA MSM | 3.5 d | yes |
+| `jma_gsm` | JMA GSM | 11 d | yes |
+| `kma_seamless` | KMA Seamless | no data | — |
+| `kma_ldps` | KMA LDPS | no data | — |
+| `kma_gdps` | KMA GDPS | no data | — |
+| `jma_msm_upper_level` | JMA MSM (upper levels) | aloft only | yes |
+
+</details>
 
 **Today**: the panel of the current day shows the conditions from the current hour to the end
 of the day ("from 14 h" under its name), taken from the hourly values: max./min. temperature,
@@ -1978,12 +2117,108 @@ screens the meteogram scrolls horizontally.
         # latitude / longitude: by default those of [[forecast]] or [Station]
 ```
 
-Possible models (Open-Meteo identifiers): `icon_seamless` (DWD ICON-D2, then ICON-EU, then
-global), `meteofrance_seamless` (AROME, then ARPEGE; 4 days), `ecmwf_ifs025`,
-`gfs_seamless`, `ukmo_seamless` (Met Office UK 2 km, then global), `best_match`,
-`gem_seamless`, `meteoswiss_icon_ch2`… If `days` exceeds a model's range, the limit given by
-Open-Meteo is used for that model. Not all models provide all upper-air variables (cloud
-cover per level, for example): missing values leave the area empty.
+If `days` exceeds a model's range, the limit given by Open-Meteo is used for that model.
+
+<a id="meteogram-models"></a>
+
+**Models usable for the meteogram**: those that provide both the ground values and, for each
+pressure level, the altitude, temperature, cloud cover and wind. The other models of the
+[general list](#models) give empty cross-sections (or, for three of them, have no ground
+values).
+
+- **Usual choices**: `icon_seamless`, `meteofrance_seamless`, `ecmwf_ifs025`, `gfs_seamless`,
+  `ukmo_seamless` (the five defaults), `best_match`, `gem_seamless`.
+- **Levels**: number of pressure levels provided, out of the 14 requested (1000 to 200 hPa).
+  The fewer there are, the less detailed the cross-sections. The last level is 200 hPa (about
+  12 km), except `italia_meteo_arpae_icon_2i` (250 hPa) and `knmi_harmonie_arome_europe`
+  (300 hPa, about 9 km): the area above stays empty. JMA: no cloud cover on two of these
+  levels.
+- **Missing values**: the matching curve is not drawn ("0 °C isotherm": dashed line of the
+  cloud panel), the rest of the meteogram is shown.
+- A regional model is available only in its area. Checked in December 2026: Open-Meteo may add
+  or remove data.
+
+<details>
+<summary><b>List of usable models (65 identifiers)</b></summary>
+
+| Identifier (`models`) | Displayed name | Range | Levels | Missing values |
+|---|---|---|---|---|
+| **Open-Meteo** | | | | |
+| `best_match` | Best model (Open-Meteo best match) | 16 d | 14 | — |
+| **ECMWF (Europe)** | | | | |
+| `ecmwf_ifs025` | ECMWF IFS | 15 d | 10 | 0 °C isotherm |
+| `ecmwf_aifs025_single` | ECMWF AIFS 0.25° Single | 15.5 d | 10 | gusts, 0 °C isotherm |
+| **Météo-France** | | | | |
+| `meteofrance_seamless` | Météo-France (AROME, then ARPEGE) | 5 d | 13 | 0 °C isotherm |
+| `meteofrance_arpege_world` | Météo-France ARPEGE World | 4.5 d | 13 | 0 °C isotherm |
+| `meteofrance_arpege_europe` | Météo-France ARPEGE | 5 d | 13 | 0 °C isotherm |
+| `meteofrance_arome_france` | Météo-France AROME | 2.5 d | 13 | 0 °C isotherm |
+| `meteofrance_arpege_seamless` | Météo-France ARPEGE Seamless | 5 d | 13 | 0 °C isotherm |
+| `meteofrance_arome_seamless` | Météo-France AROME Seamless | 2.5 d | 13 | 0 °C isotherm |
+| `meteofrance_arome_france0025` | Météo-France AROME France 0.025° | 2.5 d | 13 | 0 °C isotherm |
+| `meteofrance_arpege_world025` | Météo-France ARPEGE World 0.25° | 4.5 d | 13 | 0 °C isotherm |
+| `arpege_seamless` | Météo-France ARPEGE Seamless | 5 d | 13 | 0 °C isotherm |
+| `arpege_world` | Météo-France ARPEGE World | 4.5 d | 13 | 0 °C isotherm |
+| `arpege_europe` | Météo-France ARPEGE Europe | 5 d | 13 | 0 °C isotherm |
+| `arome_seamless` | Météo-France AROME Seamless | 2.5 d | 13 | 0 °C isotherm |
+| `arome_france` | Météo-France AROME France | 2.5 d | 13 | 0 °C isotherm |
+| **DWD (Germany)** | | | | |
+| `icon_seamless` | DWD ICON (ICON-D2, then ICON-EU, then global) | 7.5 d | 14 | — |
+| `dwd_icon_seamless` | DWD ICON Seamless | 7.5 d | 14 | — |
+| `icon_global` | DWD ICON global | 7.5 d | 14 | — |
+| `dwd_icon_global` | DWD ICON Global | 7.5 d | 14 | — |
+| `dwd_icon_global_native` | DWD ICON Global Native | 7.5 d | 14 | — |
+| `dwd_icon_eu` | DWD ICON EU | 5.5 d | 14 | — |
+| `dwd_icon_eu_native` | DWD ICON EU Native | 5.5 d | 14 | — |
+| `dwd_icon_d2` | DWD ICON D2 | 2.5 d | 14 | — |
+| `dwd_icon_d2_native` | DWD ICON D2 Native | 2.5 d | 14 | — |
+| `dwd_icon_d2_ruc_native` | DWD ICON D2 RUC Native | 2 d | 14 | — |
+| `icon_eu` | DWD ICON-EU | 5.5 d | 14 | — |
+| `icon_d2` | DWD ICON-D2 | 2.5 d | 14 | — |
+| `dwd_icon` | DWD ICON | 7.5 d | 14 | — |
+| **Met Office (United Kingdom)** | | | | |
+| `ukmo_seamless` | Met Office UKMO (UK 2 km, then global 10 km) | 7 d | 14 | — |
+| `ukmo_global_deterministic_10km` | UK Met Office Global 10km | 7 d | 14 | 0 °C isotherm |
+| `ukmo_uk_deterministic_2km` | UK Met Office UK 2km | 2.5 d | 14 | — |
+| **Other European services** | | | | |
+| `italia_meteo_arpae_icon_2i` | ItaliaMeteo ARPAE ICON 2I | 3.5 d | 6 | — |
+| `metno_seamless` | MET Norway Nordic Seamless (with ECMWF) | 15 d | 10 | 0 °C isotherm |
+| `knmi_seamless` | KNMI Seamless (with ECMWF) | 15 d | 10 | 0 °C isotherm |
+| `knmi_harmonie_arome_europe` | KNMI Harmonie AROME Europe | 3 d | 6 | 0 °C isotherm |
+| `dmi_seamless` | DMI Seamless (with ECMWF) | 15 d | 10 | — |
+| `geosphere_seamless` | GeoSphere Seamless (with ECMWF) | 15 d | 13 | 0 °C isotherm |
+| `chmi_aladin_seamless` | CHMI Aladin Seamless | 15 d | 12 | 0 °C isotherm |
+| `chmi_aladin_central_europe_2km` | CHMI Aladin Central Europe 2km | 3.5 d | 12 | 0 °C isotherm |
+| **NOAA / NCEP (United States)** | | | | |
+| `gfs_seamless` | NOAA GFS | 16 d | 14 | — |
+| `ncep_gfs_seamless` | NCEP GFS Seamless | 16 d | 14 | — |
+| `ncep_gfs_global` | NCEP GFS Global 0.11°/0.25° | 16 d | 14 | — |
+| `ncep_hrrr_conus` | NCEP HRRR U.S. Conus | 2.5 d | 14 | — |
+| `ncep_aigfs025` | NCEP AIGFS 0.25° | 16 d | 10 | humidity, gusts, 0 °C isotherm |
+| `ncep_hgefs025_ensemble_mean` | NCEP HGEFS 0.25° Ensemble Mean | 10.5 d | 10 | humidity, gusts, 0 °C isotherm |
+| `gfs_global` | NCEP GFS Global 0.11°/0.25° | 16 d | 14 | — |
+| `gfs_hrrr` | NCEP HRRR U.S. Conus | 2.5 d | 14 | — |
+| `ncep_seamless` | NCEP Seamless | 16 d | 14 | — |
+| `ncep_rrfs_seamless` | NCEP RRFS Seamless | 4 d | 14 | — |
+| `ncep_rrfs_conus` | NCEP RRFS U.S. Conus | 4 d | 14 | — |
+| `ncep_rrfs_north_america` | NCEP RRFS North America | 4 d | 14 | — |
+| `ncep_aigefs025_ensemble_mean` | NCEP AIGEFS 0.25° Ensemble Mean | 16 d | 10 | humidity, gusts, 0 °C isotherm |
+| **ECCC (Canada)** | | | | |
+| `gem_seamless` | ECCC GEM | 10 d | 13 | 0 °C isotherm |
+| `cmc_gem_seamless` | GEM Seamless | 10 d | 13 | 0 °C isotherm |
+| `cmc_gem_gdps` | GEM Global | 10 d | 13 | 0 °C isotherm |
+| `cmc_gem_rdps` | GEM Regional | 4 d | 13 | 0 °C isotherm |
+| `cmc_gem_hrdps` | GEM HRDPS Continental | 2.5 d | 13 | 0 °C isotherm |
+| `gem_global` | GEM Global | 10 d | 13 | 0 °C isotherm |
+| `gem_regional` | GEM Regional | 4 d | 13 | 0 °C isotherm |
+| `gem_hrdps_continental` | GEM HRDPS Continental | 2.5 d | 13 | 0 °C isotherm |
+| **Asia and Australia** | | | | |
+| `cma_grapes_global` | CMA GRAPES Global | 5.5 d | 14 | 0 °C isotherm |
+| `jma_seamless` | JMA Seamless | 11 d | 14 | gusts, 0 °C isotherm |
+| `jma_msm` | JMA MSM | 3.5 d | 14 | gusts, 0 °C isotherm |
+| `jma_gsm` | JMA GSM | 11 d | 10 | gusts, 0 °C isotherm |
+
+</details>
 
 Quota: each model is downloaded at most once per `cache`; one request counts as about eight
 calls in the Open-Meteo free quota (about 80 variables), i.e. about 1,000 calls per day for

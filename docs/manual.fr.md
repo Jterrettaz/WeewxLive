@@ -1165,9 +1165,8 @@ UV (valeurs alors absentes).
 **Noms des modèles** (listes déroulantes des prévisions et du météogramme, page Ensembles) :
 tout identifiant de modèle Open-Meteo peut être utilisé dans `models` (ex. `ncep_hrrr_conus`,
 `kma_seamless`, `knmi_seamless`). Le nom affiché est, dans l'ordre : celui donné dans
-`[[model_names]]`, celui du fichier de langue (`[Texts] [[Models]]`), un nom intégré pour les
-modèles proposés par défaut, sinon le nom de la documentation d'Open-Meteo (tous les modèles
-de prévision et d'ensemble, ex. `ncep_hrrr_conus` : « NCEP HRRR U.S. Conus »), sinon
+`[[model_names]]`, celui du fichier de langue (`[Texts] [[Models]]`), celui de la
+[liste ci-dessous](#models) (ex. `ncep_hrrr_conus` : « NCEP HRRR U.S. Conus »), sinon
 l'identifiant lui-même.
 
 ```ini
@@ -1176,6 +1175,148 @@ l'identifiant lui-même.
         ncep_hrrr_conus = HRRR Conus     # identifiant = nom affiché
         icon_seamless = ICON (DWD)
 ```
+
+<a id="models"></a>
+
+**Modèles disponibles** pour les prévisions du tableau de bord (`[[forecast]]`), la
+[vérification des prévisions](#verification) et le [météogramme](#meteogram). C'est la liste
+unique des noms connus de l'extension (`OPEN_METEO_MODELS`, livejson.py) ; un autre
+modèle accepté par Open-Meteo fonctionne aussi, affiché sous son identifiant ou sous le nom donné dans
+`[[model_names]]`.
+
+- **Échéance** : durée approximative des prévisions, constatée en décembre 2026 dans la
+  région de chaque modèle ; elle varie selon l'heure du calcul.
+- **Altitude** : « oui » si le modèle fournit la température et l'altitude des niveaux de
+  pression. Sans elles (« — »), les coupes en altitude du météogramme restent vides :
+  voir les [modèles utilisables pour le météogramme](#meteogram-models).
+- « aucune donnée » : identifiant accepté par Open-Meteo, mais sans valeurs en décembre 2026.
+  « pluie seule » et « altitude seule » : pas de température au sol. Modèles à ne pas choisir
+  pour le tableau de bord.
+- Un modèle **régional** est « indisponible » hors de sa zone (AROME : France et environs ; ICON-D2 :
+  Europe centrale ; HRRR : États-Unis…). Les modèles `…seamless` enchaînent les modèles du même
+  service, du plus fin au plus étendu. Plusieurs identifiants peuvent désigner le même modèle
+  (`icon_d2` et `dwd_icon_d2`).
+- Les modèles d'ensemble ont leurs propres identifiants : voir [Ensembles](#ensembles).
+
+<details>
+<summary><b>Liste complète (102 identifiants)</b></summary>
+
+| Identifiant (`models`) | Nom affiché | Échéance | Altitude |
+|---|---|---|---|
+| **Open-Meteo** | | | |
+| `best_match` | Meilleur modèle (Open-Meteo best match) | 16 j | oui |
+| **CEPMMT / ECMWF (Europe)** | | | |
+| `ecmwf_ifs` | ECMWF IFS HRES 9km | 15 j | — |
+| `ecmwf_ifs025` | ECMWF IFS | 15 j | oui |
+| `ecmwf_aifs025_single` | ECMWF AIFS 0.25° Single | 15,5 j | oui |
+| `ecmwf_ifs04` | ECMWF IFS 0.4° | aucune donnée | — |
+| `ecmwf_aifs025` | ECMWF AIFS 0.25° | aucune donnée | — |
+| **Météo-France** | | | |
+| `meteofrance_seamless` | Météo-France (AROME, puis ARPEGE) | 5 j | oui |
+| `meteofrance_arpege_world` | Météo-France ARPEGE World | 4,5 j | oui |
+| `meteofrance_arpege_europe` | Météo-France ARPEGE | 5 j | oui |
+| `meteofrance_arome_france` | Météo-France AROME | 2,5 j | oui |
+| `meteofrance_arome_france_hd` | Météo-France AROME France HD | 2,5 j | — |
+| `meteofrance_arpege_seamless` | Météo-France ARPEGE Seamless | 5 j | oui |
+| `meteofrance_arome_seamless` | Météo-France AROME Seamless | 2,5 j | oui |
+| `meteofrance_arome_france0025` | Météo-France AROME France 0.025° | 2,5 j | oui |
+| `meteofrance_arpege_world025` | Météo-France ARPEGE World 0.25° | 4,5 j | oui |
+| `meteofrance_arome_france_15min` | Météo-France AROME France (15 min) | aucune donnée | — |
+| `meteofrance_arome_france_hd_15min` | Météo-France AROME France HD (15 min) | 1 j | — |
+| `arpege_seamless` | Météo-France ARPEGE Seamless | 5 j | oui |
+| `arpege_world` | Météo-France ARPEGE World | 4,5 j | oui |
+| `arpege_europe` | Météo-France ARPEGE Europe | 5 j | oui |
+| `arome_seamless` | Météo-France AROME Seamless | 2,5 j | oui |
+| `arome_france` | Météo-France AROME France | 2,5 j | oui |
+| `arome_france_hd` | Météo-France AROME France HD | 2,5 j | — |
+| **DWD (Allemagne)** | | | |
+| `icon_seamless` | DWD ICON (ICON-D2, puis ICON-EU, puis global) | 7,5 j | oui |
+| `dwd_icon_seamless` | DWD ICON Seamless | 7,5 j | oui |
+| `icon_global` | DWD ICON global | 7,5 j | oui |
+| `dwd_icon_global` | DWD ICON Global | 7,5 j | oui |
+| `dwd_icon_global_native` | DWD ICON Global Native | 7,5 j | oui |
+| `dwd_aicon_global_native` | DWD AICON Global Native | 8 j | — |
+| `dwd_icon_eu` | DWD ICON EU | 5,5 j | oui |
+| `dwd_icon_eu_native` | DWD ICON EU Native | 5,5 j | oui |
+| `dwd_icon_d2` | DWD ICON D2 | 2,5 j | oui |
+| `dwd_icon_d2_native` | DWD ICON D2 Native | 2,5 j | oui |
+| `dwd_icon_d2_ruc_native` | DWD ICON D2 RUC Native | 2 j | oui |
+| `icon_eu` | DWD ICON-EU | 5,5 j | oui |
+| `icon_d2` | DWD ICON-D2 | 2,5 j | oui |
+| `dwd_icon` | DWD ICON | 7,5 j | oui |
+| `dwd_icon_d2_15min` | DWD ICON D2 (15 min) | pluie seule | — |
+| `dwd_icon_d2_ruc_native_15min` | DWD ICON D2 RUC Native (15 min) | pluie seule | — |
+| `dwd_icon_d2_native_15min` | DWD ICON D2 Native (15 min) | pluie seule | — |
+| **Met Office (Royaume-Uni)** | | | |
+| `ukmo_seamless` | Met Office UKMO (UK 2 km, puis global 10 km) | 7 j | oui |
+| `ukmo_global_deterministic_10km` | UK Met Office Global 10km | 7 j | oui |
+| `ukmo_uk_deterministic_2km` | UK Met Office UK 2km | 2,5 j | oui |
+| **MétéoSuisse** | | | |
+| `meteoswiss_icon_seamless` | MeteoSwiss ICON Seamless | 5,5 j | — |
+| `meteoswiss_icon_ch1` | MeteoSuisse ICON-CH1 | 2 j | — |
+| `meteoswiss_icon_ch2` | MeteoSuisse ICON-CH2 | 5,5 j | — |
+| **Autres services européens** | | | |
+| `italia_meteo_arpae_icon_2i` | ItaliaMeteo ARPAE ICON 2I | 3,5 j | oui |
+| `metno_seamless` | MET Norway Nordic Seamless (with ECMWF) | 15 j | oui |
+| `metno_nordic` | MET Norway Nordic | 3 j | — |
+| `knmi_seamless` | KNMI Seamless (with ECMWF) | 15 j | oui |
+| `knmi_harmonie_arome_europe` | KNMI Harmonie AROME Europe | 3 j | oui |
+| `knmi_harmonie_arome_netherlands` | KNMI Harmonie AROME Netherlands | 3 j | — |
+| `dmi_seamless` | DMI Seamless (with ECMWF) | 15 j | oui |
+| `dmi_harmonie_arome_europe` | DMI Harmonie AROME Europe | 3 j | — |
+| `geosphere_seamless` | GeoSphere Seamless (with ECMWF) | 15 j | oui |
+| `geosphere_arome_austria` | GeoSphere AROME Austria | aucune donnée | — |
+| `chmi_aladin_seamless` | CHMI Aladin Seamless | 15 j | oui |
+| `chmi_aladin_central_europe_2km` | CHMI Aladin Central Europe 2km | 3,5 j | oui |
+| `chmi_aladin_cz_1km` | CHMI Aladin CZ 1km | 3,5 j | — |
+| **NOAA / NCEP (États-Unis)** | | | |
+| `gfs_seamless` | NOAA GFS | 16 j | oui |
+| `ncep_gfs_seamless` | NCEP GFS Seamless | 16 j | oui |
+| `ncep_gfs_global` | NCEP GFS Global 0.11°/0.25° | 16 j | oui |
+| `ncep_hrrr_conus` | NCEP HRRR U.S. Conus | 2,5 j | oui |
+| `ncep_nbm_conus` | NCEP NBM U.S. Conus | 11,5 j | — |
+| `ncep_nam_conus` | NCEP NAM U.S. Conus | aucune donnée | — |
+| `ncep_aigfs025` | NCEP AIGFS 0.25° | 16 j | oui |
+| `ncep_hgefs025_ensemble_mean` | NCEP HGEFS 0.25° Ensemble Mean | 10,5 j | oui |
+| `gfs_global` | NCEP GFS Global 0.11°/0.25° | 16 j | oui |
+| `gfs025` | NCEP GFS 0.25° | altitude seule | oui |
+| `gfs013` | NCEP GFS 0.13° | 16 j | — |
+| `gfs05` | NCEP GFS 0.5° | aucune donnée | — |
+| `gfs_hrrr` | NCEP HRRR U.S. Conus | 2,5 j | oui |
+| `gfs_graphcast025` | NCEP GFS GraphCast 0.25° | aucune donnée | — |
+| `ncep_seamless` | NCEP Seamless | 16 j | oui |
+| `ncep_gfs025` | NCEP GFS 0.25° | altitude seule | oui |
+| `ncep_gfs013` | NCEP GFS 0.13° | 16 j | — |
+| `ncep_gfs_graphcast025` | NCEP GFS GraphCast 0.25° | aucune donnée | — |
+| `ncep_hrrr_conus_15min` | NCEP HRRR U.S. Conus (15 min) | 1,5 j | — |
+| `ncep_rrfs_seamless` | NCEP RRFS Seamless | 4 j | oui |
+| `ncep_rrfs_conus` | NCEP RRFS U.S. Conus | 4 j | oui |
+| `ncep_rrfs_north_america` | NCEP RRFS North America | 4 j | oui |
+| `ncep_rrfs_conus_15min` | NCEP RRFS U.S. Conus (15 min) | 1,5 j | — |
+| `ncep_aigefs025_ensemble_mean` | NCEP AIGEFS 0.25° Ensemble Mean | 16 j | oui |
+| **ECCC (Canada)** | | | |
+| `gem_seamless` | ECCC GEM | 10 j | oui |
+| `cmc_gem_seamless` | GEM Seamless | 10 j | oui |
+| `cmc_gem_gdps` | GEM Global | 10 j | oui |
+| `cmc_gem_rdps` | GEM Regional | 4 j | oui |
+| `cmc_gem_hrdps` | GEM HRDPS Continental | 2,5 j | oui |
+| `cmc_gem_hrdps_west` | GEM HRDPS West | 2 j | — |
+| `gem_global` | GEM Global | 10 j | oui |
+| `gem_regional` | GEM Regional | 4 j | oui |
+| `gem_hrdps_continental` | GEM HRDPS Continental | 2,5 j | oui |
+| `gem_hrdps_west` | GEM HRDPS West | 2 j | — |
+| **Asie et Australie** | | | |
+| `cma_grapes_global` | CMA GRAPES Global | 5,5 j | oui |
+| `bom_access_global` | BOM ACCESS Global | aucune donnée | — |
+| `jma_seamless` | JMA Seamless | 11 j | oui |
+| `jma_msm` | JMA MSM | 3,5 j | oui |
+| `jma_gsm` | JMA GSM | 11 j | oui |
+| `kma_seamless` | KMA Seamless | aucune donnée | — |
+| `kma_ldps` | KMA LDPS | aucune donnée | — |
+| `kma_gdps` | KMA GDPS | aucune donnée | — |
+| `jma_msm_upper_level` | JMA MSM (upper levels) | altitude seule | oui |
+
+</details>
 
 **Aujourd'hui** : le panneau du jour courant donne les conditions de l'heure actuelle à la
 fin du jour (« dès 14 h » sous son nom), d'après les valeurs horaires : températures max. et
@@ -2025,13 +2166,109 @@ pointée. Sur petit écran, le météogramme défile horizontalement.
         # latitude / longitude : par défaut celles de [[forecast]] ou de [Station]
 ```
 
-Modèles possibles (identifiants Open-Meteo) : `icon_seamless` (DWD ICON-D2, puis ICON-EU,
-puis global), `meteofrance_seamless` (AROME, puis ARPEGE ; 4 jours), `ecmwf_ifs025`,
-`gfs_seamless`, `ukmo_seamless` (Met Office UK 2 km, puis global), `best_match`,
-`gem_seamless`, `meteoswiss_icon_ch2`… Si `days` dépasse l'échéance d'un modèle, la limite
-indiquée par Open-Meteo est retenue pour ce modèle. Tous les modèles ne fournissent pas
-toutes les variables en altitude (nébulosité par niveau, par exemple) : les valeurs absentes
-laissent la zone vide.
+Si `days` dépasse l'échéance d'un modèle, la limite indiquée par Open-Meteo est retenue pour
+ce modèle.
+
+<a id="meteogram-models"></a>
+
+**Modèles utilisables pour le météogramme** : ceux qui fournissent à la fois les valeurs au
+sol et, par niveau de pression, l'altitude, la température, la nébulosité et le vent. Les
+autres modèles de la [liste générale](#models) donnent des coupes en altitude vides
+(ou, pour trois d'entre eux, n'ont pas de valeurs au sol).
+
+- **Choix courants** : `icon_seamless`, `meteofrance_seamless`, `ecmwf_ifs025`,
+  `gfs_seamless`, `ukmo_seamless` (les cinq par défaut), `best_match`, `gem_seamless`.
+- **Niveaux** : nombre de niveaux de pression fournis, sur les 14 demandés (1000 à 200 hPa).
+  Moins il y en a, moins les coupes sont détaillées. Le dernier niveau est 200 hPa (12 km
+  environ), sauf `italia_meteo_arpae_icon_2i` (250 hPa) et `knmi_harmonie_arome_europe`
+  (300 hPa, 9 km environ) : la zone au-dessus reste vide. JMA : nébulosité absente sur deux
+  de ces niveaux.
+- **Valeurs absentes** : la courbe correspondante n'est pas tracée (« isotherme 0 °C » : ligne
+  en tirets du panneau des nuages), le reste du météogramme s'affiche.
+- Un modèle régional n'est disponible que dans sa zone. Relevé fait en décembre 2026 : Open-Meteo
+  peut ajouter ou retirer des données.
+
+<details>
+<summary><b>Liste des modèles utilisables (65 identifiants)</b></summary>
+
+| Identifiant (`models`) | Nom affiché | Échéance | Niveaux | Valeurs absentes |
+|---|---|---|---|---|
+| **Open-Meteo** | | | | |
+| `best_match` | Meilleur modèle (Open-Meteo best match) | 16 j | 14 | — |
+| **CEPMMT / ECMWF (Europe)** | | | | |
+| `ecmwf_ifs025` | ECMWF IFS | 15 j | 10 | isotherme 0 °C |
+| `ecmwf_aifs025_single` | ECMWF AIFS 0.25° Single | 15,5 j | 10 | rafales, isotherme 0 °C |
+| **Météo-France** | | | | |
+| `meteofrance_seamless` | Météo-France (AROME, puis ARPEGE) | 5 j | 13 | isotherme 0 °C |
+| `meteofrance_arpege_world` | Météo-France ARPEGE World | 4,5 j | 13 | isotherme 0 °C |
+| `meteofrance_arpege_europe` | Météo-France ARPEGE | 5 j | 13 | isotherme 0 °C |
+| `meteofrance_arome_france` | Météo-France AROME | 2,5 j | 13 | isotherme 0 °C |
+| `meteofrance_arpege_seamless` | Météo-France ARPEGE Seamless | 5 j | 13 | isotherme 0 °C |
+| `meteofrance_arome_seamless` | Météo-France AROME Seamless | 2,5 j | 13 | isotherme 0 °C |
+| `meteofrance_arome_france0025` | Météo-France AROME France 0.025° | 2,5 j | 13 | isotherme 0 °C |
+| `meteofrance_arpege_world025` | Météo-France ARPEGE World 0.25° | 4,5 j | 13 | isotherme 0 °C |
+| `arpege_seamless` | Météo-France ARPEGE Seamless | 5 j | 13 | isotherme 0 °C |
+| `arpege_world` | Météo-France ARPEGE World | 4,5 j | 13 | isotherme 0 °C |
+| `arpege_europe` | Météo-France ARPEGE Europe | 5 j | 13 | isotherme 0 °C |
+| `arome_seamless` | Météo-France AROME Seamless | 2,5 j | 13 | isotherme 0 °C |
+| `arome_france` | Météo-France AROME France | 2,5 j | 13 | isotherme 0 °C |
+| **DWD (Allemagne)** | | | | |
+| `icon_seamless` | DWD ICON (ICON-D2, puis ICON-EU, puis global) | 7,5 j | 14 | — |
+| `dwd_icon_seamless` | DWD ICON Seamless | 7,5 j | 14 | — |
+| `icon_global` | DWD ICON global | 7,5 j | 14 | — |
+| `dwd_icon_global` | DWD ICON Global | 7,5 j | 14 | — |
+| `dwd_icon_global_native` | DWD ICON Global Native | 7,5 j | 14 | — |
+| `dwd_icon_eu` | DWD ICON EU | 5,5 j | 14 | — |
+| `dwd_icon_eu_native` | DWD ICON EU Native | 5,5 j | 14 | — |
+| `dwd_icon_d2` | DWD ICON D2 | 2,5 j | 14 | — |
+| `dwd_icon_d2_native` | DWD ICON D2 Native | 2,5 j | 14 | — |
+| `dwd_icon_d2_ruc_native` | DWD ICON D2 RUC Native | 2 j | 14 | — |
+| `icon_eu` | DWD ICON-EU | 5,5 j | 14 | — |
+| `icon_d2` | DWD ICON-D2 | 2,5 j | 14 | — |
+| `dwd_icon` | DWD ICON | 7,5 j | 14 | — |
+| **Met Office (Royaume-Uni)** | | | | |
+| `ukmo_seamless` | Met Office UKMO (UK 2 km, puis global 10 km) | 7 j | 14 | — |
+| `ukmo_global_deterministic_10km` | UK Met Office Global 10km | 7 j | 14 | isotherme 0 °C |
+| `ukmo_uk_deterministic_2km` | UK Met Office UK 2km | 2,5 j | 14 | — |
+| **Autres services européens** | | | | |
+| `italia_meteo_arpae_icon_2i` | ItaliaMeteo ARPAE ICON 2I | 3,5 j | 6 | — |
+| `metno_seamless` | MET Norway Nordic Seamless (with ECMWF) | 15 j | 10 | isotherme 0 °C |
+| `knmi_seamless` | KNMI Seamless (with ECMWF) | 15 j | 10 | isotherme 0 °C |
+| `knmi_harmonie_arome_europe` | KNMI Harmonie AROME Europe | 3 j | 6 | isotherme 0 °C |
+| `dmi_seamless` | DMI Seamless (with ECMWF) | 15 j | 10 | — |
+| `geosphere_seamless` | GeoSphere Seamless (with ECMWF) | 15 j | 13 | isotherme 0 °C |
+| `chmi_aladin_seamless` | CHMI Aladin Seamless | 15 j | 12 | isotherme 0 °C |
+| `chmi_aladin_central_europe_2km` | CHMI Aladin Central Europe 2km | 3,5 j | 12 | isotherme 0 °C |
+| **NOAA / NCEP (États-Unis)** | | | | |
+| `gfs_seamless` | NOAA GFS | 16 j | 14 | — |
+| `ncep_gfs_seamless` | NCEP GFS Seamless | 16 j | 14 | — |
+| `ncep_gfs_global` | NCEP GFS Global 0.11°/0.25° | 16 j | 14 | — |
+| `ncep_hrrr_conus` | NCEP HRRR U.S. Conus | 2,5 j | 14 | — |
+| `ncep_aigfs025` | NCEP AIGFS 0.25° | 16 j | 10 | humidité, rafales, isotherme 0 °C |
+| `ncep_hgefs025_ensemble_mean` | NCEP HGEFS 0.25° Ensemble Mean | 10,5 j | 10 | humidité, rafales, isotherme 0 °C |
+| `gfs_global` | NCEP GFS Global 0.11°/0.25° | 16 j | 14 | — |
+| `gfs_hrrr` | NCEP HRRR U.S. Conus | 2,5 j | 14 | — |
+| `ncep_seamless` | NCEP Seamless | 16 j | 14 | — |
+| `ncep_rrfs_seamless` | NCEP RRFS Seamless | 4 j | 14 | — |
+| `ncep_rrfs_conus` | NCEP RRFS U.S. Conus | 4 j | 14 | — |
+| `ncep_rrfs_north_america` | NCEP RRFS North America | 4 j | 14 | — |
+| `ncep_aigefs025_ensemble_mean` | NCEP AIGEFS 0.25° Ensemble Mean | 16 j | 10 | humidité, rafales, isotherme 0 °C |
+| **ECCC (Canada)** | | | | |
+| `gem_seamless` | ECCC GEM | 10 j | 13 | isotherme 0 °C |
+| `cmc_gem_seamless` | GEM Seamless | 10 j | 13 | isotherme 0 °C |
+| `cmc_gem_gdps` | GEM Global | 10 j | 13 | isotherme 0 °C |
+| `cmc_gem_rdps` | GEM Regional | 4 j | 13 | isotherme 0 °C |
+| `cmc_gem_hrdps` | GEM HRDPS Continental | 2,5 j | 13 | isotherme 0 °C |
+| `gem_global` | GEM Global | 10 j | 13 | isotherme 0 °C |
+| `gem_regional` | GEM Regional | 4 j | 13 | isotherme 0 °C |
+| `gem_hrdps_continental` | GEM HRDPS Continental | 2,5 j | 13 | isotherme 0 °C |
+| **Asie et Australie** | | | | |
+| `cma_grapes_global` | CMA GRAPES Global | 5,5 j | 14 | isotherme 0 °C |
+| `jma_seamless` | JMA Seamless | 11 j | 14 | rafales, isotherme 0 °C |
+| `jma_msm` | JMA MSM | 3,5 j | 14 | rafales, isotherme 0 °C |
+| `jma_gsm` | JMA GSM | 11 j | 10 | rafales, isotherme 0 °C |
+
+</details>
 
 Quota : chaque modèle est téléchargé au plus une fois par `cache` ; une requête compte pour
 huit appels environ dans le quota gratuit d'Open-Meteo (environ 80 variables), soit environ
