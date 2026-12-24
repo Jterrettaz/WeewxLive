@@ -23,6 +23,7 @@ Voir la [démo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
   tableaux climatologiques, records de la station.
 - **Analyse climatique** : l'année en cours au point de la station comparée aux normales (1991–2020) et à toutes les années depuis 1940, à partir de la réanalyse ERA5 d'Open-Meteo (API d'archives) 
 - Pages **Météogramme** et **Prévisions d'ensemble**.
+- **Vérification des prévisions** : chaque soir, les prévisions des modèles sont archivées, puis comparées aux mesures de la station (erreur moyenne, biais, pluie annoncée, fausses alarmes).
 - Pages en **français, anglais, allemand, italien, grec ou polonais** ; mode clair / sombre et
   **thèmes de couleurs** ; adapté aux smartphones.
 - Chaque visiteur peut choisir ses unités, son thème et la disposition du tableau de bord
@@ -63,6 +64,8 @@ sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/la
 
 L'installateur ajoute une section `[[WeewxLive]]` dans `[StdReport]` de `weewx.conf`.
 
+<a id="upgrade"></a>
+
 ### Passer à une nouvelle version
 
 Déjà installé ? Les mêmes commandes restent valables : relancez la commande d'installation de
@@ -85,7 +88,7 @@ sudo systemctl restart weewx
 L'installateur remplace `skin.conf` et les fichiers du skin ; vos réglages de `weewx.conf`
 sont conservés. Si `skin.conf` avait été modifié, l'ancien est gardé sous le nom
 `skin.conf.AAAAMMJJHHMM` : comparez-le avec le nouveau et reportez les réglages utiles dans
-`weewx.conf` ([conserver ses réglages](docs/manual.fr.md#conserver-ses-réglages-lors-des-mises-à-jour-weewxconf)).
+`weewx.conf` ([conserver ses réglages](docs/manual.fr.md#keep-settings)).
 
 **Certaines informations ne sont pas mises à jour tout de suite.** Les pages et les fichiers
 de données JSON sont régénérés chacun à leur rythme : après une mise à jour, certains
@@ -191,28 +194,28 @@ Ne copiez que les options que vous modifiez. Exemple avec les réglages les plus
                 theme = classic        # classic, navy, alpage, slate, forest
 
             [[[[archives]]]]
-                day = false            # pas d'archives « jour » (activées par défaut)
+                day = true            # archives « jour » (défaut) ; false : aucune
 ```
 
 Redémarrez weewx après chaque modification de `weewx.conf`.
 
 Chaque réglage est décrit dans le manuel :
-[langue](docs/manual.fr.md#langue-des-pages-lang) ·
-[unités](docs/manual.fr.md#unités-affichées-units) ·
-[apparence](docs/manual.fr.md#apparence--mode-clair--sombre-et-thèmes-de-couleurs-appearance) ·
-[pages d'archives](docs/manual.fr.md#archives-pages-jour-mois-année) ·
-[heure de la station](docs/manual.fr.md#heure-de-la-station) ·
-[conserver ses réglages](docs/manual.fr.md#conserver-ses-réglages-lors-des-mises-à-jour-weewxconf).
+[langue](docs/manual.fr.md#language) ·
+[unités](docs/manual.fr.md#units) ·
+[apparence](docs/manual.fr.md#appearance) ·
+[pages d'archives](docs/manual.fr.md#archives) ·
+[heure de la station](docs/manual.fr.md#station-time) ·
+[conserver ses réglages](docs/manual.fr.md#keep-settings).
 
 ## Temps réel (facultatif)
 
 Par défaut, les pages sont mises à jour à chaque archive weewx (toutes les 5 minutes, par
 exemple). Avec un broker MQTT joignable depuis internet, les visiteurs voient chaque nouvelle
-mesure en quelques secondes. Voir [Temps réel : MQTT](docs/manual.fr.md#3-temps-réel--mqtt-facultatif).
+mesure en quelques secondes. Voir [Temps réel : MQTT](docs/manual.fr.md#mqtt).
 
 ## Mise à jour
 
-Voir [Passer à une nouvelle version](#passer-à-une-nouvelle-version).
+Voir [Passer à une nouvelle version](#upgrade).
 
 ## En cas de problème
 
@@ -232,20 +235,20 @@ Voir [Passer à une nouvelle version](#passer-à-une-nouvelle-version).
 
 Le [manuel d'utilisation](docs/manual.fr.md) décrit tout le reste, notamment :
 
-- [les mesures affichées et leur ordre](docs/manual.fr.md#5-paramètres-affichés-parameters),
-  [panneaux groupés](docs/manual.fr.md#panneaux-groupés-plusieurs-mesures-dans-un-panneau),
-  [mode admin](docs/manual.fr.md#mode-admin-paramètres-réservés) ;
-- [ordre des cadres du tableau de bord et profils](docs/manual.fr.md#ordre-des-cadres-du-tableau-de-bord),
-  [logo](docs/manual.fr.md#logo), [pied de page](docs/manual.fr.md#pied-de-page-footer),
-  [page « À propos »](docs/manual.fr.md#page--à-propos--about) ;
-- [prévisions, radar et satellite](docs/manual.fr.md#prévisions-radar-et-satellite),
-  [vigilance météo](docs/manual.fr.md#vigilance-météo-meteoalarm-nws-eccc),
-  [webcam](docs/manual.fr.md#webcam-webcam), [éclairs](docs/manual.fr.md#éclairs-lightning) ;
-- [archives et climatologie](docs/manual.fr.md#archives-pages-jour-mois-année),
-  [records](docs/manual.fr.md#9-page--extrêmes--records-de-la-station),
-  [météogramme](docs/manual.fr.md#11-météogramme-meteogramhtml),
-  [prévisions d'ensemble](docs/manual.fr.md#10-prévisions-densemble-ensembleshtml) ;
-- [ajouter une langue](docs/manual.fr.md#langue-des-pages-lang), thèmes de couleurs (début de
+- [les mesures affichées et leur ordre](docs/manual.fr.md#parameters),
+  [panneaux groupés](docs/manual.fr.md#grouped-panels),
+  [mode admin](docs/manual.fr.md#admin-mode) ;
+- [ordre des cadres du tableau de bord et profils](docs/manual.fr.md#frame-order),
+  [logo](docs/manual.fr.md#logo), [pied de page](docs/manual.fr.md#footer),
+  [page « À propos »](docs/manual.fr.md#about) ;
+- [prévisions, radar et satellite](docs/manual.fr.md#forecasts),
+  [vigilance météo](docs/manual.fr.md#warnings),
+  [webcam](docs/manual.fr.md#webcam), [éclairs](docs/manual.fr.md#lightning) ;
+- [archives et climatologie](docs/manual.fr.md#archives),
+  [records](docs/manual.fr.md#extremes),
+  [météogramme](docs/manual.fr.md#meteogram),
+  [prévisions d'ensemble](docs/manual.fr.md#ensembles) ;
+- [ajouter une langue](docs/manual.fr.md#language), thèmes de couleurs (début de
   `skins/WeewxLive/theme.css`).
 
 Évolutions d'une version à l'autre : [journal des modifications](changelog.fr.md).

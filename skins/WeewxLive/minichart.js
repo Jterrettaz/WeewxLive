@@ -4,8 +4,11 @@
  *
  * Series (common: label, color = CSS variable e.g. "--temp"):
  *   { type: "line", data: [[t, v], …], fill, width, endDot, tempScale, dash }  // dash: line pattern ([7, 4]…)
+ *     fill: true: coloured area under the curve, only if chart_fill = true in skin.conf
+ *     (window.WX_CHART_FILL, wxtime.js)
  *   { type: "band", data: [[t, lo, hi], …], alpha, tempScale }   // area between two curves
  *   { type: "bar",  data: [[t, v] | [t, v, tEnd], …], bucket, month } // tEnd optional
+ *     rec: true: one bar per archive record (MiniChart.recordBars), end of the slot included
  *   { type: "dots", data: [[t, v], …], r, alpha }           // scatter plot (wind direction)
  *   { type: "range", data: [[t, lo, hi, mean], …], bucket, pointColor(p), midTick, valueLabels }
  *                                                            // floating "Hi-Low" bars
@@ -19,6 +22,9 @@
  *   alpha (line): opacity of the curve; tipRank: order in the tooltip (ascending)
  *   tempScale: true colours the curve according to the value, in 3 °C steps (TempScale,
  *   TEMP_STEPS) — vertical gradient on the Y axis. A null value breaks the curve.
+ *   tipEnd: true (line next to bars, e.g. running total): the tooltip takes the point at the
+ *   end of the hovered time slot instead of the closest one (limit: maxGap of the series);
+ *   tipEnd: "incl": a point exactly at the hovered time is that end (bars with rec: true)
  * Units: the data are in metric units; if "unit" (or y2.unit) is a convertible unit
  * (°C, km/h, mm, mm/h, hPa, m, cm: WXU.groupOf, nav.js), the chart shows the unit chosen by
  * the visitor (converted copy of the series, data untouched); floor, ceil and minRange
@@ -37,6 +43,8 @@
  *   the other visible charts of the group, at the same date, and a single tooltip that
  *   groups their values (one section per chart, in page order),
  *   title: title of the chart's section in that tooltip (e.g. panel title),
+ *   syncHead: true: if the times differ between these charts (e.g. one-hour slot of a bar),
+ *   each section is headed by its own time instead of a common heading,
  *   yFixed [lo, hi, step] (fixed Y axis), yFormat(v) (Y labels), valueFormat(v) (tooltip value)
  * Curves hidden (temporarily, until the page is reloaded) by a click on their
  * legend: MiniChart.linkLegend(ul, chart or [charts]); each <li data-s="0,2">
@@ -317,6 +325,22 @@
       if (this.o.range) return { t0: this.o.range[0], t1: this.o.range[1] };
       const t1 = this.now;
       return { t0: t1 - this.o.span, t1 };
+    }
+
+    // Bars [start, value, end] of a total, one per archive record [[t, v], …] (t: end of the
+    // interval); live: real-time measurements after the last record, grouped by interval
+    static recordBars(recs, live = []) {
+      const gaps = recs.slice(1).map((p, i) => p[0] - recs[i][0]).filter((x) => x > 0).sort((a, b) => a - b);
+      const step = gaps.length ? gaps[gaps.length >> 1] : 300;     // archive interval (median)
+      const bars = recs.map(([t, v]) => [t - step, v, t]);
+      const last = recs.length ? recs[recs.length - 1][0] : 0, slots = new Map();
+      for (const [t, v] of live) {
+        if (t <= last) continue;
+        const end = Math.ceil(t / step) * step;
+        slots.set(end, (slots.get(end) || 0) + v);
+      }
+      for (const [end, v] of [...slots.entries()].sort((a, b) => a[0] - b[0])) bars.push([end - step, Math.round(v * 100) / 100, end]);
+      return bars;
     }
 
     static barEnd(s, p) { return p.length > 2 ? p[2] : p[0] + (s.bucket || 3600); }
@@ -635,7 +659,7 @@
         }
 
         for (const seg of this.segments(pts, s.maxGap ?? this.o.maxGap)) {
-          if (s.fill && seg.length > 1) {
+          if (s.fill && window.WX_CHART_FILL && seg.length > 1) {
             ctx.beginPath();
             ctx.moveTo(X(seg[0][0]), Y(lo));
             for (const [t, v] of seg) ctx.lineTo(X(t), Y(v));
@@ -673,7 +697,7 @@
         const ht = synced ? this._syncT : t0 + ((hx - g.l) / pw) * (t1 - t0);
         for (const s of this.series) {
           if (s.noTip) continue;     // decorative series (background, marker): neither crosshair nor tooltip
-          const p = nearest(s, ht, Math.max(this.o.maxGap || 0, s.bucket || 0));
+          const p = nearest(s, ht, Math.max(this.o.maxGap || 0, s.bucket || 0, (s.tipEnd && s.maxGap) || 0));
           if (p) this._hits.push({ s, p });
         }
         if (this._hits.some((h) => h.s.tipRank !== undefined)) {
@@ -706,9 +730,11 @@
       if (cs.length < 2) el.innerHTML = `<div class="t">${this.tipHead()}</div>${this.tipRows().join("")}`;
       else {
         // one section per chart (title, values), separated by a rule; title omitted
-        // for a single value with the same label (e.g. Solar radiation)
-        el.innerHTML = `<div class="t">${this.tipHead()}</div>` + cs.map((c) => {
-          const rows = c.tipRows(), title = typeof c.o.title === "function" ? c.o.title() : c.o.title;
+        // for a single value with the same label (e.g. Solar radiation);
+        // syncHead option: if the times differ, each section has its own, without common heading
+        const head = this.tipHead(), split = !!this.o.syncHead && cs.some((c) => c.tipHead() !== head);
+        el.innerHTML = (split ? "" : `<div class="t">${head}</div>`) + cs.map((c) => {
+          const rows = c.tipRows(), title = split ? c.tipHead() : typeof c.o.title === "function" ? c.o.title() : c.o.title;
           const one = c._hits.length === 1 && c._hits[0].s.label === title;
           return `<div class="tip-sec">${title && !one ? `<div class="tip-h">${esc(title)}</div>` : ""}${rows.join("")}</div>`;
         }).join("");
@@ -810,15 +836,20 @@
     const a = s.data;
     if (!a.length) return null;
     if (s.type === "bar") {
-      for (const p of a) if (t >= p[0] && t < MiniChart.barEnd(s, p)) return p;
+      // archive record: timestamped at the end of its interval, which belongs to it
+      for (const p of a) if (s.rec ? t > p[0] && t <= p[2] : t >= p[0] && t < MiniChart.barEnd(s, p)) return p;
       return null;
     }
     let lo = 0, hi = a.length - 1;
     while (hi - lo > 1) {
       const m = (lo + hi) >> 1;
-      if (a[m][0] < t) lo = m; else hi = m;
+      // tipEnd: a point exactly at t is the start of the slot, as for the bars
+      // (tipEnd: "incl", next to bars per record: it is the end of the slot)
+      if (a[m][0] < t || (s.tipEnd && s.tipEnd !== "incl" && a[m][0] === t)) lo = m; else hi = m;
     }
-    const p = Math.abs(a[lo][0] - t) <= Math.abs(a[hi][0] - t) ? a[lo] : a[hi];
+    // tipEnd (running total next to bars): point at the end of the hovered time slot
+    const p = s.tipEnd ? (a[lo][0] > t || (s.tipEnd === "incl" && a[lo][0] === t) ? a[lo] : a[hi])
+      : Math.abs(a[lo][0] - t) <= Math.abs(a[hi][0] - t) ? a[lo] : a[hi];
     return maxGap && Math.abs(p[0] - t) > maxGap ? null : p;
   }
 

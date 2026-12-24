@@ -402,6 +402,8 @@ if (!window.WXS && document.readyState === "loading") {
       { id: "fc:meteogram", label: "Meteogram", page: "meteogram.html", show: () => !!site.forecast.meteogram },
       { id: "fc:ensembles", label: "Ensembles", page: "ensembles.html", show: () => !!site.forecast.ensembles },
       { id: "fc:warnings", label: "Weather warnings", page: "vigilance.html", show: () => !!site.forecast.meteoalarm },
+      "---",
+      { id: "fc:verification", label: "Forecast verification", page: "verification.html", show: () => !!site.forecast.verification },
     ] },
 
     { id: "webcam", label: "Webcam", page: "webcam.html", show: () => site.webcam },
@@ -467,6 +469,9 @@ if (!window.WXS && document.readyState === "loading") {
   function readConfig(cfg) {
     if (!cfg) return;
     ["meteogram", "ensembles", "meteoalarm"].forEach((k) => { if (cfg[k] && cfg[k].enable) site.forecast[k] = true; });
+    // forecast verification: [[verification]] enable, admin; always shown on its own page
+    const vf = cfg.verification;
+    site.forecast.verification = onPage("verification.html") || !!(vf && vf.enable && WXA.visible(vf));
     if (cfg.about && cfg.about.enable && cfg.about.page) site.about = cfg.about.page;
     // climate analysis (ERA5 reanalysis): [[reanalysis]] enable; always shown on its own page
     site.reanalysis = onPage("reanalysis.html") || !!(cfg.reanalysis && cfg.reanalysis.enable);

@@ -16,7 +16,7 @@ def loader():
 class WeewxLiveInstaller(ExtensionInstaller):
     def __init__(self):
         super(WeewxLiveInstaller, self).__init__(
-            version="1.43",
+            version="1.44",
             name="weewx-live",
             description="Real-time weather dashboard (MQTT or archive), detail pages, archives, "
                         "records and Open-Meteo forecasts, as static JSON",
@@ -64,6 +64,8 @@ class WeewxLiveInstaller(ExtensionInstaller):
                     "skins/WeewxLive/ensembles.js",
                     "skins/WeewxLive/reanalysis.html.tmpl",
                     "skins/WeewxLive/reanalysis.js",
+                    "skins/WeewxLive/verification.html.tmpl",
+                    "skins/WeewxLive/verification.js",
                     "skins/WeewxLive/meteogram.html.tmpl",
                     "skins/WeewxLive/meteogram.js",
                     "skins/WeewxLive/wxicons.js",
@@ -122,6 +124,7 @@ class WeewxLiveInstaller(ExtensionInstaller):
                     "skins/WeewxLive/data/astro.json.tmpl",
                     "skins/WeewxLive/data/ensembles.json.tmpl",
                     "skins/WeewxLive/data/reanalysis.json.tmpl",
+                    "skins/WeewxLive/data/verification.json.tmpl",
                     "skins/WeewxLive/data/warnings.json.tmpl",
                     "skins/WeewxLive/data/meteogram.json.tmpl",
                     "skins/WeewxLive/data/p24h.json.tmpl",

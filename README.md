@@ -22,6 +22,7 @@ See the [demo](http://meteo-sciez.fr/weewx/WeewxLive/index.html).
   climatological tables, NOAA reports for every month and year, station records.
 - **Climate analysis**: the current year at the station's location compared with the normals (1991–2020) and with every year since 1940, from the ERA5 reanalysis of Open-Meteo (archive API).
 - **Meteogram** and **ensemble forecasts** pages.
+- **Forecast verification**: every evening the forecasts of the models are saved, then compared with the station's measurements (mean error, bias, rain forecast, false alarms).
 - Pages in **English, French, German, Italian, Greek or Polish**; light / dark mode and **colour
   themes**; works on smartphones.
 - Each visitor can choose their units, theme and dashboard layout (remembered by their
@@ -61,6 +62,8 @@ sudo wee_extension --install https://github.com/Jterrettaz/WeewxLive/releases/la
 
 The installer adds a `[[WeewxLive]]` section to `[StdReport]` in `weewx.conf`.
 
+<a id="upgrade"></a>
+
 ### Upgrade to a new version
 
 Already installed? The same commands still apply: run the installation command of step 1
@@ -82,7 +85,7 @@ sudo systemctl restart weewx
 The installer replaces `skin.conf` and the skin files; your settings in `weewx.conf` are kept.
 If `skin.conf` had been modified, the old one is kept as `skin.conf.YYYYMMDDHHMM`: compare it
 with the new one and move the settings you need into `weewx.conf`
-([keeping your settings](docs/manual.md#keeping-your-settings-across-updates-weewxconf)).
+([keeping your settings](docs/manual.md#keep-settings)).
 
 **Some information is not updated right away.** The pages and the JSON data files are
 regenerated on their own schedule, so after an upgrade some of them still show the previous
@@ -186,28 +189,28 @@ Copy only the options you change. Example with the most common settings:
                 theme = classic        # classic, navy, alpage, slate, forest
 
             [[[[archives]]]]
-                day = false            # no "day" archives (on by default)
+                day = true            # "day" archives (default); false: none
 ```
 
 Restart weewx after each change to `weewx.conf`.
 
 Each setting is described in the manual:
-[language](docs/manual.md#page-language-lang) ·
-[units](docs/manual.md#displayed-units-units) ·
-[appearance](docs/manual.md#appearance-light--dark-mode-and-colour-themes-appearance) ·
-[archive pages](docs/manual.md#archives-day-month-year-pages) ·
+[language](docs/manual.md#language) ·
+[units](docs/manual.md#units) ·
+[appearance](docs/manual.md#appearance) ·
+[archive pages](docs/manual.md#archives) ·
 [station time](docs/manual.md#station-time) ·
-[keeping your settings](docs/manual.md#keeping-your-settings-across-updates-weewxconf).
+[keeping your settings](docs/manual.md#keep-settings).
 
 ## Real time (optional)
 
 By default, the pages are updated at each weewx archive (every 5 minutes, for example). With an
 MQTT broker reachable from the internet, visitors see each new reading within seconds. See
-[Real time: MQTT](docs/manual.md#3-real-time-mqtt-optional).
+[Real time: MQTT](docs/manual.md#mqtt).
 
 ## Updating
 
-See [Upgrade to a new version](#upgrade-to-a-new-version).
+See [Upgrade to a new version](#upgrade).
 
 ## If something goes wrong
 
@@ -227,20 +230,20 @@ See [Upgrade to a new version](#upgrade-to-a-new-version).
 
 The [user manual](docs/manual.md) describes everything else, including:
 
-- [the measurements shown and their order](docs/manual.md#5-displayed-parameters-parameters),
-  [grouped panels](docs/manual.md#grouped-panels-several-measurements-in-one-panel),
-  [admin mode](docs/manual.md#admin-mode-reserved-parameters);
-- [order of the dashboard frames and profiles](docs/manual.md#order-of-the-dashboard-frames),
-  [logo](docs/manual.md#logo), [footer](docs/manual.md#footer-footer),
-  ["About" page](docs/manual.md#about-page-about);
-- [forecasts, radar and satellite](docs/manual.md#forecasts-radar-and-satellite),
-  [weather warnings](docs/manual.md#weather-warnings-meteoalarm-nws-eccc),
-  [webcam](docs/manual.md#webcam-webcam), [lightning](docs/manual.md#lightning-lightning);
-- [archives and climatology](docs/manual.md#archives-day-month-year-pages),
-  [records](docs/manual.md#9-extremes-page-station-records),
-  [meteogram](docs/manual.md#11-meteogram-meteogramhtml),
-  [ensemble forecasts](docs/manual.md#10-ensemble-forecasts-ensembleshtml);
-- [adding a language](docs/manual.md#page-language-lang), colour themes (top of
+- [the measurements shown and their order](docs/manual.md#parameters),
+  [grouped panels](docs/manual.md#grouped-panels),
+  [admin mode](docs/manual.md#admin-mode);
+- [order of the dashboard frames and profiles](docs/manual.md#frame-order),
+  [logo](docs/manual.md#logo), [footer](docs/manual.md#footer),
+  ["About" page](docs/manual.md#about);
+- [forecasts, radar and satellite](docs/manual.md#forecasts),
+  [weather warnings](docs/manual.md#warnings),
+  [webcam](docs/manual.md#webcam), [lightning](docs/manual.md#lightning);
+- [archives and climatology](docs/manual.md#archives),
+  [records](docs/manual.md#extremes),
+  [meteogram](docs/manual.md#meteogram),
+  [ensemble forecasts](docs/manual.md#ensembles);
+- [adding a language](docs/manual.md#language), colour themes (top of
   `skins/WeewxLive/theme.css`).
 
 Changes between versions: [changelog](changelog.md).

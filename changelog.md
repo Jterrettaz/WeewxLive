@@ -2,9 +2,20 @@
 
 *Version française : [changelog.fr.md](changelog.fr.md).*
 
+## 1.44
+
+- New "Forecast verification" page (`verification.html`), at the bottom of the "Forecasts" menu: min. / max. temperature and rain forecast by each model the day before (D-1) and three days before (D-3), compared with the station's measurements (mean error, bias, rain forecast, false alarms). Forecasts are saved once a day, at 23:30: the tables fill up from the day after the installation. Options in the new `[[verification]]` section (`enable = true`, `admin = false`, `days`, `time`, `rain_threshold`). The history `weewx-live-verification.json`, in the folder of the weewx database, should be backed up with it.
+- Forecasts, hour-by-hour detail of a day: the precipitation chart also shows the running total of the day (curve, scale on the right), and the rain expected between 23:00 and midnight, which was missing; in the tooltip shared with the temperature chart, each value has its own time (hour for the temperature, one-hour slot for the rain)
+- If custom templates are added to the [[SummaryByDay]], [[SummaryByMonth]] or [[SummaryByYear]] sections of [CheetahGenerator], they are also produced in background for the past periods; but are not compressed even if `[[archives]] compress = true`
+- Forecast model names: only one list in livejson.py for the dashboard forecasts, the verification and the meteogram (displayed names unchanged; ARPAE COSMO models removed, discontinued by Open-Meteo). The manual contains the complete list of available models, with their range and whether they have data aloft, and the list of those usable for the meteogram.
+- Charts: the area under the curves is no longer coloured. New option `chart_fill` of `[LiveJSON]` (`false` by default): `chart_fill = true` shows it again, as in the previous versions.
+- Rain charts over 24 h (dashboard, "day" archives, detail pages) and 7 days: one bar per weewx archive record instead of hourly totals (also for the added `sum` parameters in mm).
+- 30-day charts, all parameters: hourly values instead of daily values (mean and min.–max., gusts, prevailing wind direction, totals). `data/p30d.json` is larger (about 200 KB).
+- "Month" archives: hourly values too. Months already produced keep their daily values; to redo them, delete the `archive/month-*` files of `HTML_ROOT` (produced again in the background).
+
 ## 1.43
 
-- Climate analysis : new option "era5_seamless" with temperature of ERA5-Land (0.1°, about 10 km, finer near relief and lakes) and precipitation of ERA5 (0.25°, about 25km), since 1950
+- Climate analysis : new option "era5_seamless" with temperature of ERA5-Land (0.1°, about 10 km, finer near relief and lakes) precipitation of ERA5 (0.25°), since 1950
 - New weewx service `user.livejson.LiveArchiveService` (added to `report_services` by the installer): the report only produces the current period, and the missing past periods (archives and NOAA reports) are produced in the background by a separate thread, most recent first, pausing while a report runs and between two files (option `fill_pause` of `[[archives]]`). A first installation on a large database no longer delays the reports. **So now, by default, the generation of daily archive data is enabled in skin.conf** : `[[archives]]` `day = true` .
 - New option `compress` of `[[archives]]`: by default, data are written compressed (`archive/*.json.gz` instead of `.json`), decompressed by the browser; `compress = false` restores the `.json` files. A past period whose `.json.gz` exists is not produced again.
 - Archives (day, month, year): a parameter without any data over the period (sensor not yet installed…) no longer has a panel, a section or a quick link. Totals (rain…) are hidden without any reading (day) or with a zero total (month, year). Also works with the archives already produced.
@@ -12,10 +23,15 @@
 
 ## 1.42
 
-- New "Climate analysis" page ("Climatology" menu, `reanalysis.html`, `data/reanalysis.json`): the current year at the station's location compared with the normals (1991–2020) and with every year since 1940, from the ERA5 reanalysis of Open-Meteo (archive API) — indicators of the current month and of the year with their rank, rain accumulation and daily mean temperature charts (normal, min. – max. range of all the years, extreme years), month by month, annual temperature anomaly, rankings of the driest, wettest, warmest and coldest years; history downloaded once and kept on disk, then the last days every 6 hours; section `[[reanalysis]]` (**disabled by default**); option `model`: `era5` (0.25°, since 1940) or `era5_seamless` (ERA5-Land temperature at 0.1° and ERA5 precipitation, since 1950; `era5_land`, which has no precipitation on Open-Meteo, is replaced by it).
+- New "Climate analysis" page ("Climatology" menu, `reanalysis.html`, `data/reanalysis.json`): the current year at the station's location compared with the normals (1991–2020) and with every year since 1940, from the ERA5 reanalysis of Open-Meteo (archive API) — indicators of the current month and of the year with their rank, rain accumulation and daily mean temperature charts (normal, min. – max. range of all the years, extreme years), month by month, annual temperature anomaly, rankings of the driest, wettest, warmest and coldest years; history downloaded once and kept on disk, then the last days every 6 hours; section `[[reanalysis]]` (**disabled by default**).
 - Dashboard: **gauges** for the Temperature, Wind, Wind direction, Humidity and Pressure panels. A small button of the panel replaces the text with a gauge (value, needle, day's extremes; compass with the prevailing direction for the wind direction), with scales in the chosen units. The choice is remembered per panel by the browser and saved in the profiles (profiles saved before: text / gauge choice unchanged), and "Default" puts the panels back to text.. Station profiles in skin.conf `[[dashboard]]` `[[[profiles]]]` : new option `gauges` (list of panels, `all` or `none`). 
 - Dashboard: new option `default_profile` of `[[dashboard]]`: station profile applied to new visitors (once) and by the "Default" button of "Rearrange".
 
+
+## 1.42
+
+- Dashboard: **gauges** for the Temperature, Wind, Wind direction, Humidity and Pressure panels. A small button of the panel replaces the text with a gauge (value, needle, day's extremes; compass with the prevailing direction for the wind direction), with scales in the chosen units. The choice is remembered per panel by the browser and saved in the profiles (profiles saved before: text / gauge choice unchanged), and "Default" puts the panels back to text.. Station profiles in skin.conf `[[dashboard]]` `[[[profiles]]]` : new option `gauges` (list of panels, `all` or `none`). 
+- Dashboard: new option `default_profile` of `[[dashboard]]`: station profile applied to new visitors (once) and by the "Default" button of "Rearrange".
 
 ## 1.41
 

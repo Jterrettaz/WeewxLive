@@ -15,8 +15,8 @@ et n'a pas besoin d'être joignable depuis internet. Version 1.2.
   du jour (avec l'heure) et graphique sur 24 h (durée réglable : `hours`). Mise à jour **en temps réel par MQTT**, ou à
   **chaque archive weewx** si MQTT est désactivé (réglage par défaut).
   - Panneaux spécialisés : température (écarts sur 1 h et 24 h, durée du gel en cours), vent (boussole, rafales),
-    direction du vent (rose des vents et graphique de la direction sur 24 h), pluie (barres
-    horaires + courbe de cumul, sur une seconde échelle à droite), humidité, pression (tendance sur 3 h).
+    direction du vent (rose des vents et graphique de la direction sur 24 h), pluie (une barre
+    par enregistrement + courbe de cumul, sur une seconde échelle à droite), humidité, pression (tendance sur 3 h).
   - Paramètres supplémentaires et **panneaux groupés** (ex. particules PM1 / PM2.5 / PM10).
   - Chaque panneau peut être **réduit** (valeurs seules) ; les panneaux développés sont affichés
     en tête, les panneaux réduits regroupés en dessous, en tuiles. Choix mémorisé par panneau dans le navigateur ; « Tout réduire » /
@@ -76,6 +76,9 @@ et n'a pas besoin d'être joignable depuis internet. Version 1.2.
   les membres des modèles d'ensemble d'Open-Meteo (ECMWF, GFS, ICON, GEM, Google…), moyenne
   groupée, pluie et probabilité par jour, comparaison des modèles, tableau jour après jour ;
   modèles et horizons configurables.
+- **Vérification des prévisions** (menu « Prévisions », `verification.html`) : température min. / max.
+  et pluie prévues par chaque modèle la veille et trois jours avant, comparées aux mesures de la
+  station : erreur moyenne, biais, pluie annoncée et fausses alarmes ([détails](#verification)).
 - **Vigilance météo** (menu « Prévisions » → « Vigilance météo », `vigilance.html`) :
   avertissements des services météorologiques nationaux par MeteoAlarm (Europe), le National
   Weather Service (États-Unis) et Environnement et Changement climatique Canada, pour un ou
@@ -84,7 +87,7 @@ et n'a pas besoin d'être joignable depuis internet. Version 1.2.
   5 minutes.
 - **Pages en français, anglais, allemand, italien ou polonais** (option `lang`, fichiers `lang/fr.conf`,
   `en.conf`, `de.conf`,`it.conf` et `pl.conf` du skin, selon les directives weewx) ; une autre langue
-  s'ajoute avec un fichier de plus (voir [Langue des pages](#langue-des-pages-lang)).
+  s'ajoute avec un fichier de plus (voir [Langue des pages](#language)).
 - **Climatologie globale** (« Climatologie » → « Climatologie globale », `climatology.html`) :
   une ligne par année pour un jour, un mois, une saison météorologique ou l'année entière
   (journées de 0 h à 24 h, résumés journaliers weewx ; durée de gel : somme des intervalles
@@ -120,18 +123,20 @@ Voir [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 
 ![Page de détail de la température : 24 heures, 7, 30, 365 et 730 jours](../images/detail-temperature.jpg)
 
-**Sommaire** : [Contenu](#contenu) · [1. Installer](#1-installer-lextension) ·
-[2. Envoi](#2-envoi-vers-lhébergement-web) · [3. MQTT](#3-temps-réel--mqtt-facultatif) ·
-[4. Configurer la page](#4-configurer-la-page) ·
-[5. Paramètres affichés](#5-paramètres-affichés-parameters) ·
-[6. Soleil et Lune, prévisions, cartes](#6-soleil-et-lune-prévisions-radar-et-satellite-tableau-de-bord) ·
-[7. Au fil des ans](#7-ce-jour-et-ce-mois-au-fil-des-ans) ·
-[8. Détail, archives, climatologie](#8-pages-de-détail) ·
-[9. Extrêmes](#9-page--extrêmes--records-de-la-station) ·
-[10. Ensembles](#10-prévisions-densemble-ensembleshtml) ·
-[11. Météogramme](#11-météogramme-meteogramhtml) ·
-[12. Couleurs](#12-couleurs-des-températures) · [Notes](#notes) ·
-[Caches](#caches-et-fréquences-de-mise-à-jour-récapitulatif)
+**Sommaire** : [Contenu](#contents) · [1. Installer](#install) ·
+[2. Envoi](#upload) · [3. MQTT](#mqtt) ·
+[4. Configurer la page](#configure) ·
+[5. Paramètres affichés](#parameters) ·
+[6. Soleil et Lune, prévisions, cartes](#dashboard-extras) ·
+[7. Au fil des ans](#over-the-years) ·
+[8. Détail, archives, climatologie](#detail-pages) ·
+[9. Extrêmes](#extremes) ·
+[10. Ensembles](#ensembles) ·
+[11. Météogramme](#meteogram) ·
+[12. Couleurs](#temperature-colours) · [Notes](#notes) ·
+[Caches](#caches)
+
+<a id="contents"></a>
 
 ## Contenu
 
@@ -144,7 +149,7 @@ Voir [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 | `bin/user/livejson.py` | extension weewx (SearchList) : calcule tous les fichiers JSON et les valeurs du gabarit |
 | `skins/WeewxLive/skin.conf` | configuration du rapport : paramètres affichés, MQTT, prévisions, cartes, extrêmes |
 | `skins/WeewxLive/skin.fr.conf` | copie de `skin.conf` aux commentaires en français (référence, non lue par weewx) |
-| `skins/WeewxLive/lang/fr.conf`, `en.conf`, `de.conf`, `it.conf` | textes des pages en français, anglais, allemand et italien ([Langue des pages](#langue-des-pages-lang)) |
+| `skins/WeewxLive/lang/fr.conf`, `en.conf`, `de.conf`, `it.conf` | textes des pages en français, anglais, allemand et italien ([Langue des pages](#language)) |
 | `skins/WeewxLive/i18n.js.tmpl` | textes de la langue choisie pour les scripts des pages (`i18n.js`) |
 | `skins/WeewxLive/panels.inc` | panneaux des paramètres, partagés par le tableau de bord et les pages d'archives « jour » |
 | `skins/WeewxLive/astro.inc`, `forecast.inc`, `maps.inc`, `climate.inc` | cadres « Soleil et Lune », « Prévisions », « Radar et satellite », « Ce jour et ce mois au fil des ans » du tableau de bord |
@@ -161,38 +166,39 @@ Voir [DEMO](http://meteo-sciez.fr/weewx/WeewxLive/index.html)
 | `skins/WeewxLive/detail.html.tmpl`, `detail.js` | pages de détail par paramètre |
 | `skins/WeewxLive/extremes.html.tmpl`, `extremes.js` | page « Extrêmes » |
 | `skins/WeewxLive/ensembles.html.tmpl`, `ensembles.js` | page « Prévisions - Ensembles » |
+| `skins/WeewxLive/verification.html.tmpl`, `verification.js` | page « Vérification des prévisions » |
 | `skins/WeewxLive/reanalysis.html.tmpl`, `reanalysis.js` | page « Analyse climatique » |
 | `skins/WeewxLive/meteogram.html.tmpl`, `meteogram.js` | page « Météogramme » |
 | `skins/WeewxLive/wxtime.js.tmpl` | fuseau horaire de la station (les fonctions de date de toutes les pages sont dans `nav.js`) |
 | `skins/WeewxLive/units.html.tmpl`, `units.js` | page « Réglages → Unités » (unités choisies par le visiteur) |
-| `skins/WeewxLive/appearance.html.tmpl`, `appearance.js` | page « Réglages → Apparence » (mode clair / sombre et thème de couleurs choisis par le visiteur, [Apparence](#apparence--mode-clair--sombre-et-thèmes-de-couleurs-appearance)) |
-| `skins/WeewxLive/noaa.html.tmpl`, `noaa.js`, `NOAA/*.txt.tmpl` | page « Climatologie → Rapports NOAA » et gabarits des rapports NOAA ([Rapports NOAA](#rapports-noaa)) |
+| `skins/WeewxLive/appearance.html.tmpl`, `appearance.js` | page « Réglages → Apparence » (mode clair / sombre et thème de couleurs choisis par le visiteur, [Apparence](#appearance)) |
+| `skins/WeewxLive/noaa.html.tmpl`, `noaa.js`, `NOAA/*.txt.tmpl` | page « Climatologie → Rapports NOAA » et gabarits des rapports NOAA ([Rapports NOAA](#noaa)) |
 | `skins/WeewxLive/theme.js.tmpl` | apparence par défaut du site, appliquée dans le `<head>` de chaque page (`theme.js`) |
 | `skins/WeewxLive/webcam.html.tmpl`, `webcam.js` | page « Webcam » (images et vidéos de `[[webcam]]`) |
-| `skins/WeewxLive/about.html` | exemple de page « À propos », à adapter ([Page « À propos »](#page--à-propos--about)) |
-| `skins/WeewxLive/vigilance.html.tmpl`, `warnings.js` | vigilance météo MeteoAlarm : pastilles du tableau de bord et page « Vigilance météo » ([Vigilance météo](#vigilance-météo-meteoalarm-nws-eccc)) |
-| `skins/WeewxLive/admin.html.tmpl`, `admin.js` | page « Réglages → Admin » (entrée et sortie du [mode admin](#mode-admin-paramètres-réservés)) |
+| `skins/WeewxLive/about.html` | exemple de page « À propos », à adapter ([Page « À propos »](#about)) |
+| `skins/WeewxLive/vigilance.html.tmpl`, `warnings.js` | vigilance météo MeteoAlarm : pastilles du tableau de bord et page « Vigilance météo » ([Vigilance météo](#warnings)) |
+| `skins/WeewxLive/admin.html.tmpl`, `admin.js` | page « Réglages → Admin » (entrée et sortie du [mode admin](#admin-mode)) |
 | `skins/WeewxLive/wxicons.js` | codes météo WMO et pictogrammes (prévisions du tableau de bord, météogramme) |
-| `skins/WeewxLive/nav.js` | heure de la station (fonctions de date), unités, mode admin, menu commun ([ajouter un menu ou une entrée](#menu--ajouter-un-menu-ou-une-entrée-navjs)), pied de page, bouton « Haut de page » ; nom, sous-titre et logo des pages statiques |
+| `skins/WeewxLive/nav.js` | heure de la station (fonctions de date), unités, mode admin, menu commun ([ajouter un menu ou une entrée](#menu)), pied de page, bouton « Haut de page » ; nom, sous-titre et logo des pages statiques |
 | `skins/WeewxLive/minichart.js` | moteur de graphiques canvas + échelles de couleur des températures |
 | `skins/WeewxLive/style.css` | styles des pages |
 | `skins/WeewxLive/theme.css` | thèmes de couleurs, clairs et sombres (importé par `style.css`) |
 | `skins/WeewxLive/data/*.json.tmpl`, `config.json.tmpl` | gabarits des fichiers JSON |
 | `skins/WeewxLive/vendor/leaflet/` | bibliothèque de cartes Leaflet 1.9.4 (RainViewer / EUMETSAT) |
 | `skins/WeewxLive/images/logo.png` | logo d'exemple, affiché par défaut ([Logo](#logo)) |
-| `skins/WeewxLive/img/`, `vendor/mqtt.min.js` | à créer soi-même : logo ([Logo](#logo)) et copie locale de mqtt.js ([mqtt.js en local](#mqttjs-en-local-recommandé)) |
+| `skins/WeewxLive/img/`, `vendor/mqtt.min.js` | à créer soi-même : logo ([Logo](#logo)) et copie locale de mqtt.js ([mqtt.js en local](#mqtt-js)) |
 
 weewx produit à la racine du dossier `HTML_ROOT` du rapport (voir
-[Dossier de sortie](#dossier-de-sortie-html_root)) :
+[Dossier de sortie](#html-root)) :
 
 | Fichier | Contenu | Régénération |
 |---|---|---|
 | `index.html` | tableau de bord | à chaque archive |
 | `config.json` | configuration de la page | à chaque archive |
-| `wxtime.js` | fuseau horaire de la station ([Heure de la station](#heure-de-la-station)) | à chaque archive |
-| `i18n.js` | textes de la langue choisie ([Langue des pages](#langue-des-pages-lang)) | à chaque archive |
-| `theme.js` | apparence par défaut ([Apparence](#apparence--mode-clair--sombre-et-thèmes-de-couleurs-appearance)) | à chaque archive |
-| `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `units.html`, `appearance.html`, `noaa.html`, `reanalysis.html`, `admin.html`, `webcam.html`, `vigilance.html` | pages traduites (gabarits) | à chaque archive |
+| `wxtime.js` | fuseau horaire de la station ([Heure de la station](#station-time)) | à chaque archive |
+| `i18n.js` | textes de la langue choisie ([Langue des pages](#language)) | à chaque archive |
+| `theme.js` | apparence par défaut ([Apparence](#appearance)) | à chaque archive |
+| `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `units.html`, `appearance.html`, `noaa.html`, `reanalysis.html`, `verification.html`, `admin.html`, `webcam.html`, `vigilance.html` | pages traduites (gabarits) | à chaque archive |
 | `data/history.json` | séries 24 h, extrêmes et cumuls du jour | à chaque archive |
 | `data/p24h.json` | page de détail, 24 h | à chaque archive |
 | `data/p7d.json` | 7 jours | 30 min max. |
@@ -203,24 +209,27 @@ weewx produit à la racine du dossier `HTML_ROOT` du rapport (voir
 | `data/astro.json` | soleil et lune du jour (almanach weewx) | à chaque archive |
 | `data/meteogram.json` | météogramme Open-Meteo (sol et niveaux de pression, 5 modèles) | toutes les 30 min, téléchargement au plus une fois par heure et par modèle |
 | `data/ensembles.json` | prévisions d'ensemble Open-Meteo (membres) | toutes les 30 min, téléchargement au plus une fois par 3 h et par modèle |
+| `data/verification.json` | vérification des prévisions : scores de chaque modèle | à chaque archive, calcul une fois par jour (`[[verification]] time`) |
 | `data/reanalysis.json` | analyse climatique (réanalyse ERA5 d'Open-Meteo) | toutes les 30 min ; historique téléchargé une fois, puis les derniers jours toutes les 6 h |
 | `data/warnings.json` | vigilance météo de chaque lieu (MeteoAlarm, NWS, ECCC) | à chaque archive, téléchargement au plus une fois par 5 min et par source (MeteoAlarm : par pays) |
 | `archive.html` | page des archives (jour, mois, année, climatologie) | à chaque archive |
 | `archive/day-…`, `month-…`, `year-…`, `climato-….json` | données des archives (`.json.gz` avec `compress = true`) | période en cours à chaque archive ; périodes passées une fois, en arrière-plan (`LiveArchiveService`) |
-| `NOAA/NOAA-AAAA-MM.txt`, `NOAA-AAAA.txt` | rapports NOAA ([Rapports NOAA](#rapports-noaa)) | période en cours à chaque archive ; périodes passées une fois |
+| `NOAA/NOAA-AAAA-MM.txt`, `NOAA-AAAA.txt` | rapports NOAA ([Rapports NOAA](#noaa)) | période en cours à chaque archive ; périodes passées une fois |
 | `*.js`, `style.css`, `theme.css`, `img/`, `vendor/` | fichiers copiés | à chaque archive (le FTP n'envoie que les fichiers modifiés) |
 
 Les données d'archives des périodes passées ne sont générées qu'une fois. La page qui les
 affiche (`archive.html`) est générée à chaque archive : elle suit donc toujours la version
 installée, la langue et la configuration. Pour refaire les données (après un changement de
-`climato_method`, par exemple), supprimez le dossier `archive/` de `HTML_ROOT` : le service le
-reproduit en arrière-plan (voir [Archives](#archives-jour-mois-année)).
+`climato_method`, ou pour avoir les valeurs horaires des mois produits avant la version 1.44), supprimez le dossier `archive/` de `HTML_ROOT` : le service le
+reproduit en arrière-plan (voir [Archives](#archives)).
 
 Les extrêmes du jour viennent des résumés journaliers de weewx (ils incluent les pics
 mesurés entre deux archives). Les unités sont converties par weewx lui-même, quel que soit
 le système d'unités de la base (US, METRIC, METRICWX) : °C, km/h, mm, mm/h, hPa, W/m², %,
 µg/m³, h (durées), hPa/h, cm, °C·j, Wh, lx… (groupes d'unités de `GROUP_TARGET` dans
 `livejson.py` ; les autres mesures restent dans l'unité de la base).
+
+<a id="install"></a>
 
 ## 1. Installer l'extension
 
@@ -249,13 +258,15 @@ avec weewx 4, déplacez la section à la main.
 
 **Mise à jour** : la réinstallation remplace `skin.conf` et les fichiers du skin (dont
 `minichart.js`). Placez vos réglages dans `weewx.conf` (voir
-[Conserver ses réglages](#conserver-ses-réglages-lors-des-mises-à-jour-weewxconf)).
+[Conserver ses réglages](#keep-settings)).
 Avant de copier le nouveau `skin.conf`, l'installeur renomme l'ancien en
 `skin.conf.AAAAMMJJHHMM` (date et heure de l'installation) s'il diffère du nouveau : les
 réglages précédents ne sont jamais perdus ; comparez les deux fichiers et reportez les
 réglages utiles (de préférence dans `weewx.conf`). Les anciennes copies ne sont pas
 supprimées, pas même par `weectl extension uninstall`, qui laisse aussi `skin.conf` dans
 `skins/WeewxLive/` : supprimez-les à la main quand elles ne servent plus.
+
+<a id="upload"></a>
 
 ## 2. Envoi vers l'hébergement web
 
@@ -293,6 +304,8 @@ ou
 `FTP`/`RSYNC` envoient tout le contenu de `HTML_ROOT` (celui de `[StdReport]`), donc le
 dossier de WeewxLive avec le reste (skin Seasons, etc.).
 
+<a id="html-root"></a>
+
 ### Dossier de sortie (`HTML_ROOT`)
 
 Les fichiers du skin sont à la racine de `skins/WeewxLive/` : weewx génère donc les pages **à la racine du `HTML_ROOT` du
@@ -328,6 +341,8 @@ fréquence (ex. toutes les 10 min) — à reporter aussi sur `[[FTP]]` pour rest
 
 La page affiche un bandeau si `data/history.json` a plus de 30 minutes (génération ou envoi
 interrompu).
+
+<a id="mqtt"></a>
 
 ## 3. Temps réel : MQTT (facultatif)
 
@@ -396,6 +411,8 @@ de ». Dès qu'il pleut de nouveau, la ligne « Intensité » revient.
 Créez deux comptes sur le broker : `weewx` (écriture sur `weather/#`) et un compte
 **lecture seule** pour la page — ses identifiants sont publics puisque lus par le navigateur.
 
+<a id="mqtt-js"></a>
+
 ### mqtt.js en local (recommandé)
 
 Sans copie locale, la page charge `mqtt.js` depuis unpkg.com. Pour l'héberger avec la page :
@@ -426,6 +443,8 @@ affiche « Archive weewx » et l'âge du dernier enregistrement (« Pas de donn�
 Ce fonctionnement sert aussi de **repli** si l'adresse du broker est vide, si mqtt.js ne peut
 pas être chargé ou si la connexion ne peut pas être créée ; un bandeau l'indique.
 
+<a id="station-time"></a>
+
 ### Heure de la station
 
 Toutes les dates et heures des pages (horloge, heures des extrêmes, graphiques, prévisions,
@@ -442,6 +461,8 @@ indiquez alors `timezone`.
 Les extrêmes et cumuls du jour suivent donc le **jour de la station** : `history.json`
 publie le minuit suivant de la station et la page change de jour à ce moment-là.
 
+<a id="configure"></a>
+
 ## 4. Configurer la page
 
 Dans `skins/WeewxLive/skin.conf` (dossier skins de weewx, ex. `/etc/weewx/skins/` ou
@@ -450,6 +471,7 @@ Dans `skins/WeewxLive/skin.conf` (dossier skins de weewx, ex. `/etc/weewx/skins/
 ```ini
 [LiveJSON]
     hours = 24                   # fenêtre des graphiques du tableau de bord (1 à 72 h)
+    chart_fill = false           # true : aire colorée sous les courbes des graphiques
     station_name = ""            # vide = [Station] location de weewx.conf
     timezone = ""                # fuseau des heures affichées (ex. Europe/Paris ; vide = celui du système)
     page_refresh = 300           # rechargement complet du tableau de bord (s, 0 = jamais, max. 86400)
@@ -463,12 +485,20 @@ Dans `skins/WeewxLive/skin.conf` (dossier skins de weewx, ex. `/etc/weewx/skins/
         password = mot-de-passe-lecture
 ```
 
+`chart_fill` affiche (`true`) ou non (`false`, par défaut) l'aire colorée sous les courbes du
+tableau de bord, des pages de détail, des archives et des prévisions heure par heure. Les
+bandes min. – max. et les plages de valeurs (ensembles, analyse climatique) sont toujours
+affichées. Le changement s'applique à toutes les pages au rapport suivant, archives passées
+comprises, sans les refaire.
+
 `page_refresh` recharge la page entière (prise en compte d'une modification de `skin.conf`) ;
 avec MQTT, cela interrompt brièvement le temps réel : mettez `0` pour ne jamais recharger,
 les données étant de toute façon relues par la page.
 
 Le sous-titre des pages est le modèle de station déclaré par weewx (`[Station]`, ex.
 « Vantage · weewx »).
+
+<a id="logo"></a>
 
 ### Logo
 
@@ -482,6 +512,8 @@ Un logo peut s'afficher à gauche du nom de la station (toutes les pages). Par d
     logo_alt = Logo de la station
     logo_height = 48           # hauteur en pixels (16 à 200)
 ```
+
+<a id="footer"></a>
 
 ### Pied de page (`[[footer]]`)
 
@@ -522,6 +554,8 @@ clause de non-responsabilité, avertissement final, copyright et contact.
   inutile de les refaire. Pour garder vos textes lors des mises à jour, placez-les dans
   `weewx.conf` (`[[WeewxLive]]` → `[[[LiveJSON]]]` → `[[[[footer]]]]`).
 
+<a id="about"></a>
+
 ### Page « À propos » (`[[about]]`)
 
 Un menu **« À propos »**, non affiché par défaut, ouvre une page d'information sur la station
@@ -548,6 +582,8 @@ site, contact), à adapter selon vos besoins.
   `weewx.conf` (`[[WeewxLive]]` → `[[[LiveJSON]]]` → `[[[[about]]]]`, et `[[[CopyGenerator]]]`
   pour `copy_always`).
 - `about.html` est publiée même quand le menu est désactivé (elle n'est simplement pas liée).
+
+<a id="menu"></a>
 
 ### Menu : ajouter un menu ou une entrée (`nav.js`)
 
@@ -599,6 +635,8 @@ données »…).
 
 `?demo` à la fin de l'adresse du tableau de bord ou d'une page de détail : données simulées,
 sans broker.
+
+<a id="frame-order"></a>
 
 ### Ordre des cadres du tableau de bord
 
@@ -690,6 +728,8 @@ du même nom. Une fois copié, il ne suit plus `skin.conf` (un changement ultér
 les nouveaux visiteurs), et son nom reste dans la langue du site au moment de la copie. Les identifiants inconnus sont signalés dans le journal de weewx et
 ignorés.
 
+<a id="language"></a>
+
 ### Langue des pages (`lang`)
 
 Les textes des pages sont dans le dossier `lang/` du skin, un fichier par langue, selon les
@@ -707,7 +747,7 @@ directives de weewx : `fr.conf` (français), `en.conf` (anglais), `de.conf` (all
 - L'installeur ajoute `lang = fr` à cette section (aussi lors d'une mise à jour, si l'option
   manque). Ce réglage l'emporte sur `[StdReport] [[Defaults]] lang` (`en` dans le
   `weewx.conf` créé par weewx 5) et sur `lang = fr` de `skin.conf` (voir
-  [Régler la langue dans skin.conf](#régler-la-langue-dans-skinconf)).
+  [Régler la langue dans skin.conf](#language-skin-conf)).
 - Tout est traduit : menus, titres, panneaux, graphiques et infobulles, tableaux, messages,
   noms des jours et des mois, directions du vent (O / W pour l'ouest), phases de la lune,
   temps prévu, noms des modèles de prévision et messages d'erreur. Les nombres et les dates
@@ -730,6 +770,8 @@ directives de weewx : `fr.conf` (français), `en.conf` (anglais), `de.conf` (all
 - Les archives passent aussitôt à la nouvelle langue (leurs données ne contiennent aucun
   texte). Les fichiers `data/` actualisés moins souvent (météogramme, ensembles : noms des modèles)
   passent à la nouvelle langue à leur prochaine génération (`stale_age`, 30 min à 1 h).
+
+<a id="language-skin-conf"></a>
 
 #### Régler la langue dans `skin.conf`
 
@@ -764,6 +806,8 @@ Le `lang` de `skin.conf` n'est donc utilisé que si les deux autres sont absents
 refaire les étapes 1 et 2. C'est pourquoi le réglage recommandé reste `lang` dans
 `[[WeewxLive]]` de `weewx.conf`, conservé lors des mises à jour.
 
+<a id="units"></a>
+
 ### Unités affichées (`[[units]]`)
 
 Les données restent en unités métriques (°C, km/h, mm, mm/h, hPa, m, cm) ; la conversion se
@@ -794,6 +838,8 @@ et les couleurs des températures restent calculés sur les valeurs métriques.
 Les 6 paramètres standard sont toujours publiés dans ces unités métriques : leur unité par
 défaut se règle uniquement ici, par `[[units]]` (une option `units` sur un paramètre standard
 est ignorée et signalée dans le journal).
+
+<a id="appearance"></a>
 
 ### Apparence : mode clair / sombre et thèmes de couleurs (`[[appearance]]`)
 
@@ -874,6 +920,8 @@ converties par weewx et le libellé affiché suit l'unité :
 - Groupe inconnu, groupe converti dans le navigateur, unité étrangère au groupe : réglage
   ignoré, message dans le journal de weewx (`livejson:`).
 
+<a id="parameters"></a>
+
 ## 5. Paramètres affichés (`[[parameters]]`)
 
 La liste des paramètres du tableau de bord, des pages de détail et du menu « Données » se
@@ -903,11 +951,11 @@ d'affichage**.
 |---|---|---|
 | `min-max` | valeur, min. et max. du jour, courbe 24 h | min., max., moyenne ; moyenne + bande min–max |
 | `max` | valeur, max. du jour, courbe 24 h | max., moyenne, moyenne des maxima ; courbe des maxima |
-| `sum` | cumul du jour, cumul 24 h, barres horaires + cumul | cumul, max. journalier ; barres (heure / jour / mois) + cumul |
+| `sum` | cumul du jour, cumul 24 h, barres + cumul (une barre par enregistrement si l'unité est mm, sinon par heure) | cumul, max. journalier ; barres (24 h et 7 jours : comme sur le tableau de bord ; 30 jours : par heure ; au-delà : par mois) + cumul |
 
 - Les 6 paramètres standard (`outTemp`, `wind`, `windDir`, `rain`, `outHumidity`,
   `barometer`) gardent leur panneau spécialisé tant que leur agrégat n'est pas
-  modifié ; leurs `title` (par défaut : titre de la [langue](#langue-des-pages-lang)), `column`
+  modifié ; leurs `title` (par défaut : titre de la [langue](#language)), `column`
   et `mqtt` sont modifiables. Changer leur agrégat les
   transforme en panneau générique.
 - Supprimer une sous-section (ou `enable = false`) retire le paramètre partout. Sans aucune
@@ -930,6 +978,8 @@ d'affichage**.
   peut contenir « _ » (`pm2_5`) ; plusieurs paramètres peuvent lire la même mesure.
 - Une mesure sans résumé journalier dans la base (type calculé par weewx) est agrégée par
   weewx pour les pages 30 / 365 jours (plus lent).
+
+<a id="admin-mode"></a>
 
 ### Mode admin (paramètres réservés)
 
@@ -960,7 +1010,7 @@ dans `[[admin]]` :
 - Mot de passe contenant une virgule : l'écrire entre guillemets (`password = "a,b"`).
 - Pour ne pas le perdre à la réinstallation, le placer dans `weewx.conf`
   (`[[WeewxLive]]` → `[[[LiveJSON]]]` → `[[[[admin]]]]`, voir
-  [Conserver ses réglages](#conserver-ses-réglages-lors-des-mises-à-jour-weewxconf)).
+  [Conserver ses réglages](#keep-settings)).
 - **Il s'agit d'un masquage à l'affichage, pas d'une protection** : un site statique ne peut
   pas contrôler l'accès aux fichiers. Les mesures des paramètres réservés restent lisibles
   dans les fichiers publiés (`data/*.json`, `config.json`, pages d'archives) et dans les
@@ -968,7 +1018,9 @@ dans `[[admin]]` :
   choisissez-en un long, différent de vos autres mots de passe. Pour une vraie protection,
   utilisez celle de l'hébergeur (`.htaccess`, accès protégé par mot de passe).
 - Les pages d'archives des périodes passées, générées une seule fois, gardent les réglages
-  `admin` du moment de leur génération (voir [Archives](#archives-pages-jour-mois-année)).
+  `admin` du moment de leur génération (voir [Archives](#archives)).
+
+<a id="grouped-panels"></a>
 
 ### Panneaux groupés (plusieurs mesures dans un panneau)
 
@@ -1002,6 +1054,8 @@ moyennes — ou maxima pour `aggregate = max` — journalières au-delà).
   doublon est signalé dans le journal de weewx et ignoré.
 - Couleurs par défaut, dans l'ordre : bleu, orange, vert, jaune, violet.
 - `aggregate = sum` n'est pas proposé pour un groupe.
+
+<a id="keep-settings"></a>
 
 ### Conserver ses réglages lors des mises à jour (`weewx.conf`)
 
@@ -1045,13 +1099,13 @@ Ne copier que les options modifiées, pas la section entière.
                         title = PM2.5
 ```
 
-- La fusion ajoute ou remplace, mais ne supprime pas : masquer un paramètre de `skin.conf`
-  avec `enable = false`.
 - Les paramètres ajoutés dans `weewx.conf` se placent après ceux de `skin.conf` ;
   `order = …` fixe l'ordre d'affichage (paramètres listés d'abord, dans cet ordre, puis
   les autres ; un identifiant inconnu est signalé dans le journal et ignoré).
 - Redémarrer weewx après modification de `weewx.conf`.
-- `weectl extension uninstall` supprime la section `[[WeewxLive]]` de `weewx.conf`.
+
+
+<a id="dashboard-extras"></a>
 
 ## 6. Soleil et Lune, prévisions, radar et satellite (tableau de bord)
 
@@ -1084,7 +1138,7 @@ la température et de la pression actuelles (réfraction). Ils sont publiés dan
 de la veille, phase de la lune, hauteurs et azimuts toutes les 10 minutes, courses du soleil
 aux solstices et à l'équinoxe (calculées une fois par an) et passage de la lune ; la page en
 déduit la position actuelle. Les journées et les heures sont celles de la station
-(voir [Heure de la station](#heure-de-la-station)).
+(voir [Heure de la station](#station-time)).
 
 PyEphem est installé avec weewx 5 (dépendance du paquet et de l'installation pip). Sans lui,
 l'almanach de weewx ne fournit que le lever et le coucher du soleil et la phase de la lune :
@@ -1095,6 +1149,8 @@ Pour masquer le panneau :
     [[astro]]
         enable = false
 ```
+
+<a id="forecasts"></a>
 
 ### Prévisions, radar et satellite
 
@@ -1116,9 +1172,8 @@ UV (valeurs alors absentes).
 **Noms des modèles** (listes déroulantes des prévisions et du météogramme, page Ensembles) :
 tout identifiant de modèle Open-Meteo peut être utilisé dans `models` (ex. `ncep_hrrr_conus`,
 `kma_seamless`, `knmi_seamless`). Le nom affiché est, dans l'ordre : celui donné dans
-`[[model_names]]`, celui du fichier de langue (`[Texts] [[Models]]`), un nom intégré pour les
-modèles proposés par défaut, sinon le nom de la documentation d'Open-Meteo (tous les modèles
-de prévision et d'ensemble, ex. `ncep_hrrr_conus` : « NCEP HRRR U.S. Conus »), sinon
+`[[model_names]]`, celui du fichier de langue (`[Texts] [[Models]]`), celui de la
+[liste ci-dessous](#models) (ex. `ncep_hrrr_conus` : « NCEP HRRR U.S. Conus »), sinon
 l'identifiant lui-même.
 
 ```ini
@@ -1127,6 +1182,148 @@ l'identifiant lui-même.
         ncep_hrrr_conus = HRRR Conus     # identifiant = nom affiché
         icon_seamless = ICON (DWD)
 ```
+
+<a id="models"></a>
+
+**Modèles disponibles** pour les prévisions du tableau de bord (`[[forecast]]`), la
+[vérification des prévisions](#verification) et le [météogramme](#meteogram). C'est la liste
+unique des noms connus de l'extension (`OPEN_METEO_MODELS`, livejson.py) ; un autre
+modèle accepté par Open-Meteo fonctionne aussi, affiché sous son identifiant ou sous le nom donné dans
+`[[model_names]]`.
+
+- **Échéance** : durée approximative des prévisions, constatée en décembre 2026 dans la
+  région de chaque modèle ; elle varie selon l'heure du calcul.
+- **Altitude** : « oui » si le modèle fournit la température et l'altitude des niveaux de
+  pression. Sans elles (« — »), les coupes en altitude du météogramme restent vides :
+  voir les [modèles utilisables pour le météogramme](#meteogram-models).
+- « aucune donnée » : identifiant accepté par Open-Meteo, mais sans valeurs en décembre 2026.
+  « pluie seule » et « altitude seule » : pas de température au sol. Modèles à ne pas choisir
+  pour le tableau de bord.
+- Un modèle **régional** est « indisponible » hors de sa zone (AROME : France et environs ; ICON-D2 :
+  Europe centrale ; HRRR : États-Unis…). Les modèles `…seamless` enchaînent les modèles du même
+  service, du plus fin au plus étendu. Plusieurs identifiants peuvent désigner le même modèle
+  (`icon_d2` et `dwd_icon_d2`).
+- Les modèles d'ensemble ont leurs propres identifiants : voir [Ensembles](#ensembles).
+
+<details>
+<summary><b>Liste complète (102 identifiants)</b>(décembre 2026)</summary>
+
+| Identifiant (`models`) | Nom affiché | Échéance | Altitude |
+|---|---|---|---|
+| **Open-Meteo** | | | |
+| `best_match` | Meilleur modèle (Open-Meteo best match) | 16 j | oui |
+| **CEPMMT / ECMWF (Europe)** | | | |
+| `ecmwf_ifs` | ECMWF IFS HRES 9km | 15 j | — |
+| `ecmwf_ifs025` | ECMWF IFS | 15 j | oui |
+| `ecmwf_aifs025_single` | ECMWF AIFS 0.25° Single | 15,5 j | oui |
+| `ecmwf_ifs04` | ECMWF IFS 0.4° | aucune donnée | — |
+| `ecmwf_aifs025` | ECMWF AIFS 0.25° | aucune donnée | — |
+| **Météo-France** | | | |
+| `meteofrance_seamless` | Météo-France (AROME, puis ARPEGE) | 5 j | oui |
+| `meteofrance_arpege_world` | Météo-France ARPEGE World | 4,5 j | oui |
+| `meteofrance_arpege_europe` | Météo-France ARPEGE | 5 j | oui |
+| `meteofrance_arome_france` | Météo-France AROME | 2,5 j | oui |
+| `meteofrance_arome_france_hd` | Météo-France AROME France HD | 2,5 j | — |
+| `meteofrance_arpege_seamless` | Météo-France ARPEGE Seamless | 5 j | oui |
+| `meteofrance_arome_seamless` | Météo-France AROME Seamless | 2,5 j | oui |
+| `meteofrance_arome_france0025` | Météo-France AROME France 0.025° | 2,5 j | oui |
+| `meteofrance_arpege_world025` | Météo-France ARPEGE World 0.25° | 4,5 j | oui |
+| `meteofrance_arome_france_15min` | Météo-France AROME France (15 min) | aucune donnée | — |
+| `meteofrance_arome_france_hd_15min` | Météo-France AROME France HD (15 min) | 1 j | — |
+| `arpege_seamless` | Météo-France ARPEGE Seamless | 5 j | oui |
+| `arpege_world` | Météo-France ARPEGE World | 4,5 j | oui |
+| `arpege_europe` | Météo-France ARPEGE Europe | 5 j | oui |
+| `arome_seamless` | Météo-France AROME Seamless | 2,5 j | oui |
+| `arome_france` | Météo-France AROME France | 2,5 j | oui |
+| `arome_france_hd` | Météo-France AROME France HD | 2,5 j | — |
+| **DWD (Allemagne)** | | | |
+| `icon_seamless` | DWD ICON (ICON-D2, puis ICON-EU, puis global) | 7,5 j | oui |
+| `dwd_icon_seamless` | DWD ICON Seamless | 7,5 j | oui |
+| `icon_global` | DWD ICON global | 7,5 j | oui |
+| `dwd_icon_global` | DWD ICON Global | 7,5 j | oui |
+| `dwd_icon_global_native` | DWD ICON Global Native | 7,5 j | oui |
+| `dwd_aicon_global_native` | DWD AICON Global Native | 8 j | — |
+| `dwd_icon_eu` | DWD ICON EU | 5,5 j | oui |
+| `dwd_icon_eu_native` | DWD ICON EU Native | 5,5 j | oui |
+| `dwd_icon_d2` | DWD ICON D2 | 2,5 j | oui |
+| `dwd_icon_d2_native` | DWD ICON D2 Native | 2,5 j | oui |
+| `dwd_icon_d2_ruc_native` | DWD ICON D2 RUC Native | 2 j | oui |
+| `icon_eu` | DWD ICON-EU | 5,5 j | oui |
+| `icon_d2` | DWD ICON-D2 | 2,5 j | oui |
+| `dwd_icon` | DWD ICON | 7,5 j | oui |
+| `dwd_icon_d2_15min` | DWD ICON D2 (15 min) | pluie seule | — |
+| `dwd_icon_d2_ruc_native_15min` | DWD ICON D2 RUC Native (15 min) | pluie seule | — |
+| `dwd_icon_d2_native_15min` | DWD ICON D2 Native (15 min) | pluie seule | — |
+| **Met Office (Royaume-Uni)** | | | |
+| `ukmo_seamless` | Met Office UKMO (UK 2 km, puis global 10 km) | 7 j | oui |
+| `ukmo_global_deterministic_10km` | UK Met Office Global 10km | 7 j | oui |
+| `ukmo_uk_deterministic_2km` | UK Met Office UK 2km | 2,5 j | oui |
+| **MétéoSuisse** | | | |
+| `meteoswiss_icon_seamless` | MeteoSwiss ICON Seamless | 5,5 j | — |
+| `meteoswiss_icon_ch1` | MeteoSuisse ICON-CH1 | 2 j | — |
+| `meteoswiss_icon_ch2` | MeteoSuisse ICON-CH2 | 5,5 j | — |
+| **Autres services européens** | | | |
+| `italia_meteo_arpae_icon_2i` | ItaliaMeteo ARPAE ICON 2I | 3,5 j | oui |
+| `metno_seamless` | MET Norway Nordic Seamless (with ECMWF) | 15 j | oui |
+| `metno_nordic` | MET Norway Nordic | 3 j | — |
+| `knmi_seamless` | KNMI Seamless (with ECMWF) | 15 j | oui |
+| `knmi_harmonie_arome_europe` | KNMI Harmonie AROME Europe | 3 j | oui |
+| `knmi_harmonie_arome_netherlands` | KNMI Harmonie AROME Netherlands | 3 j | — |
+| `dmi_seamless` | DMI Seamless (with ECMWF) | 15 j | oui |
+| `dmi_harmonie_arome_europe` | DMI Harmonie AROME Europe | 3 j | — |
+| `geosphere_seamless` | GeoSphere Seamless (with ECMWF) | 15 j | oui |
+| `geosphere_arome_austria` | GeoSphere AROME Austria | aucune donnée | — |
+| `chmi_aladin_seamless` | CHMI Aladin Seamless | 15 j | oui |
+| `chmi_aladin_central_europe_2km` | CHMI Aladin Central Europe 2km | 3,5 j | oui |
+| `chmi_aladin_cz_1km` | CHMI Aladin CZ 1km | 3,5 j | — |
+| **NOAA / NCEP (États-Unis)** | | | |
+| `gfs_seamless` | NOAA GFS | 16 j | oui |
+| `ncep_gfs_seamless` | NCEP GFS Seamless | 16 j | oui |
+| `ncep_gfs_global` | NCEP GFS Global 0.11°/0.25° | 16 j | oui |
+| `ncep_hrrr_conus` | NCEP HRRR U.S. Conus | 2,5 j | oui |
+| `ncep_nbm_conus` | NCEP NBM U.S. Conus | 11,5 j | — |
+| `ncep_nam_conus` | NCEP NAM U.S. Conus | aucune donnée | — |
+| `ncep_aigfs025` | NCEP AIGFS 0.25° | 16 j | oui |
+| `ncep_hgefs025_ensemble_mean` | NCEP HGEFS 0.25° Ensemble Mean | 10,5 j | oui |
+| `gfs_global` | NCEP GFS Global 0.11°/0.25° | 16 j | oui |
+| `gfs025` | NCEP GFS 0.25° | altitude seule | oui |
+| `gfs013` | NCEP GFS 0.13° | 16 j | — |
+| `gfs05` | NCEP GFS 0.5° | aucune donnée | — |
+| `gfs_hrrr` | NCEP HRRR U.S. Conus | 2,5 j | oui |
+| `gfs_graphcast025` | NCEP GFS GraphCast 0.25° | aucune donnée | — |
+| `ncep_seamless` | NCEP Seamless | 16 j | oui |
+| `ncep_gfs025` | NCEP GFS 0.25° | altitude seule | oui |
+| `ncep_gfs013` | NCEP GFS 0.13° | 16 j | — |
+| `ncep_gfs_graphcast025` | NCEP GFS GraphCast 0.25° | aucune donnée | — |
+| `ncep_hrrr_conus_15min` | NCEP HRRR U.S. Conus (15 min) | 1,5 j | — |
+| `ncep_rrfs_seamless` | NCEP RRFS Seamless | 4 j | oui |
+| `ncep_rrfs_conus` | NCEP RRFS U.S. Conus | 4 j | oui |
+| `ncep_rrfs_north_america` | NCEP RRFS North America | 4 j | oui |
+| `ncep_rrfs_conus_15min` | NCEP RRFS U.S. Conus (15 min) | 1,5 j | — |
+| `ncep_aigefs025_ensemble_mean` | NCEP AIGEFS 0.25° Ensemble Mean | 16 j | oui |
+| **ECCC (Canada)** | | | |
+| `gem_seamless` | ECCC GEM | 10 j | oui |
+| `cmc_gem_seamless` | GEM Seamless | 10 j | oui |
+| `cmc_gem_gdps` | GEM Global | 10 j | oui |
+| `cmc_gem_rdps` | GEM Regional | 4 j | oui |
+| `cmc_gem_hrdps` | GEM HRDPS Continental | 2,5 j | oui |
+| `cmc_gem_hrdps_west` | GEM HRDPS West | 2 j | — |
+| `gem_global` | GEM Global | 10 j | oui |
+| `gem_regional` | GEM Regional | 4 j | oui |
+| `gem_hrdps_continental` | GEM HRDPS Continental | 2,5 j | oui |
+| `gem_hrdps_west` | GEM HRDPS West | 2 j | — |
+| **Asie et Australie** | | | |
+| `cma_grapes_global` | CMA GRAPES Global | 5,5 j | oui |
+| `bom_access_global` | BOM ACCESS Global | aucune donnée | — |
+| `jma_seamless` | JMA Seamless | 11 j | oui |
+| `jma_msm` | JMA MSM | 3,5 j | oui |
+| `jma_gsm` | JMA GSM | 11 j | oui |
+| `kma_seamless` | KMA Seamless | aucune donnée | — |
+| `kma_ldps` | KMA LDPS | aucune donnée | — |
+| `kma_gdps` | KMA GDPS | aucune donnée | — |
+| `jma_msm_upper_level` | JMA MSM (upper levels) | altitude seule | oui |
+
+</details>
 
 **Aujourd'hui** : le panneau du jour courant donne les conditions de l'heure actuelle à la
 fin du jour (« dès 14 h » sous son nom), d'après les valeurs horaires : températures max. et
@@ -1244,6 +1441,8 @@ Depuis l'été 2026, CARTO exige une clé d'API pour ses fonds de carte (sans cl
 Les noms des couches EUMETView peuvent évoluer : liste à jour dans le
 [GetCapabilities](https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetCapabilities).
 
+<a id="webcam"></a>
+
 ### Webcam (`[[webcam]]`)
 
 Le menu **« Webcam »** ouvre la page `webcam.html` : images (jpg, png, gif, webp) et vidéos
@@ -1269,7 +1468,7 @@ Le menu **« Webcam »** ouvre la page `webcam.html` : images (jpg, png, gif, we
 
 - `url` : adresse `https://…`, chemin absolu (`/webcam/lac.jpg`) ou relatif au site.
 - `type = image | video` : facultatif, déduit de l'extension (`.mp4`, `.webm`, `.mov`… : vidéo).
-- `admin = true` : élément affiché seulement en [mode admin](#mode-admin-paramètres-réservés)
+- `admin = true` : élément affiché seulement en [mode admin](#admin-mode)
   (badge « admin »). Le menu « Webcam » n'apparaît que si le visiteur peut voir au moins un
   élément ; sans sous-section, pas de menu.
 - Images rechargées toutes les `refresh` secondes (option de l'élément ou de `[[webcam]]`),
@@ -1280,6 +1479,8 @@ Le menu **« Webcam »** ouvre la page `webcam.html` : images (jpg, png, gif, we
   pour être lu par tous les navigateurs.
 - Simple masquage pour les éléments admin : leurs adresses restent lisibles dans
   `config.json`.
+
+<a id="lightning"></a>
 
 ### Éclairs (`[[lightning]]`)
 
@@ -1294,6 +1495,8 @@ Le menu **« Éclairs »** ouvre dans un nouvel onglet la carte des éclairs en 
         enable = true     # false : pas de menu « Éclairs »
         zoom = 7          # niveau de zoom de la carte (2 à 12)
 ```
+
+<a id="warnings"></a>
 
 ### Vigilance météo (MeteoAlarm, NWS, ECCC)
 
@@ -1408,6 +1611,8 @@ sources différentes peuvent être mélangés.
   « Wind Chill Advisory » : grand froid). Deux types n'existent que pour ces sources :
   tornade et cyclone tropical (ouragan, tempête tropicale).
 
+<a id="over-the-years"></a>
+
 ## 7. Ce jour et ce mois au fil des ans
 
 En bas du tableau de bord, deux panneaux pour la date du jour et le mois en cours : records
@@ -1418,6 +1623,8 @@ pour une moyenne en cours), et des graphiques par année (barres Hi-Low colorée
 moyenne, précipitations). Données : `data/climate.json` (résumés journaliers) ; les valeurs
 du jour sont complétées par les mesures en cours.
 
+<a id="detail-pages"></a>
+
 ## 8. Pages de détail
 
 `detail.html?p=<paramètre>` (ou l'identifiant d'un groupe). La page présente les périodes
@@ -1426,10 +1633,10 @@ l'une sous l'autre (statistiques puis graphique) ; ancres : `#p24h`, `#p7d`, `#p
 
 | Période | Fenêtre | Graphique |
 |---|---|---|
-| 24 h | 24 h glissantes | relevés d'archive |
+| 24 h | 24 h glissantes | relevés d'archive (pluie : une barre par enregistrement weewx) |
 | 7 jours | 7 jours civils, aujourd'hui inclus | relevés d'archive (chaque enregistrement weewx), avec **zoom sur le temps** |
-| 30 jours | 30 jours civils | moyennes + min–max journaliers (température : barres Hi-Low) |
-| 365 jours | 365 jours civils | idem |
+| 30 jours | 30 jours civils | valeurs horaires : moyenne + min–max, rafale max., direction dominante, cumul de pluie de chaque heure |
+| 365 jours | 365 jours civils | moyennes + min–max journaliers (température : barres Hi-Low) ; pluie : cumuls mensuels |
 | 730 jours | 730 jours civils (2 ans) | idem (pluie : cumuls mensuels) |
 
 | Paramètre | Statistiques |
@@ -1446,11 +1653,12 @@ la souris sur un graphique pour zoomer sur cette période ; les boutons en haut 
 graphique zooment en avant (+) et en arrière (−), passent à la période précédente ou suivante
 (◀ ▶) et reviennent à toute la semaine (⟲, ou double-clic). Les boutons s'utilisent aussi au
 doigt et au clavier. L'échelle verticale et les graduations de temps s'adaptent à la période
-affichée (jusqu'à 30 minutes). La pluie reste en barres horaires, avec la courbe de cumul
-calculée à partir de chaque relevé. Le fichier `data/p7d.json` est plus volumineux qu'avant
+affichée (jusqu'à 30 minutes). La pluie est affichée avec une barre par enregistrement
+weewx, et la courbe de cumul est calculée à partir de chacun d'eux. Le fichier `data/p7d.json` est plus volumineux qu'avant
 (environ 2 000 relevés par mesure avec une archive toutes les 5 minutes).
 
-Les extrêmes et moyennes viennent des résumés journaliers de weewx ; les séries journalières
+Les extrêmes et moyennes viennent des résumés journaliers de weewx ; les séries journalières,
+et les séries horaires des graphiques 30 jours (calculées à partir des enregistrements d'archive),
 sont lues en une requête par mesure, rapide même sur un Raspberry Pi. Fréquences de
 régénération : `stale_age` dans `skin.conf` ; seuils (gel, chaleur, pluie) en tête de
 `bin/user/livejson.py`.
@@ -1462,6 +1670,8 @@ période (statistiques puis graphique), avec des liens rapides vers chaque secti
 page. Le titre de chaque section mène à la page de détail du paramètre. Les données viennent
 des mêmes fichiers `data/p24h.json`… (un seul fichier lu par page).
 
+<a id="archives"></a>
+
 ### Archives (jour, mois, année)
 
 Une seule page, `archive.html`, affiche les archives d'après des fichiers de données générés
@@ -1472,8 +1682,8 @@ en cours, ou mois / année si les archives « jour » sont désactivées) :
 | Adresse | Données (gabarit) | Contenu |
 |---|---|---|
 | `archive.html?day=AAAA-MM-JJ` | `archive/day-AAAA-MM-JJ.json` (`archive/day-%Y-%m-%d.json.tmpl`) | tous les panneaux du tableau de bord pour ce jour : min. et max. avec l'heure, cumuls, graphique de 0 h à 24 h, rose des vents ; grandes valeurs : moyennes du jour (température, vent, humidité, pression, paramètres ajoutés comme le rayonnement), vent dominant du jour (direction la plus fréquente, hors calme), cumuls du jour ; ni écarts sur 1 h / 24 h, ni rafale ou intensité de pluie instantanées, ni tendance de pression |
-| `archive.html?month=AAAA-MM` | `archive/month-AAAA-MM.json` (`archive/month-%Y-%m.json.tmpl`) | une section par paramètre (statistiques puis graphique jour par jour), comme les pages de période |
-| `archive.html?year=AAAA` | `archive/year-AAAA.json` (`archive/year-%Y.json.tmpl`) | idem, sur l'année |
+| `archive.html?month=AAAA-MM` | `archive/month-AAAA-MM.json` (`archive/month-%Y-%m.json.tmpl`) | une section par paramètre (statistiques puis graphique des valeurs horaires), comme la page « 30 derniers jours » ; mois produits avant la version 1.44 : valeurs journalières, tant que leur fichier n'est pas supprimé (voir plus bas) |
+| `archive.html?year=AAAA` | `archive/year-AAAA.json` (`archive/year-%Y.json.tmpl`) | idem, sur l'année, en valeurs journalières (pluie : cumuls mensuels) |
 
 `archive.html` sans paramètre ouvre le jour (ou le mois) en cours. Dans les archives, les titres des panneaux et des sections ne sont pas des liens vers les pages de
 détail (`detail.html`), qui montrent la période en cours et non la date archivée ; le menu
@@ -1504,11 +1714,29 @@ peu (journal : `livejson: N archive file(s) to produce in the background`, puis 
 toutes les 10 minutes). Sans le service (ligne retirée de `weewx.conf`), le rapport produit
 lui-même tous les fichiers manquants, comme avant.
 
+Les **gabarits personnalisés** ajoutés aux sections `[[SummaryByDay]]`, `[[SummaryByMonth]]` ou
+`[[SummaryByYear]]` de `[CheetahGenerator]` sont eux aussi produits pour les périodes passées,
+évalués comme dans le rapport : même liste de recherche (`$day`, `$month`, extensions du skin),
+même locale (option `lang`, sinon celle du système), `#include` relatifs depuis le dossier du
+skin. `days` limite aussi les gabarits personnalisés par jour ; `compress` ne s'applique
+qu'aux données des archives. Exemple :
+
+```ini
+[CheetahGenerator]
+    [[SummaryByDay]]
+        [[[mon_resume]]]
+            template = perso/resume-%Y-%m-%d.txt.tmpl
+```
+
 ```ini
     [[archives]]
         compress = true   # données compressées (archive/*.json.gz, défaut) ; false : .json en clair
         fill_pause = 1    # secondes entre deux fichiers produits par le service (0 à 60)
 ```
+
+**Valeurs horaires des mois passés** (version 1.44) : les fichiers « mois » déjà produits gardent
+leurs valeurs journalières et s'affichent toujours. Pour les refaire, supprimez les fichiers
+`archive/month-*` de `HTML_ROOT` : le service les reproduit en arrière-plan.
 
 **Compression** (`compress = true` par défaut) : chaque fichier de données est écrit compressé
 (`archive/….json.gz`, environ 4 fois plus petit) au lieu du fichier `.json` : le générateur ne
@@ -1547,7 +1775,7 @@ RewriteRule ^archive/(day|month|year|climato)-([0-9-]+)\.html$ archive.html?$1=$
 « Année », et l'icône des jours du tableau climatologique mensuel n'apparaît pas. Pour les
 désactiver, mettre `day = false` dans `[[archives]]`, de préférence dans `weewx.conf`
 (`[[WeewxLive]]` → `[[[LiveJSON]]]` → `[[[[archives]]]]`, voir
-[Conserver ses réglages](#conserver-ses-réglages-lors-des-mises-à-jour-weewxconf)), sinon
+[Conserver ses réglages](#keep-settings)), sinon
 la prochaine mise à jour les activera de nouveau. Les pages « jour » déjà générées restent
 dans `HTML_ROOT` et sur le serveur.
 
@@ -1661,6 +1889,8 @@ climatologique de l'année ». Les seuils sont dans `livejson.py` (`CLIMATO_ICE_
 `CLIMATO_HEAT_C`, `CLIMATO_HEAVY_MM`, `FROST_C`, `RAIN_DAY_MM`) et s'appliquent en °C et
 en mm quelles que soient les unités affichées.
 
+<a id="noaa"></a>
+
 ### Rapports NOAA
 
 Rapports texte au format des résumés climatologiques de la NOAA, **pour tous les mois et
@@ -1696,7 +1926,7 @@ téléchargement. `noaa.html#2026-11` ou `noaa.html#2026` ouvre un rapport donn�
 **Analyse climatique désactivée par défaut**. Pour l'activer, mettre `enable = true` dans `[[reanalysis]]`, 
 de préférence dans `weewx.conf`
 (`[[WeewxLive]]` → `[[[LiveJSON]]]` → `[[[[reanalysis]]]]`, voir
-[Conserver ses réglages](#conserver-ses-réglages-lors-des-mises-à-jour-weewxconf)) sinon la prochaine mise à jour les désactive de nouveau.
+[Conserver ses réglages](#keep-settings)) sinon la prochaine mise à jour les désactive de nouveau.
 
 Menu **« Climatologie » → « Analyse climatique »** (dernière entrée) : le climat de l'année en
 cours au point de la station, comparé aux normales et à toutes les années depuis 1940, à
@@ -1760,6 +1990,8 @@ appels pour l'historique (une fois) et environ 30 par rafraîchissement. Téléc
 la raison est écrite dans le journal de weewx. Changer `model`, `start_year` ou les
 coordonnées crée un nouveau fichier de cache.
 
+<a id="extremes"></a>
+
 ## 9. Page « Extrêmes » (records de la station)
 
 **Historique → Extrêmes** (`extremes.html`) : calculs faits par weewx sur **toute la base**
@@ -1784,6 +2016,8 @@ coordonnées crée un nouveau fichier de cache.
         rain_day_threshold = 0.2    # mm (valeur incluse) : jour d'une période de pluie
         min_day_coverage = 0.75     # fraction du jour mesurée (0 à 1 ; « 75 » = 75 %)
 ```
+
+<a id="ensembles"></a>
 
 ## 10. Prévisions d'ensemble (`ensembles.html`)
 ![Ensembles](../images/Ensembles.jpg)
@@ -1863,6 +2097,52 @@ Usage gratuit de l'API d'Open-Meteo réservé aux usages non commerciaux (une re
 modèle et par période de cache). Pour les modèles au pas de 6 h, les min. / max. journaliers
 sont calculés sur 4 valeurs et sont donc moins précis.
 
+<a id="verification"></a>
+
+### Vérification des prévisions (`verification.html`)
+
+En bas du menu **« Prévisions »**. La page compare aux mesures de la station les prévisions
+faites **la veille (J-1)** et **trois jours avant (J-3)** par les modèles de
+`[[forecast]] models` :
+
+| Tableaux | Colonnes |
+|---|---|
+| Température min., température max., pluie (J-1 et J-3) | erreur moyenne (écart sans le signe), biais (prévu moins mesuré), nombre de jours ; modèles classés par erreur croissante |
+| Annonce de la pluie (J-1 et J-3) | % des jours de pluie mesurée qui étaient annoncés, % des annonces de pluie restées sans pluie (fausses alarmes), nombre de jours ; modèles classés selon le total « % de pluie non annoncée + % de fausses alarmes », croissant |
+
+Le chiffre devant chaque modèle est son rang dans le tableau : même rang en cas d'égalité, aucun
+rang tant que le modèle n'a pas de résultat.
+
+Pour la pluie, seuls comptent les jours où la valeur prévue **ou** mesurée dépasse
+`rain_threshold` (0,2 mm).
+
+```ini
+    [[verification]]
+        enable = true             # false : ni archivage des prévisions, ni page
+        admin = false             # true : page visible seulement en mode admin
+        days = 90                 # scores sur les … derniers jours (7 à 390)
+        time = 23:30              # archivage et calcul, une fois par jour, avant minuit
+        rain_threshold = 0.2      # mm
+        # cache_dir = /chemin     # dossier de l'historique (par défaut : celui de la base)
+```
+
+- **Chaque soir à `time`**, le premier rapport archive les prévisions du jour pour J+1 et J+3,
+  puis recalcule les tableaux. Un modèle en échec à ce moment est réessayé jusqu'à minuit. Si
+  weewx est arrêté de `time` à minuit, ces prévisions manquent : elles ne se retrouvent pas.
+- **Les tableaux se remplissent peu à peu** : premier résultat J-1 le lendemain du premier
+  archivage, J-3 trois jours après, 90 jours au bout de trois mois. Le haut de la page
+  indique la période réellement comparée (premier et dernier jour, nombre de jours).
+- **Historique** : `weewx-live-verification.json`, dans le dossier de la base SQLite (400 jours
+  au plus). À sauvegarder avec la base ; l'effacer remet les tableaux à zéro.
+- Les journées mesurées à moins de 80 % sont ignorées. La journée en cours est comprise dans
+  le calcul du soir avec ses valeurs de `time`, corrigées au calcul du lendemain.
+- J-3 demande `[[forecast]] days = 4` au moins (7 par défaut), et un modèle qui va jusque-là.
+- `[[forecast]] enable = false` désactive aussi la vérification.
+- `admin = true` : page et entrée de menu affichées seulement en [mode admin](#admin-mode). Les
+  données restent lisibles dans `data/verification.json` : seul l'affichage est masqué.
+
+<a id="meteogram"></a>
+
 ## 11. Météogramme (`meteogram.html`)
 
 Menu **« Prévisions » → « Météogramme »** : prévision horaire d'un modèle de l'API de
@@ -1901,18 +2181,116 @@ pointée. Sur petit écran, le météogramme défile horizontalement.
         # latitude / longitude : par défaut celles de [[forecast]] ou de [Station]
 ```
 
-Modèles possibles (identifiants Open-Meteo) : `icon_seamless` (DWD ICON-D2, puis ICON-EU,
-puis global), `meteofrance_seamless` (AROME, puis ARPEGE ; 4 jours), `ecmwf_ifs025`,
-`gfs_seamless`, `ukmo_seamless` (Met Office UK 2 km, puis global), `best_match`,
-`gem_seamless`, `meteoswiss_icon_ch2`… Si `days` dépasse l'échéance d'un modèle, la limite
-indiquée par Open-Meteo est retenue pour ce modèle. Tous les modèles ne fournissent pas
-toutes les variables en altitude (nébulosité par niveau, par exemple) : les valeurs absentes
-laissent la zone vide.
+Si `days` dépasse l'échéance d'un modèle, la limite indiquée par Open-Meteo est retenue pour
+ce modèle.
+
+<a id="meteogram-models"></a>
+
+**Modèles utilisables pour le météogramme** : ceux qui fournissent à la fois les valeurs au
+sol et, par niveau de pression, l'altitude, la température, la nébulosité et le vent. Les
+autres modèles de la [liste générale](#models) donnent des coupes en altitude vides
+(ou, pour trois d'entre eux, n'ont pas de valeurs au sol).
+
+- **Choix courants** : `icon_seamless`, `meteofrance_seamless`, `ecmwf_ifs025`,
+  `gfs_seamless`, `ukmo_seamless` (les cinq par défaut), `best_match`, `gem_seamless`.
+- **Niveaux** : nombre de niveaux de pression fournis, sur les 14 demandés (1000 à 200 hPa).
+  Moins il y en a, moins les coupes sont détaillées. Le dernier niveau est 200 hPa (12 km
+  environ), sauf `italia_meteo_arpae_icon_2i` (250 hPa) et `knmi_harmonie_arome_europe`
+  (300 hPa, 9 km environ) : la zone au-dessus reste vide. JMA : nébulosité absente sur deux
+  de ces niveaux.
+- **Valeurs absentes** : la courbe correspondante n'est pas tracée (« isotherme 0 °C » : ligne
+  en tirets du panneau des nuages), le reste du météogramme s'affiche.
+- Un modèle régional n'est disponible que dans sa zone. Relevé fait en décembre 2026 : Open-Meteo
+  peut ajouter ou retirer des données.
+
+<details>
+<summary><b>Liste des modèles utilisables (65 identifiants)</b></summary>
+
+| Identifiant (`models`) | Nom affiché | Échéance | Niveaux | Valeurs absentes |
+|---|---|---|---|---|
+| **Open-Meteo** | | | | |
+| `best_match` | Meilleur modèle (Open-Meteo best match) | 16 j | 14 | — |
+| **CEPMMT / ECMWF (Europe)** | | | | |
+| `ecmwf_ifs025` | ECMWF IFS | 15 j | 10 | isotherme 0 °C |
+| `ecmwf_aifs025_single` | ECMWF AIFS 0.25° Single | 15,5 j | 10 | rafales, isotherme 0 °C |
+| **Météo-France** | | | | |
+| `meteofrance_seamless` | Météo-France (AROME, puis ARPEGE) | 5 j | 13 | isotherme 0 °C |
+| `meteofrance_arpege_world` | Météo-France ARPEGE World | 4,5 j | 13 | isotherme 0 °C |
+| `meteofrance_arpege_europe` | Météo-France ARPEGE | 5 j | 13 | isotherme 0 °C |
+| `meteofrance_arome_france` | Météo-France AROME | 2,5 j | 13 | isotherme 0 °C |
+| `meteofrance_arpege_seamless` | Météo-France ARPEGE Seamless | 5 j | 13 | isotherme 0 °C |
+| `meteofrance_arome_seamless` | Météo-France AROME Seamless | 2,5 j | 13 | isotherme 0 °C |
+| `meteofrance_arome_france0025` | Météo-France AROME France 0.025° | 2,5 j | 13 | isotherme 0 °C |
+| `meteofrance_arpege_world025` | Météo-France ARPEGE World 0.25° | 4,5 j | 13 | isotherme 0 °C |
+| `arpege_seamless` | Météo-France ARPEGE Seamless | 5 j | 13 | isotherme 0 °C |
+| `arpege_world` | Météo-France ARPEGE World | 4,5 j | 13 | isotherme 0 °C |
+| `arpege_europe` | Météo-France ARPEGE Europe | 5 j | 13 | isotherme 0 °C |
+| `arome_seamless` | Météo-France AROME Seamless | 2,5 j | 13 | isotherme 0 °C |
+| `arome_france` | Météo-France AROME France | 2,5 j | 13 | isotherme 0 °C |
+| **DWD (Allemagne)** | | | | |
+| `icon_seamless` | DWD ICON (ICON-D2, puis ICON-EU, puis global) | 7,5 j | 14 | — |
+| `dwd_icon_seamless` | DWD ICON Seamless | 7,5 j | 14 | — |
+| `icon_global` | DWD ICON global | 7,5 j | 14 | — |
+| `dwd_icon_global` | DWD ICON Global | 7,5 j | 14 | — |
+| `dwd_icon_global_native` | DWD ICON Global Native | 7,5 j | 14 | — |
+| `dwd_icon_eu` | DWD ICON EU | 5,5 j | 14 | — |
+| `dwd_icon_eu_native` | DWD ICON EU Native | 5,5 j | 14 | — |
+| `dwd_icon_d2` | DWD ICON D2 | 2,5 j | 14 | — |
+| `dwd_icon_d2_native` | DWD ICON D2 Native | 2,5 j | 14 | — |
+| `dwd_icon_d2_ruc_native` | DWD ICON D2 RUC Native | 2 j | 14 | — |
+| `icon_eu` | DWD ICON-EU | 5,5 j | 14 | — |
+| `icon_d2` | DWD ICON-D2 | 2,5 j | 14 | — |
+| `dwd_icon` | DWD ICON | 7,5 j | 14 | — |
+| **Met Office (Royaume-Uni)** | | | | |
+| `ukmo_seamless` | Met Office UKMO (UK 2 km, puis global 10 km) | 7 j | 14 | — |
+| `ukmo_global_deterministic_10km` | UK Met Office Global 10km | 7 j | 14 | isotherme 0 °C |
+| `ukmo_uk_deterministic_2km` | UK Met Office UK 2km | 2,5 j | 14 | — |
+| **Autres services européens** | | | | |
+| `italia_meteo_arpae_icon_2i` | ItaliaMeteo ARPAE ICON 2I | 3,5 j | 6 | — |
+| `metno_seamless` | MET Norway Nordic Seamless (with ECMWF) | 15 j | 10 | isotherme 0 °C |
+| `knmi_seamless` | KNMI Seamless (with ECMWF) | 15 j | 10 | isotherme 0 °C |
+| `knmi_harmonie_arome_europe` | KNMI Harmonie AROME Europe | 3 j | 6 | isotherme 0 °C |
+| `dmi_seamless` | DMI Seamless (with ECMWF) | 15 j | 10 | — |
+| `geosphere_seamless` | GeoSphere Seamless (with ECMWF) | 15 j | 13 | isotherme 0 °C |
+| `chmi_aladin_seamless` | CHMI Aladin Seamless | 15 j | 12 | isotherme 0 °C |
+| `chmi_aladin_central_europe_2km` | CHMI Aladin Central Europe 2km | 3,5 j | 12 | isotherme 0 °C |
+| **NOAA / NCEP (États-Unis)** | | | | |
+| `gfs_seamless` | NOAA GFS | 16 j | 14 | — |
+| `ncep_gfs_seamless` | NCEP GFS Seamless | 16 j | 14 | — |
+| `ncep_gfs_global` | NCEP GFS Global 0.11°/0.25° | 16 j | 14 | — |
+| `ncep_hrrr_conus` | NCEP HRRR U.S. Conus | 2,5 j | 14 | — |
+| `ncep_aigfs025` | NCEP AIGFS 0.25° | 16 j | 10 | humidité, rafales, isotherme 0 °C |
+| `ncep_hgefs025_ensemble_mean` | NCEP HGEFS 0.25° Ensemble Mean | 10,5 j | 10 | humidité, rafales, isotherme 0 °C |
+| `gfs_global` | NCEP GFS Global 0.11°/0.25° | 16 j | 14 | — |
+| `gfs_hrrr` | NCEP HRRR U.S. Conus | 2,5 j | 14 | — |
+| `ncep_seamless` | NCEP Seamless | 16 j | 14 | — |
+| `ncep_rrfs_seamless` | NCEP RRFS Seamless | 4 j | 14 | — |
+| `ncep_rrfs_conus` | NCEP RRFS U.S. Conus | 4 j | 14 | — |
+| `ncep_rrfs_north_america` | NCEP RRFS North America | 4 j | 14 | — |
+| `ncep_aigefs025_ensemble_mean` | NCEP AIGEFS 0.25° Ensemble Mean | 16 j | 10 | humidité, rafales, isotherme 0 °C |
+| **ECCC (Canada)** | | | | |
+| `gem_seamless` | ECCC GEM | 10 j | 13 | isotherme 0 °C |
+| `cmc_gem_seamless` | GEM Seamless | 10 j | 13 | isotherme 0 °C |
+| `cmc_gem_gdps` | GEM Global | 10 j | 13 | isotherme 0 °C |
+| `cmc_gem_rdps` | GEM Regional | 4 j | 13 | isotherme 0 °C |
+| `cmc_gem_hrdps` | GEM HRDPS Continental | 2,5 j | 13 | isotherme 0 °C |
+| `gem_global` | GEM Global | 10 j | 13 | isotherme 0 °C |
+| `gem_regional` | GEM Regional | 4 j | 13 | isotherme 0 °C |
+| `gem_hrdps_continental` | GEM HRDPS Continental | 2,5 j | 13 | isotherme 0 °C |
+| **Asie et Australie** | | | | |
+| `cma_grapes_global` | CMA GRAPES Global | 5,5 j | 14 | isotherme 0 °C |
+| `jma_seamless` | JMA Seamless | 11 j | 14 | rafales, isotherme 0 °C |
+| `jma_msm` | JMA MSM | 3,5 j | 14 | rafales, isotherme 0 °C |
+| `jma_gsm` | JMA GSM | 11 j | 10 | rafales, isotherme 0 °C |
+
+</details>
 
 Quota : chaque modèle est téléchargé au plus une fois par `cache` ; une requête compte pour
 huit appels environ dans le quota gratuit d'Open-Meteo (environ 80 variables), soit environ
 1 000 appels par jour pour 5 modèles avec le cache d'une heure (limite gratuite : 10 000 par
 jour). `data/meteogram.json` pèse environ 150 Ko pour 5 modèles sur 4 jours.
+
+<a id="temperature-colours"></a>
 
 ## 12. Couleurs des températures
 
@@ -1952,6 +2330,8 @@ const TEMP_STEPS = {
   graduations des légendes (`legend()`, `stepLegend()`).
 - Une réinstallation de l'extension remplace `minichart.js` : noter ses modifications.
 
+<a id="notes"></a>
+
 ## Notes
 
 - Versions de weewx : **weewx 4.6.0 au minimum**, sous Python 3. weewx 4.5 et antérieurs ne conviennent pas
@@ -1963,6 +2343,8 @@ const TEMP_STEPS = {
 - Les valeurs de configuration hors limites sont ramenées dans leurs bornes (ex. `top`,
   `zoom`, `frame_delay`) ; les erreurs de configuration sont écrites dans le journal de weewx
   (`livejson:`).
+
+<a id="caches"></a>
 
 ## Caches et fréquences de mise à jour (récapitulatif)
 
@@ -1984,6 +2366,7 @@ signalée comme ancienne.
 | Ensembles (`data/ensembles.json`) | API Ensemble d'Open-Meteo, une requête par modèle | 3 h (`[[ensembles]] cache`, 1 800 à 86 400 s) | mémoire | 15 min |
 | Vigilance météo (`data/warnings.json`) | MeteoAlarm (une requête par pays), NWS, ECCC | 5 min (`[[meteoalarm]] cache`, 60 à 3 600 s) | mémoire | après la durée du cache |
 | Analyse climatique (`data/reanalysis.json`) | API d'archives d'Open-Meteo (ERA5) | historique une seule fois, puis les 400 derniers jours (`refresh_days`) toutes les 6 h (`[[reanalysis]] cache`, 3 600 s à 30 jours) | disque (`weewx-live-reanalysis-….json` dans `cache_dir`, sinon le dossier de la base weewx) et mémoire | 15 min |
+| Vérification des prévisions (`data/verification.json`) | prévisions du tableau de bord et résumés journaliers de weewx | archivage et calcul une fois par jour (`[[verification]] time`, 23:30) | disque : historique de 400 jours, `weewx-live-verification.json` dans `cache_dir`, sinon le dossier de la base weewx (**à sauvegarder** : il ne peut pas être reconstitué) | au rapport suivant, jusqu'à minuit |
 | Courses du soleil (21 juin, équinoxe, 21 décembre) de `data/astro.json` | almanach de weewx | calculées une fois par an et par lieu | mémoire | — |
 | Séries d'archive de `data/history.json` et `data/p24h.json` | base weewx | lues une fois par rapport (communes aux deux fichiers) | mémoire | — |
 
@@ -1999,8 +2382,8 @@ cette durée ; les autres sont générés à chaque période d'archive.
 
 | Fichiers | Générés |
 |---|---|
-| Pages (`index.html`, `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `climatology.html`, `reanalysis.html`, `noaa.html`, `units.html`, `appearance.html`, `admin.html`, `webcam.html`, `vigilance.html`), `config.json`, `wxtime.js`, `i18n.js`, `theme.js` | à chaque archive |
-| `data/history.json`, `data/p24h.json`, `data/astro.json`, `data/forecast.json`, `data/warnings.json` | à chaque archive (téléchargements limités par les caches ci-dessus) |
+| Pages (`index.html`, `detail.html`, `extremes.html`, `ensembles.html`, `meteogram.html`, `climatology.html`, `reanalysis.html`, `verification.html`, `noaa.html`, `units.html`, `appearance.html`, `admin.html`, `webcam.html`, `vigilance.html`), `config.json`, `wxtime.js`, `i18n.js`, `theme.js` | à chaque archive |
+| `data/history.json`, `data/p24h.json`, `data/astro.json`, `data/forecast.json`, `data/warnings.json`, `data/verification.json` | à chaque archive (téléchargements et calcul limités par les caches ci-dessus) |
 | `data/climate.json` | 15 min (`stale_age = 900`) |
 | `data/p7d.json`, `data/meteogram.json`, `data/ensembles.json`, `data/reanalysis.json` | 30 min (`stale_age = 1800`) |
 | `data/extremes.json`, `data/climatology.json`, `data/p30d.json`, `data/p365d.json`, `data/p730d.json` | 1 h (`stale_age = 3600`) |
@@ -2032,6 +2415,7 @@ servent une ancienne copie.
 | Météogramme | `data/meteogram.json` | 30 min |
 | Ensembles | `data/ensembles.json` | 30 min |
 | Analyse climatique | `data/reanalysis.json` | 1 h |
+| Vérification des prévisions | `data/verification.json` | 1 h |
 | Webcam | images | `refresh` de chaque source (`[[webcam]]`, 60 s), pas quand l'onglet est masqué |
 | Toutes les pages | `config.json` | à chaque chargement de page (et après connexion / déconnexion du mode admin) |
 
