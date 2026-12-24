@@ -104,7 +104,7 @@ PERIODS = {
     "24h": (1, "raw"),      # rolling 24 h, raw archive records
     "7d": (7, "archive"),   # 7 calendar days (today included), raw archive
                             # records (and daily statistics of the period)
-    "30d": (30, "day"),     # 30 days, daily aggregates (weewx daily summaries)
+    "30d": (30, "hour"),    # 30 days, hourly aggregates of the archive records (as "month" archives)
     "365d": (365, "day"),   # 365 days, daily aggregates
     "730d": (730, "day"),   # 730 days (2 years), daily aggregates
 }
@@ -1886,7 +1886,7 @@ class LiveJSON(SearchList):
             "livejson_meteogram": _Lazy(lambda: self._dump(self.meteogram_data())),
             # "day" archives (template archive/day-%Y-%m-%d.json.tmpl, timespan = the day)
             "livejson_day": _Lazy(lambda: self._dump(self.day_data(timespan, db_lookup))),
-            # "month" and "year" archives: statistics and daily series of the period
+            # "month" and "year" archives: statistics and series (hourly / daily) of the period
             "livejson_span": _Lazy(lambda: self._dump(self.span_data(timespan, db_lookup))),
             # monthly climatological table (archive/climato-YYYY-MM.json)
             "livejson_climato": _Lazy(lambda: self._dump(self.climato_data(timespan, db_lookup))),
@@ -3288,13 +3288,16 @@ class LiveJSON(SearchList):
         return out
 
     def span_data(self, timespan, db_lookup):
-        """"Month" / "year" archives: same structure as the detail pages (daily
-        resolution), from the start of the period to its end (or to the last archive)."""
+        """"Month" / "year" archives: same structure as the detail pages (month: hourly
+        resolution, as the 30-day period; year: daily), from the start of the period to its end
+        (or to the last archive)."""
         t1 = time.time()
         dbm = db_lookup(self.binding)
         last = dbm.lastGoodStamp() or timespan.stop
         stop = min(int(timespan.stop), int(last))
-        out = self._period_payload("span", int(timespan.start), stop, "day", dbm)
+        # timespan: always the whole month or year, even in progress
+        resolution = "hour" if timespan.stop - timespan.start < 40 * 86400 else "day"
+        out = self._period_payload("span", int(timespan.start), stop, resolution, dbm)
         out["end"] = int(timespan.stop)
         log.debug("livejson: archive page generated in %.2f s", time.time() - t1)
         return out
@@ -3765,19 +3768,25 @@ class LiveJSON(SearchList):
         if resolution in ("raw", "archive"):
             out["series"] = self._raw_series(span, dbm)
         elif resolution == "hour":
-            out["series"] = self._agg_series(span, dbm, 3600)
+            out["series"] = self._hour_series(span, dbm)
         if resolution != "raw":
             daily = self._daily(start, stop, dbm)
             if resolution == "day":
                 out["series"] = daily
                 if self._has_wind:
-                    # wind: prevailing direction of each day and wind rose of the readings
+                    # wind: prevailing direction of each day
                     vd = self._daily_vecdir(start, stop, dbm)
                     if vd:
                         daily["windDir"] = {"vecdir": vd}
-                    rose = self._rose(span, dbm)
-                    if rose:
-                        out["rose"] = rose
+            elif resolution == "hour":
+                # daily maxima ("Mean of maxima" statistic of the "max" parameters)
+                out["dailyMax"] = {m["key"]: daily.get(m["key"], {}).get("max", []) for m in self.measures
+                                   if not m["builtin"] and m["aggregate"] == "max"}
+            if resolution in ("day", "hour") and self._has_wind:
+                # wind rose of the readings
+                rose = self._rose(span, dbm)
+                if rose:
+                    out["rose"] = rose
             out["daily"] = {k: daily.get(k, {}).get("sum", []) for k in self.sum_keys}
             out["days"] = self._day_counts(daily)
         return out
@@ -3853,6 +3862,46 @@ class LiveJSON(SearchList):
             series[obs] = [[int(ts), _round(v)]
                            for ts, v in zip(stop_vt.value, data_vt.value) if v is not None]
         self._raw_cache = {ck: series}
+        return series
+
+    def _hour_series(self, span, dbm):
+        """Series aggregated per hour (timestamp = start of the hour), computed from the archive
+        records: one query per measurement instead of one per hour and per aggregate.
+        Wind: also the prevailing direction of each hour (mean vector)."""
+        def read(obs):
+            """[(start of the hour, record timestamp, value)] of a measurement, not rounded."""
+            try:
+                _start_vt, stop_vt, data_vt = weewx.xtypes.get_series(self.col(obs), span, dbm)
+                data_vt = self._conv(data_vt, obs)
+            except Exception as e:      # unknown type, missing column, etc.
+                log.debug("livejson: hourly series %s unavailable: %s", obs, e)
+                return []
+            # weewx timestamp = end of the interval, hence ts - 1
+            return [(int(ts) - 1 - (int(ts) - 1 - span.start) % 3600, int(ts), v)
+                    for ts, v in zip(stop_vt.value, data_vt.value) if v is not None]
+
+        compute = {"min": min, "max": max, "sum": sum, "avg": lambda a: sum(a) / len(a)}
+        series, speeds = {}, None
+        for obs, aggs in self.series_aggs.items():
+            rows = read(obs)
+            if obs == "windSpeed":
+                speeds = rows
+            hours = {}
+            for h, _ts, v in rows:
+                hours.setdefault(h, []).append(v)
+            if hours:
+                series[obs] = {agg: [[h, _round(compute[agg](a))] for h, a in sorted(hours.items())] for agg in aggs}
+        if self._has_wind and speeds:
+            dirs = {ts: v for _h, ts, v in read("windDir")}
+            vectors = {}
+            for h, ts, v in speeds:
+                if ts in dirs:
+                    a = math.radians(90.0 - dirs[ts])
+                    x, y = vectors.get(h, (0.0, 0.0))
+                    vectors[h] = (x + v * math.cos(a), y + v * math.sin(a))
+            vd = [[h, self._vecdir(x, y)] for h, (x, y) in sorted(vectors.items()) if math.hypot(x, y) > 1e-6]
+            if vd:
+                series["windDir"] = {"vecdir": vd}
         return series
 
     def _agg_series(self, span, dbm, interval, which=None):

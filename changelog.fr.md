@@ -9,6 +9,9 @@
 - Si des gabarits personnalisés sont ajoutés aux sections [[SummaryByDay]], [[SummaryByMonth]] ou [[SummaryByYear]] de [CheetahGenerator], ils sont eux aussi produits en arrière plan pour les périodes passées, mais ne sont pas compressés, même si `[[archives]] compress = true` .
 - Noms des modèles de prévision : une seule liste dans livejson.py pour les prévisions du tableau de bord, la vérification et le météogramme (noms affichés inchangés ; modèles ARPAE COSMO retirés, supprimés par Open-Meteo). Le manuel contient la liste complète des modèles disponibles, avec leur échéance et la présence de données en altitude, et celle des modèles utilisables pour le météogramme.
 - Graphiques : l'aire sous les courbes n'est plus colorée. Nouvelle option `chart_fill` de `[LiveJSON]` (`false` par défaut) : `chart_fill = true` l'affiche de nouveau, comme dans les versions précédentes.
+- Graphiques de pluie sur 24 h (tableau de bord, archives « jour », pages de détail) et 7 jours : une barre par enregistrement d'archive weewx au lieu des cumuls horaires (aussi pour les paramètres `sum` ajoutés en mm).
+- Graphiques 30 jours, tous les paramètres : valeurs horaires au lieu des valeurs journalières (moyenne et min.–max., rafales, direction dominante du vent, cumuls). `data/p30d.json` est plus volumineux (environ 200 Ko).
+- Archives « mois » : valeurs horaires aussi. Les mois déjà produits gardent leurs valeurs journalières ; pour les refaire, supprimer les fichiers `archive/month-*` de `HTML_ROOT` (reproduits en arrière-plan).
 
 ## 1.43
 - Analyse climatique : nouvelle option era5_seamless avec les températures de ERA5-Land (0.1°, grille plus fine d'envion 10 km) et la pluie de ERA5 (0.25°C, grille d'environ 25 km), depuis 1950.

@@ -108,8 +108,8 @@
         </dl>
       </div>
       <div class="card-side">
-        <div class="chart" data-chart="rain" role="img" aria-label="$lt("Panels", "Hourly rain and total") $span_txt"></div>
-        <ul class="legend"><li><i style="background:var(--rain)"></i>$lt("Panels", "Hourly rain")</li><li><i style="background:var(--rainsum)"></i>$lt("Panels", "Total {hours} h (right scale)", hours=$hrs)</li></ul>
+        <div class="chart" data-chart="rain" role="img" aria-label="$lt("Panels", "Rain per record and total") $span_txt"></div>
+        <ul class="legend"><li><i style="background:var(--rain)"></i>$lt("Panels", "Rain per record")</li><li><i style="background:var(--rainsum)"></i>$lt("Panels", "Total {hours} h (right scale)", hours=$hrs)</li></ul>
       </div>
     </article>
 #elif $p.builtin and $p.id == "outHumidity"
@@ -191,7 +191,7 @@
       <div class="card-side">
         <div class="chart" data-chart="$p.key" role="img" aria-label="$p.title $span_txt"></div>
 #if $p.aggregate == "sum"
-        <ul class="legend"><li><i style="background:var($p.color)"></i>$lt("Panels", "Hourly total")</li><li><i style="background:var(--text-2)"></i>$lt("Panels", "Total {hours} h (right scale)", hours=$hrs)</li></ul>
+        <ul class="legend"><li><i style="background:var($p.color)"></i>#if $p.unit == "mm"#$lt("Panels", "Total per record")#else#$lt("Panels", "Hourly total")#end if#</li><li><i style="background:var(--text-2)"></i>$lt("Panels", "Total {hours} h (right scale)", hours=$hrs)</li></ul>
 #end if
       </div>
     </article>

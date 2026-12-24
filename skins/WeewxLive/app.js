@@ -155,8 +155,8 @@
     day: {},                 // extremes of the day {obs: {min,minTime,max,maxTime}}
     dayRain: null,
     series: { outTemp: [], dewpoint: [], outHumidity: [], barometer: [], windSpeed: [], windGust: [], windDir: [] },
-    rainHourly: new Map(),   // start of hour -> mm
-    rainPoints: [],          // [t, mm]: archive records + LOOP packets (for the total curve)
+    rainRecs: [],            // [t, mm]: archive records
+    rainLive: [],            // [t, mm]: LOOP packets after the last record
     acc: {},                 // per-minute accumulators
     lastPacket: 0,
     lastArchive: 0,          // timestamp of the last archive record (history.json)
@@ -226,12 +226,12 @@
       valueFormat: (v) => `${dirName(v)} ${Math.round(v)}°`,
       series: [{ label: tp("Direction"), color: "--wind", type: "dots", endDot: false, data: S.series.windDir }],
     }),
-    // hourly rain (left scale) and rolling total (right scale)
+    // rain of each archive record (left scale) and rolling total (right scale)
     rain: mkChart("rain", {
-      unit: "mm", decimals: 1, floor: 0, minRange: 1, y2: { floor: 0, minRange: 1 },
+      unit: "mm", decimals: 1, floor: 0, minRange: 0.5, y2: { floor: 0, minRange: 1 },
       series: [
-        { label: tp("Hourly rain"), color: "--rain", type: "bar", bucket: 3600, data: [] },
-        { label: tp("Total {hours} h", { hours: HOURS }), color: "--rainsum", type: "line", fill: false, axis: "right", maxGap: 1e9, data: [] },
+        { label: tp("Rain per record"), color: "--rain", type: "bar", rec: true, data: [] },
+        { label: tp("Total {hours} h", { hours: HOURS }), color: "--rainsum", type: "line", fill: false, axis: "right", maxGap: 1e9, tipEnd: "incl", data: [] },
       ],
     }),
   };
@@ -279,6 +279,10 @@
   const genericMax = new Set();       // keys of the "max" parameters (maximum per minute)
   const genericSum = new Set();       // keys of the "sum" parameters (totals)
   const sumHourly = {};               // hourly totals of the "sum" parameters
+  const sumRecs = {};                 // archive records of the "sum" parameters [[t, v]]
+  // total in mm (e.g. second rain gauge): one bar per archive record, as the Rain panel;
+  // the other totals (energy, lightning strikes…) stay per hour
+  const isRainSum = (p) => p.aggregate === "sum" && WXU.groupOf(p.unit) === "rain";
   const daySum = {};                  // total of the day of the "sum" parameters
   const sumLive = {};                 // real-time measurements of the "sum" parameters [[t, v]]
   const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -304,7 +308,7 @@
       </div>
       <div class="card-side">
         <div class="chart" data-chart="${escH(p.key)}" role="img" aria-label="${escH(tp("{title} over {hours} hours", { title: p.title, hours: HOURS }))}"></div>
-        ${p.aggregate === "sum" ? `<ul class="legend"><li><i style="background:var(${p.color})"></i>${escH(tp("Hourly total"))}</li><li><i style="background:var(--text-2)"></i>${escH(tp("Total {hours} h (right scale)", { hours: HOURS }))}</li></ul>` : ""}
+        ${p.aggregate === "sum" ? `<ul class="legend"><li><i style="background:var(${p.color})"></i>${escH(tp(isRainSum(p) ? "Total per record" : "Hourly total"))}</li><li><i style="background:var(--text-2)"></i>${escH(tp("Total {hours} h (right scale)", { hours: HOURS }))}</li></ul>` : ""}
       </div>`;
     if (window.WXU) WXU.applyLabels(el);   // units chosen by the visitor
     return el;
@@ -373,9 +377,10 @@
       if (!el) continue;
       const opts = { unit: p.unit, decimals: p.decimals, span: SPAN, sync: "dash", title: cardTitle(el) };
       charts["g:" + p.key] = p.aggregate === "sum"
-        ? new MiniChart(el, Object.assign(opts, { floor: 0, minRange: 1, maxGap: 1e9, y2: { floor: 0, minRange: 1 }, series: [
-          { label: tp("Hourly total"), color: p.color, type: "bar", bucket: 3600, data: [] },
-          { label: tp("Total {hours} h", { hours: HOURS }), color: "--text-2", type: "line", axis: "right", data: [] }] }))
+        ? new MiniChart(el, Object.assign(opts, { floor: 0, minRange: isRainSum(p) ? 0.5 : 1, maxGap: 1e9, y2: { floor: 0, minRange: 1 }, series: [
+          isRainSum(p) ? { label: tp("Total per record"), color: p.color, type: "bar", rec: true, data: [] }
+            : { label: tp("Hourly total"), color: p.color, type: "bar", bucket: 3600, data: [] },
+          { label: tp("Total {hours} h", { hours: HOURS }), color: "--text-2", type: "line", axis: "right", tipEnd: isRainSum(p) ? "incl" : undefined, data: [] }] }))
         : new MiniChart(el, Object.assign(opts, { minRange: 1, series: [
           { label: p.title, color: p.color, type: "line", fill: true, tempScale: isCelsius(p.unit), data: S.series[p.key] }] }));
     }
@@ -424,7 +429,9 @@
     }
   }
 
-  function genericSumSeries(key, now) {
+  function genericSumSeries(p, now) {
+    const key = p.key;
+    if (isRainSum(p)) return recordSeries(sumRecs[key] || [], sumLive[key] || [], now);
     const t0 = now - SPAN, m = sumHourly[key];
     const bars = [...m.entries()].filter(([t]) => t >= t0 - 3600).sort((a, b) => a[0] - b[0]);
     const cum = [[t0, 0]]; let acc = 0;
@@ -442,32 +449,26 @@
     const now = nowS();
     for (const p of GENERIC) {
       if (p.aggregate !== "sum") continue;
-      const { bars, cum } = genericSumSeries(p.key, now);
+      const { bars, cum } = genericSumSeries(p, now);
       const ch = charts["g:" + p.key];
       if (ch) { ch.series[0].data = bars; ch.series[1].data = cum; }
     }
     if (charts.rain) {
-      charts.rain.series[0].data = [...S.rainHourly.entries()].sort((a, b) => a[0] - b[0]);
-      charts.rain.series[1].data = rainCumul(now);
+      const { bars, cum } = recordSeries(S.rainRecs, S.rainLive, now);
+      charts.rain.series[0].data = bars; charts.rain.series[1].data = cum;
     }
     drawRose(now);
     for (const c of Object.values(charts)) if (c) { c.setNow(now); c.draw(); }
   }
-  // Rolling total from the start of the window (HOURS), sampled every 5 min
-  // (+ the "now" point): the curve ends on the "Total … h" value.
-  function rainCumul(now) {
-    const t0 = now - SPAN, step = 300;
-    const pts = S.rainPoints.filter((p) => p[0] > t0).sort((a, b) => a[0] - b[0]);
-    const out = [];
-    let i = 0, sum = 0;
-    const g0 = Math.ceil(t0 / step) * step;
-    for (let g = g0; ; g += step) {
-      const tg = Math.min(g, now);
-      while (i < pts.length && pts[i][0] <= tg) sum += pts[i++][1];
-      out.push([tg, round(sum)]);
-      if (tg >= now) break;
-    }
-    return out;
+  // Total in mm over the window (HOURS): one bar per archive record (bars), and rolling total
+  // at the end of each of them (cum), up to now: the curve ends on the "Total … h" value.
+  function recordSeries(recs, live, now) {
+    const t0 = now - SPAN;
+    const bars = MiniChart.recordBars(recs, live).filter((b) => b[2] > t0);
+    const cum = [[t0, 0]]; let acc = 0;
+    for (const [, v, end] of bars) { acc += v; cum.push([Math.min(end, now), round(acc)]); }
+    if (cum[cum.length - 1][0] < now) cum.push([now, round(acc)]);
+    return { bars, cum, total: round(acc) };
   }
 
   // ------------------------------------------------------------------
@@ -628,7 +629,7 @@
       const c = p.cardId || p.id, k = (n) => (p.kPrefix || "") + n;
       if (p.aggregate === "sum") {
         set(c, k("value"), fmt(daySum[p.key], d));
-        set(c, k("sum24"), fmt(genericSumSeries(p.key, nowS()).total, d));
+        set(c, k("sum24"), fmt(genericSumSeries(p, nowS()).total, d));
         continue;
       }
       set(c, k("value"), fmt(S.cur[p.key], d));
@@ -852,7 +853,7 @@
     const rr = S.day.rainRate || {};
     set("rain", "max", fmtK("rainRate", rr.max)); set("rain", "maxTime", rr.max ? hhmm(rr.maxTime) : "");
     // same computation as the total curve of the chart (last value)
-    const cum = rainCumul(nowS()), s24 = cum.length ? cum[cum.length - 1][1] : 0;
+    const s24 = recordSeries(S.rainRecs, S.rainLive, nowS()).total;
     set("rain", "sum24", fmtK("rain", s24));
     renderDry();
     // Temperature changes over 1 h and 24 h
@@ -988,12 +989,10 @@
     extreme("windGust", p.windGust ?? p.windSpeed, t, true);
     extreme("rainRate", p.rainRate, t, true);
 
-    // Rain: hourly total for the chart, total of the day
+    // Rain: measurement for the chart, total of the day
     if (p.rain > 0) {
       markRain(t);
-      const h = Math.floor(t / 3600) * 3600;
-      S.rainHourly.set(h, (S.rainHourly.get(h) || 0) + p.rain);
-      S.rainPoints.push([t, p.rain]);
+      S.rainLive.push([t, p.rain]);
       if (p.dayRain === undefined) S.dayRain = (S.dayRain || 0) + p.rain;
     }
     if (p.dayRain !== undefined && p.dayRain !== null) S.dayRain = p.dayRain;
@@ -1043,8 +1042,9 @@
       let i = 0; while (i < arr.length && arr[i][0] < t0) i++;
       if (i) arr.splice(0, i);
     }
-    for (const t of S.rainHourly.keys()) if (t < t0) S.rainHourly.delete(t);
-    S.rainPoints = S.rainPoints.filter((p) => p[0] >= t0);
+    S.rainRecs = S.rainRecs.filter((p) => p[0] >= t0);
+    S.rainLive = S.rainLive.filter((p) => p[0] >= t0);
+    for (const k of Object.keys(sumRecs)) sumRecs[k] = sumRecs[k].filter((p) => p[0] >= t0);
     for (const k of Object.keys(sumLive)) sumLive[k] = sumLive[k].filter((p) => p[0] >= t0);
     for (const m of Object.values(sumHourly)) for (const t of m.keys()) if (t < t0) m.delete(t);
   }
@@ -1092,6 +1092,7 @@
       if (g.aggregate === "sum") {
         const { m, lastT } = hourlyOf(hist, sumLive[g.key] || []);
         sumHourly[g.key] = m;
+        sumRecs[g.key] = hist;
         sumLive[g.key] = (sumLive[g.key] || []).filter((q) => q[0] > lastT);
         const dsum = !stale && h.day && h.day[g.key] && h.day[g.key].sum;
         if (!stale && (ARCHIVE_MODE || !isNum(daySum[g.key]))) daySum[g.key] = isNum(dsum) ? dsum : null;
@@ -1101,11 +1102,10 @@
       if (!S.lastPacket && hist.length) S.cur[g.key] = hist[hist.length - 1][1];
     }
 
-    // Hourly rain and rain points (total curve)
-    const rain = hs.rain || [];
-    const { m: hourly, lastT: lastRainT } = hourlyOf(rain, S.rainPoints);
-    S.rainHourly = hourly;
-    S.rainPoints = rain.filter((q) => q[1] > 0).concat(S.rainPoints.filter((q) => q[0] > lastRainT));
+    // Rain: archive records, then real-time measurements after the last one
+    S.rainRecs = hs.rain || [];
+    const lastRainT = S.rainRecs.length ? S.rainRecs[S.rainRecs.length - 1][0] : 0;
+    S.rainLive = S.rainLive.filter((q) => q[0] > lastRainT);
 
     // Extremes of the day: the most extreme of the two sources is kept (archive, MQTT);
     // archive mode: taken as is from the archive
@@ -1135,7 +1135,7 @@
         if (h.frost.partial && S.lastAbove === h.frost.since) S.frostPartial = true;
       }
       // last rain: history.json "lastRain" (even beyond the history) and series
-      for (const q of S.rainPoints) if (q[1] > 0) markRain(q[0]);
+      for (const q of S.rainRecs.concat(S.rainLive)) if (q[1] > 0) markRain(q[0]);
       if (h.lastRain && isNum(h.lastRain.t)) {
         markRain(h.lastRain.t);
         if (h.lastRain.partial && S.lastRain === h.lastRain.t) S.rainPartial = true;

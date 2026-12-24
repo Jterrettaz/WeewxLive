@@ -15,8 +15,8 @@ et n'a pas besoin d'être joignable depuis internet. Version 1.2.
   du jour (avec l'heure) et graphique sur 24 h (durée réglable : `hours`). Mise à jour **en temps réel par MQTT**, ou à
   **chaque archive weewx** si MQTT est désactivé (réglage par défaut).
   - Panneaux spécialisés : température (écarts sur 1 h et 24 h, durée du gel en cours), vent (boussole, rafales),
-    direction du vent (rose des vents et graphique de la direction sur 24 h), pluie (barres
-    horaires + courbe de cumul, sur une seconde échelle à droite), humidité, pression (tendance sur 3 h).
+    direction du vent (rose des vents et graphique de la direction sur 24 h), pluie (une barre
+    par enregistrement + courbe de cumul, sur une seconde échelle à droite), humidité, pression (tendance sur 3 h).
   - Paramètres supplémentaires et **panneaux groupés** (ex. particules PM1 / PM2.5 / PM10).
   - Chaque panneau peut être **réduit** (valeurs seules) ; les panneaux développés sont affichés
     en tête, les panneaux réduits regroupés en dessous, en tuiles. Choix mémorisé par panneau dans le navigateur ; « Tout réduire » /
@@ -220,7 +220,7 @@ weewx produit à la racine du dossier `HTML_ROOT` du rapport (voir
 Les données d'archives des périodes passées ne sont générées qu'une fois. La page qui les
 affiche (`archive.html`) est générée à chaque archive : elle suit donc toujours la version
 installée, la langue et la configuration. Pour refaire les données (après un changement de
-`climato_method`, par exemple), supprimez le dossier `archive/` de `HTML_ROOT` : le service le
+`climato_method`, ou pour avoir les valeurs horaires des mois produits avant la version 1.44), supprimez le dossier `archive/` de `HTML_ROOT` : le service le
 reproduit en arrière-plan (voir [Archives](#archives)).
 
 Les extrêmes du jour viennent des résumés journaliers de weewx (ils incluent les pics
@@ -951,7 +951,7 @@ d'affichage**.
 |---|---|---|
 | `min-max` | valeur, min. et max. du jour, courbe 24 h | min., max., moyenne ; moyenne + bande min–max |
 | `max` | valeur, max. du jour, courbe 24 h | max., moyenne, moyenne des maxima ; courbe des maxima |
-| `sum` | cumul du jour, cumul 24 h, barres horaires + cumul | cumul, max. journalier ; barres (heure / jour / mois) + cumul |
+| `sum` | cumul du jour, cumul 24 h, barres + cumul (une barre par enregistrement si l'unité est mm, sinon par heure) | cumul, max. journalier ; barres (24 h et 7 jours : comme sur le tableau de bord ; 30 jours : par heure ; au-delà : par mois) + cumul |
 
 - Les 6 paramètres standard (`outTemp`, `wind`, `windDir`, `rain`, `outHumidity`,
   `barometer`) gardent leur panneau spécialisé tant que leur agrégat n'est pas
@@ -1633,10 +1633,10 @@ l'une sous l'autre (statistiques puis graphique) ; ancres : `#p24h`, `#p7d`, `#p
 
 | Période | Fenêtre | Graphique |
 |---|---|---|
-| 24 h | 24 h glissantes | relevés d'archive |
+| 24 h | 24 h glissantes | relevés d'archive (pluie : une barre par enregistrement weewx) |
 | 7 jours | 7 jours civils, aujourd'hui inclus | relevés d'archive (chaque enregistrement weewx), avec **zoom sur le temps** |
-| 30 jours | 30 jours civils | moyennes + min–max journaliers (température : barres Hi-Low) |
-| 365 jours | 365 jours civils | idem |
+| 30 jours | 30 jours civils | valeurs horaires : moyenne + min–max, rafale max., direction dominante, cumul de pluie de chaque heure |
+| 365 jours | 365 jours civils | moyennes + min–max journaliers (température : barres Hi-Low) ; pluie : cumuls mensuels |
 | 730 jours | 730 jours civils (2 ans) | idem (pluie : cumuls mensuels) |
 
 | Paramètre | Statistiques |
@@ -1653,11 +1653,12 @@ la souris sur un graphique pour zoomer sur cette période ; les boutons en haut 
 graphique zooment en avant (+) et en arrière (−), passent à la période précédente ou suivante
 (◀ ▶) et reviennent à toute la semaine (⟲, ou double-clic). Les boutons s'utilisent aussi au
 doigt et au clavier. L'échelle verticale et les graduations de temps s'adaptent à la période
-affichée (jusqu'à 30 minutes). La pluie reste en barres horaires, avec la courbe de cumul
-calculée à partir de chaque relevé. Le fichier `data/p7d.json` est plus volumineux qu'avant
+affichée (jusqu'à 30 minutes). La pluie est affichée avec une barre par enregistrement
+weewx, et la courbe de cumul est calculée à partir de chacun d'eux. Le fichier `data/p7d.json` est plus volumineux qu'avant
 (environ 2 000 relevés par mesure avec une archive toutes les 5 minutes).
 
-Les extrêmes et moyennes viennent des résumés journaliers de weewx ; les séries journalières
+Les extrêmes et moyennes viennent des résumés journaliers de weewx ; les séries journalières,
+et les séries horaires des graphiques 30 jours (calculées à partir des enregistrements d'archive),
 sont lues en une requête par mesure, rapide même sur un Raspberry Pi. Fréquences de
 régénération : `stale_age` dans `skin.conf` ; seuils (gel, chaleur, pluie) en tête de
 `bin/user/livejson.py`.
@@ -1681,8 +1682,8 @@ en cours, ou mois / année si les archives « jour » sont désactivées) :
 | Adresse | Données (gabarit) | Contenu |
 |---|---|---|
 | `archive.html?day=AAAA-MM-JJ` | `archive/day-AAAA-MM-JJ.json` (`archive/day-%Y-%m-%d.json.tmpl`) | tous les panneaux du tableau de bord pour ce jour : min. et max. avec l'heure, cumuls, graphique de 0 h à 24 h, rose des vents ; grandes valeurs : moyennes du jour (température, vent, humidité, pression, paramètres ajoutés comme le rayonnement), vent dominant du jour (direction la plus fréquente, hors calme), cumuls du jour ; ni écarts sur 1 h / 24 h, ni rafale ou intensité de pluie instantanées, ni tendance de pression |
-| `archive.html?month=AAAA-MM` | `archive/month-AAAA-MM.json` (`archive/month-%Y-%m.json.tmpl`) | une section par paramètre (statistiques puis graphique jour par jour), comme les pages de période |
-| `archive.html?year=AAAA` | `archive/year-AAAA.json` (`archive/year-%Y.json.tmpl`) | idem, sur l'année |
+| `archive.html?month=AAAA-MM` | `archive/month-AAAA-MM.json` (`archive/month-%Y-%m.json.tmpl`) | une section par paramètre (statistiques puis graphique des valeurs horaires), comme la page « 30 derniers jours » ; mois produits avant la version 1.44 : valeurs journalières, tant que leur fichier n'est pas supprimé (voir plus bas) |
+| `archive.html?year=AAAA` | `archive/year-AAAA.json` (`archive/year-%Y.json.tmpl`) | idem, sur l'année, en valeurs journalières (pluie : cumuls mensuels) |
 
 `archive.html` sans paramètre ouvre le jour (ou le mois) en cours. Dans les archives, les titres des panneaux et des sections ne sont pas des liens vers les pages de
 détail (`detail.html`), qui montrent la période en cours et non la date archivée ; le menu
@@ -1732,6 +1733,10 @@ qu'aux données des archives. Exemple :
         compress = true   # données compressées (archive/*.json.gz, défaut) ; false : .json en clair
         fill_pause = 1    # secondes entre deux fichiers produits par le service (0 à 60)
 ```
+
+**Valeurs horaires des mois passés** (version 1.44) : les fichiers « mois » déjà produits gardent
+leurs valeurs journalières et s'affichent toujours. Pour les refaire, supprimez les fichiers
+`archive/month-*` de `HTML_ROOT` : le service les reproduit en arrière-plan.
 
 **Compression** (`compress = true` par défaut) : chaque fichier de données est écrit compressé
 (`archive/….json.gz`, environ 4 fois plus petit) au lieu du fichier `.json` : le générateur ne

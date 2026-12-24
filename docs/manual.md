@@ -15,8 +15,8 @@ and does not need to be reachable from the internet. Version 1.2.
   day (with time) and a 24 h chart (duration adjustable: `hours`). Updated **in real time via
   MQTT**, or at **each weewx archive** if MQTT is disabled (default setting).
   - Specialised panels: temperature (change over 1 h and 24 h, current frost duration), wind
-    (compass, gusts), wind direction (wind rose and 24 h direction chart), rain (hourly bars
-    + cumulative curve, on a second scale on the right), humidity, pressure (3 h trend).
+    (compass, gusts), wind direction (wind rose and 24 h direction chart), rain (one bar per
+    archive record + cumulative curve, on a second scale on the right), humidity, pressure (3 h trend).
   - Extra parameters and **grouped panels** (e.g. particulate matter PM1 / PM2.5 / PM10).
   - Each panel can be **collapsed** (values only); expanded panels are shown first, collapsed
     panels are grouped below as tiles. The choice is remembered per panel in the browser;
@@ -215,7 +215,7 @@ weewx writes to the root of the report's `HTML_ROOT` folder (see
 Archive data of past periods are generated only once. The page that shows them
 (`archive.html`) is generated at each archive, so it always follows the installed version,
 the language and the configuration. To rebuild the data (after changing `climato_method`,
-for example), delete the `archive/` folder of `HTML_ROOT`: the service produces it again in
+or to get hourly values in the months produced before version 1.44), delete the `archive/` folder of `HTML_ROOT`: the service produces it again in
 the background (see [Archives](#archives)).
 
 The extremes of the day come from the weewx daily summaries (they include peaks measured
@@ -928,7 +928,7 @@ The list of parameters of the dashboard, the detail pages and the "Data" menu is
 |---|---|---|
 | `min-max` | value, min. and max. of the day, 24 h curve | min., max., mean; mean + min–max band |
 | `max` | value, max. of the day, 24 h curve | max., mean, mean of maxima; curve of maxima |
-| `sum` | total of the day, 24 h total, hourly bars + total | total, daily max.; bars (hour / day / month) + total |
+| `sum` | total of the day, 24 h total, bars + total (one bar per archive record if the unit is mm, otherwise per hour) | total, daily max.; bars (24 h and 7 days: as on the dashboard; 30 days: per hour; beyond: per month) + total |
 
 - The 6 standard parameters (`outTemp`, `wind`, `windDir`, `rain`, `outHumidity`,
   `barometer`) keep their specialised panel as long as their aggregate is not changed; their
@@ -1597,10 +1597,10 @@ below the other (statistics then chart); anchors: `#p24h`, `#p7d`, `#p30d`, `#p3
 
 | Period | Window | Chart |
 |---|---|---|
-| 24 h | rolling 24 h | archive readings |
+| 24 h | rolling 24 h | archive readings (rain: one bar per weewx record) |
 | 7 days | 7 calendar days, today included | archive readings (each weewx record), with **time zoom** |
-| 30 days | 30 calendar days | daily means + min–max (temperature: Hi-Low bars) |
-| 365 days | 365 calendar days | same |
+| 30 days | 30 calendar days | hourly values: mean + min–max, max. gust, prevailing direction, rain total of each hour |
+| 365 days | 365 calendar days | daily means + min–max (temperature: Hi-Low bars); rain: monthly totals |
 | 730 days | 730 calendar days (2 years) | same (rain: monthly totals) |
 
 | Parameter | Statistics |
@@ -1616,13 +1616,13 @@ below the other (statistics then chart); anchors: `#p24h`, `#p7d`, `#p30d`, `#p3
 a chart to zoom on that period; the buttons at the top right of the chart zoom in (+) and out
 (−), move to the previous or next period (◀ ▶) and return to the whole week (⟲, or
 double-click). The buttons also work with a finger and the keyboard. The vertical scale and
-the time labels adapt to the period shown (down to 30 minutes). Rain stays shown as hourly
-bars, with the cumulative curve computed from each reading. The 7-day file
+the time labels adapt to the period shown (down to 30 minutes). Rain is shown with
+one bar per weewx record, and the cumulative curve is computed from each of them. The 7-day file
 `data/p7d.json` is larger than before (about 2,000 readings per measurement at a 5-minute
 archive interval).
 
-Extremes and means come from the weewx daily summaries; daily series are read with one query
-per measurement, fast even on a Raspberry Pi. Regeneration frequencies: `stale_age` in
+Extremes and means come from the weewx daily summaries; daily series, and the hourly series of
+the 30-day charts (computed from the archive records), are read with one query per measurement, fast even on a Raspberry Pi. Regeneration frequencies: `stale_age` in
 `skin.conf`; thresholds (frost, heat, rain) at the top of `bin/user/livejson.py`.
 
 ### Period pages (all parameters)
@@ -1644,8 +1644,8 @@ year if day archives are disabled):
 | Address | Data (template) | Content |
 |---|---|---|
 | `archive.html?day=YYYY-MM-DD` | `archive/day-YYYY-MM-DD.json` (`archive/day-%Y-%m-%d.json.tmpl`) | all dashboard panels for that day: min. and max. with time, totals, chart from 0:00 to 24:00, wind rose; large values: daily means (temperature, wind, humidity, pressure, added parameters such as radiation), prevailing wind of the day (most frequent direction, calm excluded), daily totals; no 1 h / 24 h changes, instantaneous gust or rain rate, or pressure trend |
-| `archive.html?month=YYYY-MM` | `archive/month-YYYY-MM.json` (`archive/month-%Y-%m.json.tmpl`) | one section per parameter (statistics then day-by-day chart), like the period pages |
-| `archive.html?year=YYYY` | `archive/year-YYYY.json` (`archive/year-%Y.json.tmpl`) | same, over the year |
+| `archive.html?month=YYYY-MM` | `archive/month-YYYY-MM.json` (`archive/month-%Y-%m.json.tmpl`) | one section per parameter (statistics then chart of the hourly values), like the "Last 30 days" page; months produced before version 1.44: daily values, until their file is deleted (see below) |
+| `archive.html?year=YYYY` | `archive/year-YYYY.json` (`archive/year-%Y.json.tmpl`) | same, over the year, with daily values (rain: monthly totals) |
 
 `archive.html` without parameters opens the current day (or month). In the archives, panel and section titles are not links to the detail pages (`detail.html`),
 which show the current period and not the archived date; the common menu remains
@@ -1692,6 +1692,10 @@ custom day templates; `compress` only applies to the archive data. Example:
         compress = true   # data compressed (archive/*.json.gz, default); false: plain .json
         fill_pause = 1    # seconds between two files produced by the service (0 to 60)
 ```
+
+**Hourly values of the past months** (version 1.44): the "month" files already produced keep
+their daily values and are still displayed. To redo them, delete the `archive/month-*` files of
+`HTML_ROOT`: the service produces them again in the background.
 
 **Compression** (`compress = true` by default): each data file is written compressed
 (`archive/….json.gz`, about 4 times smaller) instead of the `.json` file: the generator

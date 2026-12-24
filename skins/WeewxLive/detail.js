@@ -250,8 +250,9 @@
         const s = st[def.obs] || {};
         add(tc("Maximum"), s.max, u, when(s.maxTime));
         add(tc("Average"), s.avg, u);
-        if (d.resolution === "day") {
-          const mx = ((S[def.obs] || {}).max || []).map((p) => p[1]);
+        if (d.resolution === "day" || d.resolution === "hour") {
+          const daily = d.resolution === "hour" ? (d.dailyMax || {})[def.obs] : (S[def.obs] || {}).max;
+          const mx = (daily || []).map((p) => p[1]);
           if (mx.length) add(td("Mean of maxima"), mx.reduce((a, b) => a + b, 0) / mx.length, u, td("mean daily maximum"));
         }
       } else if (def.kind === "rain" && def.generic) {
@@ -262,7 +263,7 @@
           add(td("Daily max"), best ? best[1] : null, u, best && best[1] ? dayLabel(best[0]) : "");
           add(td("Non-zero days"), daily.filter((x) => x[1] > 0).length, "", td("over {days}", { days: ndays(daily.length) }), 0);
         } else {
-          maxHour(rainBuckets(d).filter((b) => b[1] > 0));
+          maxHour(rainHours(d).filter((b) => b[1] > 0));
         }
       } else if (def.kind === "rain") {
         const r = st.rain || {}, rr = st.rainRate || {};
@@ -273,7 +274,7 @@
           const m = days.maxDailyRain;
           add(td("Daily max"), m ? m.value : null, u, m && m.value ? dayLabel(m.time) : "");
         } else {
-          const hours = rainBuckets(d).filter((b) => b[1] > 0);
+          const hours = rainHours(d).filter((b) => b[1] > 0);
           maxHour(hours);
           add(td("Rain hours"), hours.length, "", td("at least one shower"), 0);
         }
@@ -309,7 +310,7 @@
 
     // ------------------------------------------------------------------
     // Wind: direction of each reading (24 h, 7 days) or prevailing direction of each
-    // day (longer periods, archive pages); wind rose
+    // hour (30 days) or day (longer periods, archive pages); wind rose
     // ------------------------------------------------------------------
     function windDir(d) {
       const S = d.series || {};
@@ -318,6 +319,9 @@
         return { daily: false, dots, rose: dots.length ? roseFromReadings(S.windSpeed, dots) : null };
       }
       const days = ((S.windDir || {}).vecdir) || [];
+      if (d.resolution === "hour") {
+        return { hourly: true, dots: days.map((p) => [p[0] + 1800, p[1]]), rose: d.rose && d.rose.n ? d.rose : null };
+      }
       // rose: archive readings of the period (computed by weewx), otherwise daily directions
       const rose = d.rose && d.rose.n ? { r: d.rose, daily: false }
         : days.length ? { r: roseFromDays(days, (S.windSpeed || {}).avg), daily: true } : null;
@@ -354,7 +358,7 @@
       card.hidden = !w.dots.length;
       if (!w.dots.length) return;
       const D = DIRS();
-      const label = w.daily ? td("Daily prevailing direction") : td("Wind direction (each reading)");
+      const label = w.hourly ? td("Hourly prevailing direction") : w.daily ? td("Daily prevailing direction") : td("Wind direction (each reading)");
       const series = [{ type: "dots", label: WXL.t("Panels", "Direction"), color: "--wind", endDot: false, data: w.dots }];
       const o = Object.assign({}, opts, {
         unit: "°", decimals: 0, floor: undefined, ceil: undefined, minRange: undefined, y2: undefined,
@@ -366,23 +370,30 @@
       if (!dirChart) dirChart = new MiniChart($q(".chart-dir"), Object.assign({ series }, o));
       else dirChart.setSeries(series, o);
       dirChart.draw();
-      $q(".dir-title").textContent = w.daily ? td("Prevailing wind direction of each day") : td("Wind direction at each reading");
+      $q(".dir-title").textContent = w.hourly ? td("Prevailing wind direction of each hour")
+        : w.daily ? td("Prevailing wind direction of each day") : td("Wind direction at each reading");
       $q(".dir-legend").innerHTML = `<li><i style="background:var(--wind)"></i>${esc(label)}</li>`;
     }
 
     // ------------------------------------------------------------------
     // Chart
     // ------------------------------------------------------------------
-    // Rain: bars (hourly, daily or monthly) [start, mm, end]
-    function rainBuckets(d) {
-      if (d.resolution === "raw") {
-        const m = new Map();
-        for (const [t, v] of ((d.series || {})[def.sumKey] || [])) {
-          const h = Math.floor((t - 1) / 3600) * 3600;   // weewx timestamp = end of the interval
-          m.set(h, (m.get(h) || 0) + v);
-        }
-        return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([t, v]) => [t, round(v), t + 3600]);
+    // Totals in mm: one bar per archive record over 24 h and 7 days; the other totals
+    // (energy, lightning strikes…) stay per hour
+    const RECORDS = def.kind === "rain" && (!def.generic || WXU.groupOf(def.unit) === "rain");
+    // archive records grouped by hour: [start, mm, end]
+    function rainHours(d) {
+      const m = new Map();
+      for (const [t, v] of ((d.series || {})[def.sumKey] || [])) {
+        const h = Math.floor((t - 1) / 3600) * 3600;   // weewx timestamp = end of the interval
+        m.set(h, (m.get(h) || 0) + v);
       }
+      return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([t, v]) => [t, round(v), t + 3600]);
+    }
+    // Rain: bars (per record, hourly, daily or monthly) [start, mm, end]
+    function rainBuckets(d) {
+      if (d.resolution === "raw") return RECORDS ? MiniChart.recordBars((d.series || {})[def.sumKey] || []) : rainHours(d);
+      if (d.resolution === "hour") return (((d.series || {})[def.sumKey] || {}).sum || []).map(([t, v]) => [t, v, t + 3600]);
       const daily = (d.daily && d.daily[def.sumKey]) || [];
       if (!LONG) return daily.map(([t, v]) => [t, v, nextMidnight(t)]);
       const m = new Map();
@@ -390,7 +401,7 @@
       return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([t, v]) => [t, round(v), nextMonth(t)]);
     }
 
-    // total over the period, at the finest available step: readings (24 h), hours (7 days),
+    // total over the period, at the finest available step: readings (24 h, 7 days), hours (30 days),
     // otherwise days; each point is dated at the end of its interval
     function rainCumul(d) {
       const hourly = d.resolution === "hour" && ((d.series || {})[def.sumKey] || {}).sum;
@@ -482,23 +493,26 @@
         }
       } else if (def.kind === "rain") {
         const bars = rainBuckets(d);
-        const per = res === "raw" ? "hourly" : LONG ? "monthly" : "daily";
+        const rec = res === "raw" && RECORDS;
+        const per = rec ? "record" : res === "raw" || res === "hour" ? "hourly" : LONG ? "monthly" : "daily";
         const name = def.generic ? def.title : WXL.label("rain", "Rain");
-        const lab = def.generic ? td({ hourly: "Hourly total", daily: "Daily total", monthly: "Monthly total" }[per])
-          : td({ hourly: "Hourly rain", daily: "Daily rain", monthly: "Monthly rain" }[per]);
+        const lab = def.generic ? td({ record: "Total per record", hourly: "Hourly total", daily: "Daily total", monthly: "Monthly total" }[per])
+          : td({ record: "Rain per record", hourly: "Hourly rain", daily: "Daily rain", monthly: "Monthly rain" }[per]);
         const col = def.generic ? def.color : "--rain";
-        series.push({ type: "bar", label: lab, color: col, data: bars, month: LONG });
+        series.push({ type: "bar", label: lab, color: col, data: bars, month: LONG, rec });
         const cumCol = def.generic ? "--text-2" : "--rainsum";
         // total over the period: second scale, on the right (bars readable even if the total is large)
-        series.push({ type: "line", label: tc("Total"), color: cumCol, axis: "right", maxGap: 1e9, data: rainCumul(d) });
-        legend.push([swatch(col) + esc(def.generic ? td(`{name}: ${per} total`, { name }) : lab), 0], [swatch(cumCol) + esc(td("Total over the period (right scale)")), 1]);
+        series.push({ type: "line", label: tc("Total"), color: cumCol, axis: "right", maxGap: 1e9, tipEnd: true, cum: true, data: rainCumul(d) });
+        legend.push([swatch(col) + esc(def.generic ? td(rec ? "{name}: total per record" : `{name}: ${per} total`, { name }) : lab), 0], [swatch(cumCol) + esc(td("Total over the period (right scale)")), 1]);
       }
       return { series, legend };
     }
 
     function chartTitle(res) {
-      if (def.kind === "rain" && def.generic) return td(res === "raw" ? "Hourly total and total over the period" : LONG ? "Monthly total and total over the period" : "Daily total and total over the period");
-      if (def.kind === "rain") return td(res === "raw" ? "Hourly rain and total" : LONG ? "Monthly rain and total" : "Daily rain and total");
+      if (res === "raw" && RECORDS) return td(def.generic ? "Total per record and total over the period" : "Rain per record and total");
+      const hourly = res === "raw" || res === "hour";
+      if (def.kind === "rain" && def.generic) return td(hourly ? "Hourly total and total over the period" : LONG ? "Monthly total and total over the period" : "Daily total and total over the period");
+      if (def.kind === "rain") return td(hourly ? "Hourly rain and total" : LONG ? "Monthly rain and total" : "Daily rain and total");
       if (param === "outTemp" && res === "day") return td("Daily temperatures: minimum – maximum and mean");
       if (def.kind === "group" && res !== "raw") {
         const a = def.agg === "max" ? "maximum" : "mean";
@@ -509,14 +523,17 @@
     }
 
     function tipHead(res) {
-      return (t, s) => {
+      return (t, s, p) => {
         if (s.type === "bar") {
           if (s.month) return fr(t, { month: "long", year: "numeric" });
-          if (res === "raw") { const h = Math.floor(t / 3600) * 3600; return `${fr(h, { weekday: "short" })} ${hm(h)} – ${hm(h + 3600)}`; }
+          if (res === "raw" || res === "hour") return `${dayLabel(p[0])}, ${hm(p[0])} – ${hm(p[2])}`;
           return dayLabel(t);
         }
+        // total alone (bars hidden): end of the interval
+        if (s.cum && res === "day") return dayLabel(t - 1);
+        if (s.cum) return `${dayLabel(t)} ${hm(t)}`;
         if (res === "raw") return fr(t, { weekday: "short", day: "numeric", month: "short" }) + " " + hm(t);
-        if (res === "hour") { const h = Math.floor(t / 3600) * 3600; return `${fr(h, { weekday: "short", day: "numeric", month: "short" })}, ${hm(h)} – ${hm(h + 3600)}`; }
+        if (res === "hour") { const h = t - 1800; return `${fr(h, { weekday: "short", day: "numeric", month: "short" })}, ${hm(h)} – ${hm(h + 3600)}`; }
         return dayLabel(t);
       };
     }
@@ -528,7 +545,8 @@
       const res = d.resolution;
       const { series, legend } = buildSeries(d);
       const opts = {
-        unit: def.unit, decimals: def.dec, floor: def.floor, ceil: def.ceil, minRange: def.minRange,
+        unit: def.unit, decimals: def.dec, floor: def.floor, ceil: def.ceil,
+        minRange: res === "raw" && RECORDS ? 0.5 : def.minRange,
         range: [d.start, d.stop], xTicks: PERIODS[period].xTicks, yTicks: 4, padLeft: 44,
         y2: { floor: 0, minRange: 1 },     // rain total (series axis: "right")
         maxGap: res === "raw" ? 3600 : res === "hour" ? 3 * 3600 : 3 * 86400,
@@ -740,7 +758,7 @@
       };
     },
     period(r) {
-      const stop = Math.floor(Date.now() / 300000) * 300, step = r === "24h" || r === "7d" ? 300 : 1800;
+      const stop = Math.floor(Date.now() / 300000) * 300, step = r === "365d" || r === "730d" ? 1800 : 300;
       const ndays = { "24h": 1, "7d": 7, "30d": 30, "365d": 365, "730d": 730 }[r];
       let start = stop - 86400;
       if (r !== "24h") start = WXT.addDays(stop - 1, 1 - ndays);
@@ -778,14 +796,14 @@
       }
       const dayKey = WXT.midnight;
       const daily = group(dayKey);
-      out.resolution = r === "7d" ? "archive" : "day";
+      out.resolution = r === "7d" ? "archive" : r === "30d" ? "hour" : "day";
       if (r === "7d") {
         out.series = {};
         for (const k of keys) out.series[k] = samples.map(([t, m]) => [t, round(m[k])]);
       } else {
-        out.series = daily;
-        // prevailing direction of each day (approximation: mean); rose of the readings
-        daily.windDir.vecdir = daily.windDir.avg;
+        out.series = r === "30d" ? group((t) => Math.floor(t / 3600) * 3600) : daily;
+        // prevailing direction of each hour or day (approximation: mean); rose of the readings
+        out.series.windDir.vecdir = out.series.windDir.avg;
         out.rose = roseFromReadings(samples.map(([t, m]) => [t, m.windSpeed]), samples.map(([t, m]) => [t, m.windDir]));
       }
       out.daily = { rain: daily.rain.sum };

@@ -8,6 +8,7 @@
  *     (window.WX_CHART_FILL, wxtime.js)
  *   { type: "band", data: [[t, lo, hi], …], alpha, tempScale }   // area between two curves
  *   { type: "bar",  data: [[t, v] | [t, v, tEnd], …], bucket, month } // tEnd optional
+ *     rec: true: one bar per archive record (MiniChart.recordBars), end of the slot included
  *   { type: "dots", data: [[t, v], …], r, alpha }           // scatter plot (wind direction)
  *   { type: "range", data: [[t, lo, hi, mean], …], bucket, pointColor(p), midTick, valueLabels }
  *                                                            // floating "Hi-Low" bars
@@ -22,7 +23,8 @@
  *   tempScale: true colours the curve according to the value, in 3 °C steps (TempScale,
  *   TEMP_STEPS) — vertical gradient on the Y axis. A null value breaks the curve.
  *   tipEnd: true (line next to bars, e.g. running total): the tooltip takes the point at the
- *   end of the hovered time slot instead of the closest one (limit: maxGap of the series)
+ *   end of the hovered time slot instead of the closest one (limit: maxGap of the series);
+ *   tipEnd: "incl": a point exactly at the hovered time is that end (bars with rec: true)
  * Units: the data are in metric units; if "unit" (or y2.unit) is a convertible unit
  * (°C, km/h, mm, mm/h, hPa, m, cm: WXU.groupOf, nav.js), the chart shows the unit chosen by
  * the visitor (converted copy of the series, data untouched); floor, ceil and minRange
@@ -323,6 +325,22 @@
       if (this.o.range) return { t0: this.o.range[0], t1: this.o.range[1] };
       const t1 = this.now;
       return { t0: t1 - this.o.span, t1 };
+    }
+
+    // Bars [start, value, end] of a total, one per archive record [[t, v], …] (t: end of the
+    // interval); live: real-time measurements after the last record, grouped by interval
+    static recordBars(recs, live = []) {
+      const gaps = recs.slice(1).map((p, i) => p[0] - recs[i][0]).filter((x) => x > 0).sort((a, b) => a - b);
+      const step = gaps.length ? gaps[gaps.length >> 1] : 300;     // archive interval (median)
+      const bars = recs.map(([t, v]) => [t - step, v, t]);
+      const last = recs.length ? recs[recs.length - 1][0] : 0, slots = new Map();
+      for (const [t, v] of live) {
+        if (t <= last) continue;
+        const end = Math.ceil(t / step) * step;
+        slots.set(end, (slots.get(end) || 0) + v);
+      }
+      for (const [end, v] of [...slots.entries()].sort((a, b) => a[0] - b[0])) bars.push([end - step, Math.round(v * 100) / 100, end]);
+      return bars;
     }
 
     static barEnd(s, p) { return p.length > 2 ? p[2] : p[0] + (s.bucket || 3600); }
@@ -818,17 +836,19 @@
     const a = s.data;
     if (!a.length) return null;
     if (s.type === "bar") {
-      for (const p of a) if (t >= p[0] && t < MiniChart.barEnd(s, p)) return p;
+      // archive record: timestamped at the end of its interval, which belongs to it
+      for (const p of a) if (s.rec ? t > p[0] && t <= p[2] : t >= p[0] && t < MiniChart.barEnd(s, p)) return p;
       return null;
     }
     let lo = 0, hi = a.length - 1;
     while (hi - lo > 1) {
       const m = (lo + hi) >> 1;
       // tipEnd: a point exactly at t is the start of the slot, as for the bars
-      if (a[m][0] < t || (s.tipEnd && a[m][0] === t)) lo = m; else hi = m;
+      // (tipEnd: "incl", next to bars per record: it is the end of the slot)
+      if (a[m][0] < t || (s.tipEnd && s.tipEnd !== "incl" && a[m][0] === t)) lo = m; else hi = m;
     }
     // tipEnd (running total next to bars): point at the end of the hovered time slot
-    const p = s.tipEnd ? (a[lo][0] > t ? a[lo] : a[hi])
+    const p = s.tipEnd ? (a[lo][0] > t || (s.tipEnd === "incl" && a[lo][0] === t) ? a[lo] : a[hi])
       : Math.abs(a[lo][0] - t) <= Math.abs(a[hi][0] - t) ? a[lo] : a[hi];
     return maxGap && Math.abs(p[0] - t) > maxGap ? null : p;
   }

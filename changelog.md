@@ -9,6 +9,9 @@
 - If custom templates are added to the [[SummaryByDay]], [[SummaryByMonth]] or [[SummaryByYear]] sections of [CheetahGenerator], they are also produced in background for the past periods; but are not compressed even if `[[archives]] compress = true`
 - Forecast model names: only one list in livejson.py for the dashboard forecasts, the verification and the meteogram (displayed names unchanged; ARPAE COSMO models removed, discontinued by Open-Meteo). The manual contains the complete list of available models, with their range and whether they have data aloft, and the list of those usable for the meteogram.
 - Charts: the area under the curves is no longer coloured. New option `chart_fill` of `[LiveJSON]` (`false` by default): `chart_fill = true` shows it again, as in the previous versions.
+- Rain charts over 24 h (dashboard, "day" archives, detail pages) and 7 days: one bar per weewx archive record instead of hourly totals (also for the added `sum` parameters in mm).
+- 30-day charts, all parameters: hourly values instead of daily values (mean and min.–max., gusts, prevailing wind direction, totals). `data/p30d.json` is larger (about 200 KB).
+- "Month" archives: hourly values too. Months already produced keep their daily values; to redo them, delete the `archive/month-*` files of `HTML_ROOT` (produced again in the background).
 
 ## 1.43
 
