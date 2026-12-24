@@ -1199,7 +1199,7 @@ modèle accepté par Open-Meteo fonctionne aussi, affiché sous son identifiant 
 - Les modèles d'ensemble ont leurs propres identifiants : voir [Ensembles](#ensembles).
 
 <details>
-<summary><b>Liste complète (102 identifiants)</b> (décembre 2026)</summary>
+<summary><b>Liste complète (102 identifiants)</b>(décembre 2026)</summary>
 
 | Identifiant (`models`) | Nom affiché | Échéance | Altitude |
 |---|---|---|---|
@@ -2097,6 +2097,9 @@ faites **la veille (J-1)** et **trois jours avant (J-3)** par les modèles de
 |---|---|
 | Température min., température max., pluie (J-1 et J-3) | erreur moyenne (écart sans le signe), biais (prévu moins mesuré), nombre de jours ; modèles classés par erreur croissante |
 | Annonce de la pluie (J-1 et J-3) | % des jours de pluie mesurée qui étaient annoncés, % des annonces de pluie restées sans pluie (fausses alarmes), nombre de jours ; modèles classés selon le total « % de pluie non annoncée + % de fausses alarmes », croissant |
+
+Le chiffre devant chaque modèle est son rang dans le tableau : même rang en cas d'égalité, aucun
+rang tant que le modèle n'a pas de résultat.
 
 Pour la pluie, seuls comptent les jours où la valeur prévue **ou** mesurée dépasse
 `rain_threshold` (0,2 mm).

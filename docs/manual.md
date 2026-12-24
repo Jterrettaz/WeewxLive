@@ -2048,6 +2048,9 @@ the forecasts made **the day before (D-1)** and **three days before (D-3)** by t
 | Min. temperature, max. temperature, rain (D-1 and D-3) | mean error (difference without its sign), bias (forecast minus measured), number of days; models ranked by increasing error |
 | Rain or no rain (D-1 and D-3) | % of the days with measured rain that had been forecast, % of the forecasts of rain that stayed dry (false alarms), number of days; models ranked by the total "% of missed rain + % of false alarms", increasing |
 
+The number before each model is its rank in the table: same rank if tied, no rank as long as the
+model has no result.
+
 For rain, only the days when the forecast **or** measured value exceeds `rain_threshold`
 (0.2 mm) are counted.
 

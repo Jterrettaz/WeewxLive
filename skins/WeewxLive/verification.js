@@ -31,20 +31,35 @@
     return !/[1-9]/.test(t) ? t.replace(/^[-\u2212]/, "") : v > 0 ? "+" + t : t;      // no "-0.00"
   }
 
-  // table of a card: cols = [header, unit], cells(row) = the cells after the name of the model
-  function table(title, n, cols, rows, cells) {
+  // ranks of the rows, already sorted by weewx: same ranking value, same rank (1, 2, 2, 4);
+  // no rank without result
+  function ranks(rows, value) {
+    let rank = 0;
+    return rows.map((r, i) => {
+      if (!r.n) return "";
+      if (!i || value(r) !== value(rows[i - 1])) rank = i + 1;
+      return rank;
+    });
+  }
+
+  // table of a card: cols = [header, unit], cells(row) = the cells after the name of the model,
+  // value(row) = the ranking value
+  function table(title, n, cols, rows, cells, value) {
+    const rk = ranks(rows, value);
     return `<section class="card vf-card"><h3>${esc(title)} <span>${lead(n)}</span></h3><div class="vf-scroll">
       <table class="en-table vf-table"><thead><tr><th scope="col">${esc(tr("Model"))}</th>${cols.map(([h, u]) =>
         `<th scope="col">${esc(h)}${u ? `<small>${esc(u)}</small>` : ""}</th>`).join("")}</tr></thead>
-      <tbody>${rows.map((r) => `<tr><th scope="row">${esc(D.models[r.id] || r.id)}</th>${cells(r).map((c, i) =>
+      <tbody>${rows.map((r, k) => `<tr><th scope="row"><div class="vf-name"><span class="vf-rank">${rk[k]}</span><span>${esc(D.models[r.id] || r.id)}</span></div></th>${cells(r).map((c, i) =>
         `<td>${i ? c : `<b>${c}</b>`}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>`;
   }
   const errTable = (key, n, title, g) => table(title, n,
     [[tr("Mean error"), WXU.get(g)], [tr("Bias"), WXU.get(g)], [tr("Days")]],
-    D.tables[key][n], (r) => [diff(g, r.mae), bias(g, r.bias), r.n]);
+    D.tables[key][n], (r) => [diff(g, r.mae), bias(g, r.bias), r.n], (r) => r.mae);
+  // ranked by % of missed rain + % of false alarms, as weewx does
   const detectTable = (n) => table(tr("Rain or no rain"), n,
     [[tr("Rain forecast"), "%"], [tr("False alarms"), "%"], [tr("Days")]],
-    D.detect[n], (r) => [num(r.hit, 0), num(r.false, 0), r.n]);
+    D.detect[n], (r) => [num(r.hit, 0), num(r.false, 0), r.n],
+    (r) => ((isNum(r.hit) ? 100 - r.hit : 0) + (r.false || 0)).toFixed(1));
 
   // period really compared, not the one requested by "days" (count = 0: no date)
   function period() {
