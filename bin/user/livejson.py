@@ -29,6 +29,7 @@ Provides the Cheetah templates of the "WeewxLive" skin with:
                            HTML templates (index.html.tmpl, archive.html.tmpl)
   $livejson_tz             station time zone, JSON string (wxtime.js.tmpl)
   $livejson_units          default display units, JSON object (wxtime.js.tmpl)
+  $livejson_chart_fill     coloured area under the curves, true or false (wxtime.js.tmpl)
   $livejson_admin          hash of the admin password, JSON string or null (wxtime.js.tmpl)
   $livejson_appearance     default mode and colour theme, JSON object (theme.js.tmpl)
   $livejson_i18n           script with the texts of the chosen language (i18n.js.tmpl)
@@ -1746,6 +1747,8 @@ class LiveJSON(SearchList):
         # texts of the chosen language (lang/<code>.conf, "lang" option of the report)
         self.L = _Lang(generator.skin_dict)
         self.hours = _int(opts.get("hours"), 24, 1, 72)
+        # coloured area under the curves of the charts (minichart.js)
+        self.chart_fill = to_bool(opts.get("chart_fill", False))
         # full reload of the dashboard (s; 0 = never)
         self.page_refresh = _int(opts.get("page_refresh"), 300, 0, 86400)
         self.binding = opts.get("data_binding", "wx_binding")
@@ -1913,6 +1916,8 @@ class LiveJSON(SearchList):
             "livejson_hours": self.hours,
             # station time zone (wxtime.js.tmpl), JSON string or null
             "livejson_tz": json.dumps(self.tz),
+            # coloured area under the curves (wxtime.js.tmpl), true or false
+            "livejson_chart_fill": json.dumps(self.chart_fill),
             # hash of the admin password (null: admin mode not configured), wxtime.js
             "livejson_admin": json.dumps(self.admin_hash),
             # default display units (wxtime.js.tmpl), JSON object

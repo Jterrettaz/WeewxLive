@@ -464,6 +464,7 @@ In `skins/WeewxLive/skin.conf` (weewx skins folder, e.g. `/etc/weewx/skins/` or
 ```ini
 [LiveJSON]
     hours = 24                   # window of the dashboard charts (1 to 72 h)
+    chart_fill = false           # true: coloured area under the curves of the charts
     station_name = ""            # empty = [Station] location of weewx.conf
     timezone = ""                # time zone of displayed times (e.g. Europe/Paris; empty = system's)
     page_refresh = 300           # full reload of the dashboard (s, 0 = never, max. 86400)
@@ -476,6 +477,11 @@ In `skins/WeewxLive/skin.conf` (weewx skins folder, e.g. `/etc/weewx/skins/` or
         username = reader
         password = read-password
 ```
+
+`chart_fill` shows (`true`) or hides (`false`, default) the coloured area under the curves of
+the dashboard, the detail pages, the archives and the hour-by-hour forecast. The min. – max.
+bands and the ranges of values (ensembles, climate analysis) are always shown. The change
+applies to all pages at the next report, past archives included, without producing them again.
 
 `page_refresh` reloads the whole page (to pick up a change to `skin.conf`); with MQTT this
 briefly interrupts real time: set `0` to never reload, since the page re-reads the data

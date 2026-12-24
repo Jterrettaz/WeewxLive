@@ -471,6 +471,7 @@ Dans `skins/WeewxLive/skin.conf` (dossier skins de weewx, ex. `/etc/weewx/skins/
 ```ini
 [LiveJSON]
     hours = 24                   # fenêtre des graphiques du tableau de bord (1 à 72 h)
+    chart_fill = false           # true : aire colorée sous les courbes des graphiques
     station_name = ""            # vide = [Station] location de weewx.conf
     timezone = ""                # fuseau des heures affichées (ex. Europe/Paris ; vide = celui du système)
     page_refresh = 300           # rechargement complet du tableau de bord (s, 0 = jamais, max. 86400)
@@ -483,6 +484,12 @@ Dans `skins/WeewxLive/skin.conf` (dossier skins de weewx, ex. `/etc/weewx/skins/
         username = lecteur
         password = mot-de-passe-lecture
 ```
+
+`chart_fill` affiche (`true`) ou non (`false`, par défaut) l'aire colorée sous les courbes du
+tableau de bord, des pages de détail, des archives et des prévisions heure par heure. Les
+bandes min. – max. et les plages de valeurs (ensembles, analyse climatique) sont toujours
+affichées. Le changement s'applique à toutes les pages au rapport suivant, archives passées
+comprises, sans les refaire.
 
 `page_refresh` recharge la page entière (prise en compte d'une modification de `skin.conf`) ;
 avec MQTT, cela interrompt brièvement le temps réel : mettez `0` pour ne jamais recharger,

@@ -4,6 +4,8 @@
  *
  * Series (common: label, color = CSS variable e.g. "--temp"):
  *   { type: "line", data: [[t, v], …], fill, width, endDot, tempScale, dash }  // dash: line pattern ([7, 4]…)
+ *     fill: true: coloured area under the curve, only if chart_fill = true in skin.conf
+ *     (window.WX_CHART_FILL, wxtime.js)
  *   { type: "band", data: [[t, lo, hi], …], alpha, tempScale }   // area between two curves
  *   { type: "bar",  data: [[t, v] | [t, v, tEnd], …], bucket, month } // tEnd optional
  *   { type: "dots", data: [[t, v], …], r, alpha }           // scatter plot (wind direction)
@@ -639,7 +641,7 @@
         }
 
         for (const seg of this.segments(pts, s.maxGap ?? this.o.maxGap)) {
-          if (s.fill && seg.length > 1) {
+          if (s.fill && window.WX_CHART_FILL && seg.length > 1) {
             ctx.beginPath();
             ctx.moveTo(X(seg[0][0]), Y(lo));
             for (const [t, v] of seg) ctx.lineTo(X(t), Y(v));

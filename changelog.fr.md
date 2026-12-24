@@ -8,6 +8,7 @@
 - Prévisions, détail heure par heure d'une journée : le graphique des précipitations affiche aussi le cumul du jour (courbe, échelle à droite), ainsi que la pluie prévue entre 23 h et minuit, qui manquait ; dans l'infobulle commune avec le graphique de température, chaque valeur a sa propre heure (heure pour la température, tranche d'une heure pour la pluie)
 - Si des gabarits personnalisés sont ajoutés aux sections [[SummaryByDay]], [[SummaryByMonth]] ou [[SummaryByYear]] de [CheetahGenerator], ils sont eux aussi produits en arrière plan pour les périodes passées, mais ne sont pas compressés, même si `[[archives]] compress = true` .
 - Noms des modèles de prévision : une seule liste dans livejson.py pour les prévisions du tableau de bord, la vérification et le météogramme (noms affichés inchangés ; modèles ARPAE COSMO retirés, supprimés par Open-Meteo). Le manuel contient la liste complète des modèles disponibles, avec leur échéance et la présence de données en altitude, et celle des modèles utilisables pour le météogramme.
+- Graphiques : l'aire sous les courbes n'est plus colorée. Nouvelle option `chart_fill` de `[LiveJSON]` (`false` par défaut) : `chart_fill = true` l'affiche de nouveau, comme dans les versions précédentes.
 
 ## 1.43
 - Analyse climatique : nouvelle option era5_seamless avec les températures de ERA5-Land (0.1°, grille plus fine d'envion 10 km) et la pluie de ERA5 (0.25°C, grille d'environ 25 km), depuis 1950.
